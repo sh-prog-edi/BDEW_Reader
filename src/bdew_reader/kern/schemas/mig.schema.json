@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/mig/1",
+  "title": "MIG – Ausgabe des BDEW_MIG_PDF_READER",
+  "description": "Nachrichtenstruktur und Segmentlayout eines Message Implementation Guide. Alle Seitenangaben beziehen sich auf das gelesene PDF.",
+  "type": "object",
+  "required": [
+    "schema",
+    "dokument",
+    "struktur",
+    "segmente",
+    "pruefung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/mig/1"
+    },
+    "dokument": {
+      "type": "object",
+      "required": [
+        "datei",
+        "format",
+        "version",
+        "stand",
+        "seiten"
+      ],
+      "properties": {
+        "datei": {
+          "type": "string",
+          "description": "Dateiname des PDF"
+        },
+        "format": {
+          "type": "string",
+          "description": "EDIFACT-Nachrichtentyp, z. B. UTILMD"
+        },
+        "version": {
+          "type": "string",
+          "description": "Version laut Fußzeile, z. B. S2.2"
+        },
+        "stand": {
+          "type": "string",
+          "description": "Stand laut Fußzeile, TT.MM.JJJJ"
+        },
+        "seiten": {
+          "type": "integer"
+        }
+      }
+    },
+    "struktur": {
+      "type": "array",
+      "description": "Nachrichtenstruktur als Baum (Gruppen enthalten ihre Segmente und Untergruppen)",
+      "items": {
+        "$ref": "#/$defs/strukturknoten"
+      }
+    },
+    "segmente": {
+      "type": "array",
+      "description": "Segmentlayout, ein Eintrag je Nr",
+      "items": {
+        "$ref": "#/$defs/segment"
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "description": "Selbstprüfung des Lesers",
+      "required": [
+        "segmente_struktur",
+        "segmente_layout",
+        "in_ordnung"
+      ],
+      "properties": {
+        "segmente_struktur": {
+          "type": "integer"
+        },
+        "gruppen_struktur": {
+          "type": "integer"
+        },
+        "segmente_layout": {
+          "type": "integer"
+        },
+        "datenelemente": {
+          "type": "integer"
+        },
+        "codes": {
+          "type": "integer"
+        },
+        "nur_in_struktur": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nur_im_layout": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "doppelt_im_layout": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "abweichungen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnungen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "M",
+        "C",
+        "R",
+        "O",
+        "D",
+        "N",
+        ""
+      ]
+    },
+    "strukturknoten": {
+      "type": "object",
+      "required": [
+        "art",
+        "zaehler",
+        "bez",
+        "status_std",
+        "status_bdew",
+        "maxwdh_std",
+        "maxwdh_bdew",
+        "ebene",
+        "inhalt",
+        "seite"
+      ],
+      "properties": {
+        "art": {
+          "enum": [
+            "gruppe",
+            "segment"
+          ]
+        },
+        "zaehler": {
+          "type": "string",
+          "pattern": "^\\d{4}$"
+        },
+        "nr": {
+          "type": "string",
+          "pattern": "^\\d{5}$",
+          "description": "nur bei Segmenten"
+        },
+        "bez": {
+          "type": "string",
+          "description": "SGn bzw. Segmentkennung"
+        },
+        "status_std": {
+          "$ref": "#/$defs/status"
+        },
+        "status_bdew": {
+          "$ref": "#/$defs/status"
+        },
+        "maxwdh_std": {
+          "type": "integer"
+        },
+        "maxwdh_bdew": {
+          "type": "integer"
+        },
+        "ebene": {
+          "type": "integer"
+        },
+        "inhalt": {
+          "type": "string"
+        },
+        "seite": {
+          "type": "integer"
+        },
+        "kinder": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/strukturknoten"
+          }
+        }
+      }
+    },
+    "code": {
+      "type": "object",
+      "required": [
+        "code",
+        "name",
+        "beschreibung",
+        "seite"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "beschreibung": {
+          "type": "string"
+        },
+        "seite": {
+          "type": "integer"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "art",
+        "bez",
+        "name",
+        "status_std",
+        "status_bdew",
+        "stelle",
+        "seite"
+      ],
+      "properties": {
+        "art": {
+          "enum": [
+            "gruppe",
+            "element"
+          ]
+        },
+        "bez": {
+          "type": "string",
+          "description": "Datenelementgruppe (C002, S009 …), Datenelement (1001 …) oder UNA1…UNA6"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status_std": {
+          "$ref": "#/$defs/status"
+        },
+        "status_bdew": {
+          "$ref": "#/$defs/status"
+        },
+        "format_std": {
+          "type": "string"
+        },
+        "format_bdew": {
+          "type": "string"
+        },
+        "stelle": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "maxItems": 2,
+          "description": "[Elementposition] bzw. [Elementposition, Komponentenposition], 1-basiert"
+        },
+        "anwendung": {
+          "type": "string",
+          "description": "Hinweis in der Spalte Anwendung/Bemerkung"
+        },
+        "codes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/code"
+          }
+        },
+        "komponenten": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "seite": {
+          "type": "integer"
+        },
+        "bezuege_bemerkung": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Absätze der Segment-Bemerkung, die dieses Element nennen (bei Rückbezug mit vorigem Absatz; Ordnungszahlen wählen das Vorkommen)"
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "required": [
+        "nr",
+        "zaehler",
+        "bez",
+        "kennung",
+        "name",
+        "status_std",
+        "maxwdh_std",
+        "status_bdew",
+        "maxwdh_bdew",
+        "ebene",
+        "elemente",
+        "seiten"
+      ],
+      "properties": {
+        "nr": {
+          "type": "string",
+          "pattern": "^\\d{1,5}$",
+          "description": "laufende Nummer; im MIG fünfstellig, bei den Service-Segmenten der Allgemeinen Festlegungen kürzer (UNA 1, UNB 2, UNZ 1141)"
+        },
+        "zaehler": {
+          "type": "string",
+          "pattern": "^\\d{4}$"
+        },
+        "bez": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status_std": {
+          "$ref": "#/$defs/status"
+        },
+        "maxwdh_std": {
+          "type": "integer"
+        },
+        "status_bdew": {
+          "$ref": "#/$defs/status"
+        },
+        "maxwdh_bdew": {
+          "type": "integer"
+        },
+        "ebene": {
+          "type": "integer"
+        },
+        "pfad": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Gruppen laut Nachrichtenstruktur, z. B. [\"SG4\", \"SG5\"]"
+        },
+        "gruppe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Gruppenzeile im Segmentlayout direkt vor dem Segment"
+        },
+        "gruppe_zaehler": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elemente": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/element"
+          }
+        },
+        "bemerkung": {
+          "type": "string"
+        },
+        "beispiel": {
+          "type": "object",
+          "properties": {
+            "segmente": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "seiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "kennung": {
+          "type": "string",
+          "description": "Segment mit Qualifier, wenn das Segment im Dokument mehrfach vorkommt und an erster Stelle genau einen Code hat (z. B. NAD+MS, RFF+AGO); sonst nur die Segmentkennung"
+        }
+      }
+    }
+  }
+}

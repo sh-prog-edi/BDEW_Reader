@@ -1,5 +1,28 @@
 # Änderungen
 
+## 0.3.0 – 21.12.2026
+
+- MIG-Leser:
+  - **Spaltengrenzen je Tabelle** aus dem Tabellenkopf (Versatz zur Spalte „Bez“), statt fester Werte.
+  - **Service-Segmente** UNA, UNB, UNZ aus den Allgemeinen Festlegungen: `lies_servicesegmente()`, Cockpit-Kommando `service`; Nr dort nicht fünfstellig, Datenelemente UNA1…UNA6.
+  - **Segmentkennung** `kennung` je Segment, z. B. `NAD+MS` / `NAD+MR`, `RFF+AGO`, `DTM+137` – aus dem Qualifier an erster Stelle, wenn das Segment im Dokument mehrfach vorkommt.
+  - **Bezüge aus der Bemerkung** `bezuege_bemerkung` je Datenelement/-gruppe: Absätze, die das Element nennen („DE3039: …“, „In DE1154 …“, „C517: …“); Absatz mit Rückbezug („Diese Information …“) samt vorigem Absatz; Ordnungszahlen („Erstes DE4440“, „im zweiten DE4440“) wählen das Vorkommen.
+- Schemas: `mig.schema.json` ergänzt, neu `servicesegmente.schema.json`.
+- Alle 18 gültigen MIG: Ausgabe bis auf die neuen Felder unverändert gegenüber 0.2.0.
+
+## 0.2.0 – 21.12.2026
+
+- **MIG-Leser** (`bdew_reader.mig`, BDEW_MIG_PDF_READER):
+  - Nachrichtenstruktur als Baum (Gruppen, Segmente, Status und MaxWdh Standard/BDEW, Ebene, Inhalt).
+  - Segmentlayout: Segmentkopf, Datenelementgruppen und Datenelemente mit Stelle [Element, Komponente], Status und Format (Standard/BDEW), Hinweise, Codes (fett, rechtsbündig) mit Name und Beschreibung, Bemerkung (mit Absätzen), Beispielsegmente (auch mehrzeilig) und Erläuterung, Seitenangaben.
+  - Sonderfälle: mehrzeilige Namen, über zwei Zeilen umbrochene Codes („GABi-“ / „RLMNEV“), Silbentrennung ohne Bindestrich in der Namensspalte, doppeltes „Bemerkung:“.
+  - Selbstprüfung: Struktur und Layout müssen übereinstimmen (Nr, Zähler, Bez, Status, MaxWdh, Ebene, Gruppe).
+  - Geprüft an allen 18 gültigen MIG: Struktur = Layout ohne Abweichung und ohne Warnung.
+- JSON-Schema `kern/schemas/mig.schema.json`.
+- Cockpit: Kommando `mig <pdf> --ausgabe <ordner>`.
+- Kern: `verbinde()` für Zeilenumbrüche (Bindestrich, Schrägstrich, Zahlen), aneinanderstoßende Wörter werden zusammengeführt.
+- Seitenprüfung: Titelblatt ohne Fußzeile gilt nicht als Fehler.
+
 ## 0.1.0 – 21.12.2026
 
 - Grundgerüst: ein Repository mit den Paketen `kern`, `mig`, `ahb`, `ebd`, `codelisten`, `cockpit`.

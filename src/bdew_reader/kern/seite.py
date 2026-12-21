@@ -117,6 +117,28 @@ def lies_fusszeile(seite: Seite) -> Fusszeile:
     return fuss
 
 
+BERUEHRUNG = 0.5   # pt: Wörter mit kleinerem Abstand gehören zusammen (echtes Leerzeichen ca. 2 pt)
+
+
+def verschmelze_beruehrende(woerter: list[Wort]) -> list[Wort]:
+    """Fügt Wörter zusammen, die auf derselben Zeile direkt aneinanderstoßen.
+
+    Manche Dokumente liefern „Nachrichten“, „-“, „Referenznummer“ als drei
+    Wörter ohne Zwischenraum; gemeint ist „Nachrichten-Referenznummer“.
+    """
+    ergebnis: list[Wort] = []
+    for w in woerter:
+        if ergebnis:
+            v = ergebnis[-1]
+            abstand = w.x0 - v.x1
+            if abs(w.oben - v.oben) < 1.0 and -1.0 < abstand < BERUEHRUNG:
+                ergebnis[-1] = Wort(text=v.text + w.text, x0=v.x0, x1=max(v.x1, w.x1), oben=v.oben,
+                                    unten=max(v.unten, w.unten), schrift=v.schrift, groesse=v.groesse, farbe=v.farbe)
+                continue
+        ergebnis.append(w)
+    return ergebnis
+
+
 def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterator[Seite]:
     """Liest ein PDF seitenweise in das Seitenmodell.
 
@@ -153,4 +175,5 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                     farbe=tuple(farbe) if isinstance(farbe, (list, tuple)) else ((farbe,) if farbe is not None else ()),
                 ))
             p.flush_cache()
-            yield Seite(nummer=index, breite=float(p.width), hoehe=float(p.height), woerter=woerter)
+            yield Seite(nummer=index, breite=float(p.width), hoehe=float(p.height),
+                        woerter=verschmelze_beruehrende(woerter))

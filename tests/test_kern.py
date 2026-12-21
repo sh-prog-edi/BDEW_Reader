@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.kern import (  # noqa: E402
-    Fundstelle, Seite, Wort, ist_grau, ist_weiss, lies_fusszeile, normalisiere, zeilen, zeilentext,
+    Fundstelle, Seite, Wort, ist_grau, ist_weiss, lies_fusszeile, normalisiere, verbinde, zeilen, zeilentext,
 )
 from bdew_reader.kern.seite import schriftname  # noqa: E402
 
@@ -37,6 +37,17 @@ class TestText(unittest.TestCase):
         self.assertFalse(ist_weiss(None))
         self.assertFalse(ist_weiss((0, 0, 0, 1)))
 
+    def test_verbinde(self):
+        self.assertEqual(verbinde("Dokumenten-/", "Nachrichtenname"), "Dokumenten-/Nachrichtenname")
+        self.assertEqual(verbinde("Nachrichten-", "Kopfsegment"), "Nachrichten-Kopfsegment")
+        self.assertEqual(verbinde("Verfahren -", "Exit"), "Verfahren - Exit")
+        self.assertEqual(verbinde("bzw. -", "absender"), "bzw. -absender")
+        self.assertEqual(verbinde("Liefer- oder", "Messstelle"), "Liefer- oder Messstelle")
+        self.assertEqual(verbinde("]50.", "000 kWh/a"), "]50.000 kWh/a")
+        self.assertEqual(verbinde("Ende.", "Neuer Satz"), "Ende. Neuer Satz")
+        self.assertEqual(verbinde("", "a"), "a")
+        self.assertEqual(verbinde("a", "b", "\n"), "a\nb")
+
     def test_grau(self):
         self.assertTrue(ist_grau((0.502,)))
         self.assertFalse(ist_grau((0.0,)))
@@ -57,6 +68,14 @@ class TestSeite(unittest.TestCase):
         woerter = [w("b", 100, 50.5), w("a", 60, 50.0), w("c", 60, 70.0)]
         z = zeilen(woerter)
         self.assertEqual([zeilentext(x) for x in z], ["a b", "c"])
+
+    def test_beruehrende_woerter(self):
+        from bdew_reader.kern.seite import verschmelze_beruehrende
+        ws = [Wort("Nachrichten", 92.8, 137.3, 100, 110), Wort("-", 137.3, 140.0, 100, 110),
+              Wort("Referenznummer", 140.0, 204.0, 100, 110), Wort("M", 211.9, 219.6, 100, 110)]
+        self.assertEqual([w.text for w in verschmelze_beruehrende(ws)], ["Nachrichten-Referenznummer", "M"])
+        getrennt = [Wort("Beginn", 371, 394, 158, 168), Wort("der", 396, 407, 158, 168)]
+        self.assertEqual(len(verschmelze_beruehrende(getrennt)), 2)
 
     def test_quer(self):
         self.assertTrue(Seite(1, 842, 595).quer)

@@ -68,3 +68,30 @@ def ist_grau(farbe, wert: float = 0.502, toleranz: float = 0.01) -> bool:
     if len(werte) == 3:
         return all(abs(w - wert) <= toleranz for w in werte)
     return False
+
+
+_ENDE_TRENNUNG = re.compile(r"\S[-/]$")
+_ENDE_ZAHL = re.compile(r"\d[.,]$")
+
+
+def verbinde(alt: str, neu: str, trenner: str = " ") -> str:
+    """Hängt die Folgezeile ``neu`` an ``alt`` an.
+
+    Endet ``alt`` mit einem an ein Wort gebundenen Bindestrich oder Schrägstrich
+    (Zeilenumbruch in „Dokumenten-/Nachrichtenname“, „Nachrichten-Kopfsegment“),
+    wird ohne Leerzeichen angefügt. Ein frei stehender Bindestrich („Verfahren -
+    Exit“) bleibt mit Leerzeichen, außer die Fortsetzung beginnt klein
+    („bzw. -absender“).
+    """
+    if not alt:
+        return neu
+    if not neu:
+        return alt
+    if trenner == " ":
+        if _ENDE_TRENNUNG.search(alt):
+            return alt + neu
+        if alt.endswith(" -") and neu[:1].islower():
+            return alt + neu
+        if _ENDE_ZAHL.search(alt) and neu[:1].isdigit():   # „]50.“ / „000 kWh/a“
+            return alt + neu
+    return f"{alt}{trenner}{neu}"
