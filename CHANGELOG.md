@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.4.1 – 21.12.2026
+
+- Umschlag: Abweichungen MIG/AF als Objekte `{text, begruendung}`. Nennt die AF-Bemerkung zum abweichenden Datenelement die Nachricht selbst, wird der Absatz als Begründung mitgegeben (MSCONS UNB DE0026: „In der Nachricht MSCONS ist eine Angabe erforderlich.“ → BDEW-Status R im MSCONS-MIG, sonst D laut AF).
+- Bemerkung: Eine Zeile, die mit einem Etikett beginnt („DE0026: …“, „S004: …“, „Erstes DE4440: …“), beginnt einen neuen Absatz. Dadurch genauere Bezüge je Datenelement; Text der Bemerkungen unverändert.
+
+## 0.4.0 – 21.12.2026
+
+- Cockpit: **Umschlag je Nachricht** – `mig … --af <Allgemeine Festlegungen>` ordnet jeder Nachricht UNA, UNB (vor) und UNZ (nach) zu (`umschlag` in der MIG-JSON).
+  - Vorrang: Führt das MIG ein Service-Segment selbst (MSCONS: UNB, UNZ), gilt das MIG; sonst die Allgemeinen Festlegungen.
+  - Abweichungen zwischen MIG und Allgemeinen Festlegungen werden gemeldet (z. B. MSCONS 2.5 UNB DE0026: BDEW-Status R im MIG, D in den AF 6.1d).
+  - Die Nr wird nicht erfunden: Segmente aus den AF behalten deren Nr.
+- Schema `mig.schema.json`: Schlüssel `umschlag`.
+
 ## 0.3.0 – 21.12.2026
 
 - MIG-Leser:

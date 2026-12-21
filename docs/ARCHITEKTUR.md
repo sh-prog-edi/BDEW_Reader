@@ -31,6 +31,15 @@ PDF ──► kern.seite (Wörter mit Koordinaten, Schrift, Farbe; bereinigt)
                           cockpit (Manifest, Verknüpfung, Prüfbericht)
 ```
 
+## Umschlag (UNA, UNB, UNZ)
+
+Die Service-Segmente stehen in den Allgemeinen Festlegungen; MSCONS führt UNB und UNZ zusätzlich im eigenen MIG. Das Cockpit ordnet sie jeder Nachricht zu (`umschlag`):
+
+- Führt das MIG ein Service-Segment selbst, gilt das MIG (spezielleres Dokument).
+- Sonst wird das Segment aus den Allgemeinen Festlegungen übernommen.
+- Abweichungen werden gemeldet, nicht stillschweigend aufgelöst. Nennt die Bemerkung der Allgemeinen Festlegungen zum Datenelement die Nachricht, gilt die Abweichung als begründet (Beispiel: UNB DE0026 – „In der Nachricht MSCONS ist eine Angabe erforderlich.“; MSCONS-MIG R, AF D).
+- Die Nr wird nicht erfunden; Segmente aus den Allgemeinen Festlegungen behalten deren Nr.
+
 ## Manifest (geplant)
 
 Das Cockpit liest ein Manifest, das festlegt, welche Dokumente und Fassungen zusammengehören (z. B. AHB UTILMD Strom 2.2 mit „Stand MIG“ S2.2), mit Prüfsumme je Datei. Die Auswahl trifft der Anwender.

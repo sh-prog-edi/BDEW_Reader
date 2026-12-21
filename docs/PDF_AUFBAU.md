@@ -153,6 +153,8 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 
 ### 2.9 Bemerkungen mit Bezug auf Datenelemente
 - Bemerkungen nennen Datenelemente als „DE3039: …“, „In DE1154 wird …“, „C517: …“ oder mit Ordnungszahl („Erstes DE4440“, „im zweiten DE4440“).
+- Abschnitte zu einzelnen Datenelementen beginnen oft ohne Absatzabstand mit einem Etikett am Zeilenanfang („S004: …“, „DE0020: …“, „DE0026: …“; besonders in den Allgemeinen Festlegungen) → Etikett am Zeilenanfang = neuer Absatz.
+- Bedingungen für einzelne Nachrichten stehen in der Bemerkung der Allgemeinen Festlegungen (UNB DE0026: Status D, „In der Nachricht MSCONS ist eine Angabe erforderlich.“; im MSCONS-MIG daher R).
 - Ein Absatz kann sich auf den vorigen beziehen („Diese Information wird in DE1154 übermittelt.“ nach einer Liste je Nachrichtentyp).
 - Ausprägungen eines Segments (z. B. NAD Absender/Empfänger) sind eigene Nr; der Qualifier an erster Stelle unterscheidet sie (NAD+MS, NAD+MR).
 

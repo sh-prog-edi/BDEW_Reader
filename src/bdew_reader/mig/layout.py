@@ -43,6 +43,8 @@ _DE = re.compile(r"^(?:\d{4}|UNA\d)$")
 _STATUS = re.compile(r"^[MCRODN]$")
 _ZAHL = re.compile(r"^\d+$")
 _EDIFACT_BSP = re.compile(r"^(?:[A-Z]{3}\+|UNA:)")
+# Zeile beginnt mit einem Etikett für ein Datenelement / eine Gruppe → neuer Absatz in der Bemerkung
+_ETIKETT = re.compile(r"^(?:(?:Erstes|Zweites|Drittes|Viertes|Fünftes)\s+)?(?:DE\s?\d{4}|[CS]\d{3})\s*:")
 
 KOPF_ENDE = 100.0           # Seitenkopf (Dokumentname, „Segmentlayout“)
 KOPF_LINKS = 100.0          # Zähler in Gruppenzeile/Segmentkopf beginnt links davon (MIG 66, AF 86)
@@ -152,7 +154,8 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
 
             if z.modus == "bemerkung":
                 abstand = zeile[0].oben - z.letzte_oben
-                neuer_absatz = abstand > ABSATZ_ABSTAND or abstand < 0   # < 0: neue Seite
+                neuer_absatz = (abstand > ABSATZ_ABSTAND or abstand < 0      # < 0: neue Seite
+                                or bool(_ETIKETT.match(text)))               # „DE0026: …“, „S004: …“
                 z.segment.bemerkung = _anhaengen(z.segment.bemerkung, text, "\n" if neuer_absatz else " ")
                 z.letzte_oben = zeile[0].oben
                 continue
