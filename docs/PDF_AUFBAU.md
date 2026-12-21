@@ -47,7 +47,8 @@ Anhang B: Messwerte AHB
 ### 1.3 Text-Bereinigung (für alle Leser Pflicht)
 - **Ligaturen** (ﬀ, ﬁ, ﬂ …) in 7 von 18 MIG und 9 von 18 AHB → Unicode-Normalisierung NFKC.
 - **Weißer Text** (Farbe 1,0) kann unsichtbare Reste enthalten. Beispiel: INVOIC AHB 1.0b, Seite 1, „Konsultationsfassung Stand: 23.06.2025“ → weißen Text immer verwerfen.
-- **Silbentrennung:** in Tabellen teils mit, teils ohne Bindestrich („Lokationsbündelstru|ktur“, „Nachrichtenbeschreibun|g“).
+- **Silbentrennung:** in Tabellen teils mit, teils ohne Bindestrich („Lokationsbündelstru|ktur“, „Nachrichtenbeschreibun|g“, „Austauschvereinbarungskennu|ng“). Ohne Bindestrich nur erkennbar, wenn die Zeile bis an den Spaltenrand reicht und die Folgezeile klein beginnt.
+- **Aneinanderstoßende Wörter:** Manche Dokumente (z. B. COMDIS, CONTRL, INVOIC) liefern „Nachrichten“, „-“, „Referenznummer“ als getrennte Wörter ohne Zwischenraum → Wörter mit weniger als 0,5 pt Abstand zusammenführen (echtes Leerzeichen ca. 2 pt).
 - **Grau** (0,502) ist im MIG nur die Legende am Seitenende.
 - **Rot** (0,761/0/0) nur auf dem Titelblatt und in der Änderungshistorie; dunkelrot (0,753/0/0) in AHB-Überschriften.
 
@@ -107,7 +108,7 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 - Erste Zeile: das Segmentkennzeichen (z. B. `DTM`).
 - **Datenelementgruppen** (C507, S009 …) bündig, **Datenelemente** (2005, 0065 …) eingerückt.
 - Format z. B. `an..3`, `n..15`, `an1`; bei Gruppen leer.
-- Status N mit Text „Nicht benutzt“.
+- Status N mit Text „Nicht benutzt“ in der Spalte Anwendung; **bei BDEW-Status N steht kein BDEW-Format.**
 - Mehrfach vorkommende Datenelemente (z. B. STS: 9013 in C556, CAV 7110) stehen in ihrer Reihenfolge → Stelle [Element, Komponente] direkt ableitbar.
 - Namen sind teils mehrzeilig. Lange Namen laufen in die Statusspalte (MSCONS UNH: „Nachrichten-Referenznummer M an..14“) → **nur über Koordinaten lesen**, nicht über Textzeilen. `pdftotext -layout` verschiebt die Spalten je Seite um mehrere Zeichen.
 
@@ -117,6 +118,8 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 - Codebeschreibung in normaler Schrift, eingerückt darunter.
 - Hinweistext zum Datenelement *kursiv* (Calibri-Italic) oder normal ab 318 pt (z. B. „Listennummer“, „Code des Prüfschritts“).
 - Codes sind nicht an einem Textmuster erkennbar: `Z14`, `E01`, `E_0004`, `MSCONS`, `2.5`, `C`, `14`, `500`, `303` → **Erkennung über fett + rechtsbündig**.
+- **Lange Codes brechen um:** „GABi-“ in einer Zeile, „RLMNEV“ rechtsbündig in der nächsten (UTILMD Gas, CCI) → Code, der mit „-“ endet, mit dem Code der Folgezeile verbinden.
+- Hinweise in der Spalte Anwendung (z. B. „MP-ID“, „Listennummer“) sind oft die BDEW-Bezeichnung des Datenelements; die Spalte Name enthält den Standardnamen („Beteiligter, Identifikation“).
 
 **e) Bemerkung**
 - Fließtext nach „Bemerkung:“ unter der Tabelle.
@@ -124,6 +127,7 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 
 **f) Beispiel**
 - Nach „Beispiel:“ in **Courier New** (z. B. `DTM+137:199904081315?+00:303'`), dazu erklärender Text.
+- Ein Beispielsegment beginnt mit der Segmentkennung und `+` und endet mit `'`; lange Segmente (z. B. FTX mit Freitext) laufen über mehrere Zeilen. Mehrere Beispielsegmente untereinander sind möglich.
 
 **g) Seitenumbruch**
 - Die Folgeseite wiederholt nur Gruppenzeile und Tabellenkopf, dann geht die Liste weiter (z. B. STS DE1131 mit den EBD-Codes über drei Seiten in UTILMD Strom).

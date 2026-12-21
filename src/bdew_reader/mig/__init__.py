@@ -1,4 +1,8 @@
 """BDEW_MIG_PDF_READER: Message Implementation Guide (PDF) → JSON.
 
-Noch nicht umgesetzt. Darf nur ``bdew_reader.kern`` importieren.
+Darf nur ``bdew_reader.kern`` importieren.
 """
+
+from .leser import SCHEMA, lies_mig
+
+__all__ = ["SCHEMA", "lies_mig"]
