@@ -2,7 +2,7 @@
 
 Aufruf:
     python -m bdew_reader.cockpit seiten <pdf> [<pdf> ...]
-    python -m bdew_reader.cockpit mig <pdf> [<pdf> ...] --ausgabe <ordner>
+    python -m bdew_reader.cockpit mig <pdf> [<pdf> ...] --ausgabe <ordner> [--af <allgemeine-festlegungen.pdf>]
     python -m bdew_reader.cockpit service <allgemeine-festlegungen.pdf> --ausgabe <ordner>
     bdew-reader seiten|mig|service …
 """
@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     p_mig = unter.add_parser("mig", help="MIG-PDF lesen und als JSON schreiben")
     p_mig.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren MIG-PDF")
     p_mig.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+    p_mig.add_argument("--af", help="PDF der Allgemeinen Festlegungen: ordnet jeder Nachricht UNA, UNB, UNZ zu")
 
     p_service = unter.add_parser("service", help="Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen lesen")
     p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
             fehler += 0 if bericht.in_ordnung else 1
         return 1 if fehler else 0
     if args.kommando == "mig":
-        return _mig(args.pdf, args.ausgabe)
+        return _mig(args.pdf, args.ausgabe, args.af)
     if args.kommando == "service":
         return _service(args.pdf, args.ausgabe)
     return 2
@@ -70,17 +71,27 @@ def _service(pdf: str, ausgabe: str) -> int:
     return 0 if p["in_ordnung"] else 1
 
 
-def _mig(pdfs: list[str], ausgabe: str) -> int:
+def _mig(pdfs: list[str], ausgabe: str, af: str | None = None) -> int:
     import json
     from pathlib import Path
 
-    from bdew_reader.mig import lies_mig
+    from bdew_reader.mig import lies_mig, lies_servicesegmente
+
+    from .umschlag import ordne_umschlag_zu
 
     ziel = Path(ausgabe)
     ziel.mkdir(parents=True, exist_ok=True)
+    service = None
+    if af:
+        service = lies_servicesegmente(af)
+        if not service["pruefung"]["in_ordnung"]:
+            print(f"Service-Segmente aus {Path(af).name} nicht in Ordnung: {service['pruefung']}")
+            return 1
     fehler = 0
     for pfad in pdfs:
         ergebnis = lies_mig(pfad)
+        if service is not None:
+            ordne_umschlag_zu(ergebnis, service)
         p = ergebnis["pruefung"]
         datei = ziel / (Path(pfad).stem + ".json")
         datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -93,6 +104,12 @@ def _mig(pdfs: list[str], ausgabe: str) -> int:
                 print(f"  {liste}: {eintrag}")
             if len(p[liste]) > 10:
                 print(f"  {liste}: … {len(p[liste]) - 10} weitere")
+        if "umschlag" in ergebnis:
+            u = ergebnis["umschlag"]
+            teile = [f"{e['bez']} ({'MIG' if e['herkunft'] == 'mig' else 'AF'})" for e in u["vor"] + u["nach"]]
+            print(f"  Umschlag: {', '.join(teile)}" + (f"; fehlt: {', '.join(u['fehlt'])}" if u["fehlt"] else ""))
+            for a in u["abweichungen"]:
+                print(f"  Abweichung MIG/AF: {a}")
         print(f"  Ergebnis: {status} → {datei}")
         fehler += 0 if p["in_ordnung"] else 1
     return 1 if fehler else 0

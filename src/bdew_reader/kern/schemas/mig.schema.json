@@ -118,6 +118,54 @@
           "type": "boolean"
         }
       }
+    },
+    "umschlag": {
+      "type": "object",
+      "description": "Nur mit --af: Service-Segmente der Nachricht. Vorrang: MIG vor Allgemeinen Festlegungen.",
+      "required": [
+        "quelle",
+        "vorrang",
+        "vor",
+        "nach",
+        "fehlt",
+        "abweichungen"
+      ],
+      "properties": {
+        "quelle": {
+          "type": "object",
+          "description": "Dokument der Allgemeinen Festlegungen (Datei, Version, Stand, Seiten)"
+        },
+        "vorrang": {
+          "type": "string"
+        },
+        "vor": {
+          "type": "array",
+          "description": "UNA, UNB",
+          "items": {
+            "$ref": "#/$defs/umschlagsegment"
+          }
+        },
+        "nach": {
+          "type": "array",
+          "description": "UNZ",
+          "items": {
+            "$ref": "#/$defs/umschlagsegment"
+          }
+        },
+        "fehlt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "abweichungen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Unterschiede, wenn das MIG ein Service-Segment selbst führt"
+        }
+      }
     }
   },
   "$defs": {
@@ -398,6 +446,32 @@
         "kennung": {
           "type": "string",
           "description": "Segment mit Qualifier, wenn das Segment im Dokument mehrfach vorkommt und an erster Stelle genau einen Code hat (z. B. NAD+MS, RFF+AGO); sonst nur die Segmentkennung"
+        }
+      }
+    },
+    "umschlagsegment": {
+      "type": "object",
+      "required": [
+        "bez",
+        "herkunft",
+        "segment"
+      ],
+      "properties": {
+        "bez": {
+          "enum": [
+            "UNA",
+            "UNB",
+            "UNZ"
+          ]
+        },
+        "herkunft": {
+          "enum": [
+            "mig",
+            "allgemeine_festlegungen"
+          ]
+        },
+        "segment": {
+          "$ref": "#/$defs/segment"
         }
       }
     }
