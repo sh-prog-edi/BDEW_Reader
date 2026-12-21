@@ -7,6 +7,8 @@ Aufbau je Segment (siehe docs/PDF_AUFBAU.md, Kap. 2.5):
     Bemerkung:      Fließtext
     Beispiel:       Courier New
 Die Spalten der Elementtabelle liegen in allen gültigen MIG an denselben Stellen.
+In den Allgemeinen Festlegungen (Service-Segmente UNA/UNB/UNZ) ist die Tabelle um
+ca. 13 pt nach rechts versetzt; der Versatz wird je Tabellenkopf bestimmt.
 """
 
 from __future__ import annotations
@@ -18,7 +20,9 @@ from bdew_reader.kern import Seite, Wort, verbinde, zeilen, zeilentext
 
 from .modell import Code, Element, Segment
 
-# Spaltengrenzen der Elementtabelle (pt), gemessen an allen 18 gültigen MIG
+# Spaltengrenzen der Elementtabelle (pt), gemessen an allen 18 gültigen MIG.
+# Bezug: Spalte „Bez“ des Tabellenkopfs bei 60 pt; abweichende Lage → Versatz.
+BEZ_REFERENZ = 60.0
 SP_NAME = 90.0
 SP_ST_STD = 209.0
 SP_FORMAT_STD = 221.0
@@ -31,16 +35,17 @@ CODE_KANTE = (349.0, 358.0)  # rechte Kante der Codes
 CODE_TEXT_AB = 358.0         # Codename/-beschreibung beginnen hier
 
 _ZAEHLER = re.compile(r"^\d{4}$")
-_NR = re.compile(r"^\d{5}$")
+_NR = re.compile(r"^\d{1,5}$")       # MIG fünfstellig; Allgemeine Festlegungen: „1“, „2“, „1141“
 _GRUPPE = re.compile(r"^SG\d+$")
 _SEGTAG = re.compile(r"^[A-Z]{3}$")
 _DEG = re.compile(r"^[CS]\d{3}$")
-_DE = re.compile(r"^\d{4}$")
+_DE = re.compile(r"^(?:\d{4}|UNA\d)$")
 _STATUS = re.compile(r"^[MCRODN]$")
 _ZAHL = re.compile(r"^\d+$")
 _EDIFACT_BSP = re.compile(r"^(?:[A-Z]{3}\+|UNA:)")
 
 KOPF_ENDE = 100.0           # Seitenkopf (Dokumentname, „Segmentlayout“)
+KOPF_LINKS = 100.0          # Zähler in Gruppenzeile/Segmentkopf beginnt links davon (MIG 66, AF 86)
 ABSATZ_ABSTAND = 14.0       # Zeilenabstand im Fließtext ca. 11 pt, Absatz ca. 22 pt
 
 
@@ -69,6 +74,7 @@ class _Zustand:
     pos_komponente: int = 0
     letzte_oben: float = 0.0         # Oberkante der letzten Textzeile (Absatzerkennung)
     name_rechts: float = 0.0         # rechte Kante des letzten Namensworts (Silbentrennung ohne Bindestrich)
+    versatz: float = 0.0             # Lage der Tabelle gegenüber BEZ_REFERENZ
 
 
 def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
@@ -92,6 +98,7 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
                 continue
             if texte[:4] == ["Bez", "Name", "St", "Format"]:
                 z.modus = "tabelle"
+                z.versatz = zeile[0].x0 - BEZ_REFERENZ
                 continue
 
             # Bezeichner des Segmentkopfs (steht einzeln, etwas höher)
@@ -100,7 +107,7 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
                 continue
 
             # Gruppenzeile
-            if len(texte) >= 7 and _ZAEHLER.match(texte[0]) and _GRUPPE.match(texte[1]) and zeile[0].x0 < 90:
+            if len(texte) >= 7 and _ZAEHLER.match(texte[0]) and _GRUPPE.match(texte[1]) and zeile[0].x0 < KOPF_LINKS:
                 z.gruppe_zaehler, z.gruppe_kennung = texte[0], texte[1]
                 z.modus = ""
                 z.zuletzt_kopf = "gruppe"
@@ -113,7 +120,7 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
                 neu.seite_von = neu.seite_bis = seite.nummer
                 segmente.append(neu)
                 # Die Gruppenzeile gilt nur für das unmittelbar folgende Segment.
-                z = _Zustand(segment=neu, zuletzt_kopf="segment")
+                z = _Zustand(segment=neu, zuletzt_kopf="segment", versatz=z.versatz)
                 continue
 
             # Mehrzeiliger Name in Gruppenzeile oder Segmentkopf (fett, Spalte Name)
@@ -127,7 +134,7 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
             z.segment.seite_bis = seite.nummer
 
             # Bemerkung / Beispiel
-            if texte[0] == "Bemerkung:" and zeile[0].x0 < 70:
+            if texte[0] == "Bemerkung:" and zeile[0].x0 < 70 + z.versatz:
                 if z.modus == "bemerkung" and len(texte) == 1:
                     continue                    # doppeltes „Bemerkung:“
                 z.modus = "bemerkung"
@@ -136,7 +143,7 @@ def lies_layout(seiten: list[Seite]) -> tuple[list[Segment], list[str]]:
                 if rest:
                     z.segment.bemerkung = _anhaengen(z.segment.bemerkung, rest, "\n")
                 continue
-            if texte[0] == "Beispiel:" and zeile[0].x0 < 70:
+            if texte[0] == "Beispiel:" and zeile[0].x0 < 70 + z.versatz:
                 z.modus = "beispiel"
                 rest = [w for w in zeile[1:]]
                 if rest:
@@ -167,7 +174,7 @@ def _anhaengen(alt: str, neu: str, trenner: str = " ") -> str:
 
 def _segmentkopf(zeile: list[Wort], bez_vorgemerkt: str | None) -> Segment | None:
     t = [w.text for w in zeile]
-    if len(t) < 7 or not (_ZAEHLER.match(t[0]) and _NR.match(t[1]) and zeile[0].x0 < 90):
+    if len(t) < 7 or not (_ZAEHLER.match(t[0]) and _NR.match(t[1]) and zeile[0].x0 < KOPF_LINKS):
         return None
     i = 2
     bez = bez_vorgemerkt
@@ -202,21 +209,25 @@ def _beispielzeile(segment: Segment, zeile: list[Wort]) -> None:
         segment.beispiel_text = _anhaengen(segment.beispiel_text, text)
 
 
-def _spalten(zeile: list[Wort]) -> dict[str, list[Wort]]:
+def _ist_codekante(w: Wort, v: float) -> bool:
+    return CODE_KANTE[0] + v <= w.x1 <= CODE_KANTE[1] + v
+
+
+def _spalten(zeile: list[Wort], v: float = 0.0) -> dict[str, list[Wort]]:
     s: dict[str, list[Wort]] = {"bez": [], "name": [], "st_std": [], "fmt_std": [],
                                 "st_bdew": [], "fmt_bdew": [], "anw": []}
     for w in zeile:
-        if w.x0 < SP_NAME:
+        if w.x0 < SP_NAME + v:
             s["bez"].append(w)
-        elif w.x0 < SP_ST_STD:
+        elif w.x0 < SP_ST_STD + v:
             s["name"].append(w)
-        elif w.x0 < SP_FORMAT_STD:
+        elif w.x0 < SP_FORMAT_STD + v:
             s["st_std"].append(w)
-        elif w.x0 < SP_ST_BDEW:
+        elif w.x0 < SP_ST_BDEW + v:
             s["fmt_std"].append(w)
-        elif w.x0 < SP_FORMAT_BDEW:
+        elif w.x0 < SP_FORMAT_BDEW + v:
             s["st_bdew"].append(w)
-        elif w.x0 < SP_ANWENDUNG and not (w.fett and CODE_KANTE[0] <= w.x1 <= CODE_KANTE[1]):
+        elif w.x0 < SP_ANWENDUNG + v and not (w.fett and _ist_codekante(w, v)):
             s["fmt_bdew"].append(w)
         else:
             s["anw"].append(w)
@@ -228,7 +239,8 @@ def _txt(woerter: list[Wort]) -> str:
 
 
 def _tabellenzeile(z: _Zustand, zeile: list[Wort], seite: int) -> str | None:
-    s = _spalten(zeile)
+    v = z.versatz
+    s = _spalten(zeile, v)
     seg = z.segment
 
     if s["bez"]:
@@ -249,7 +261,7 @@ def _tabellenzeile(z: _Zustand, zeile: list[Wort], seite: int) -> str | None:
                          status_std=_txt(s["st_std"]), format_std=_txt(s["fmt_std"]),
                          status_bdew=_txt(s["st_bdew"]), format_bdew=_txt(s["fmt_bdew"]),
                          seite=seite)
-            if bez_wort.x0 >= KOMPONENTE_AB and z.gruppe is not None:
+            if bez_wort.x0 >= KOMPONENTE_AB + v and z.gruppe is not None:
                 z.pos_komponente += 1
                 el.stelle = [z.pos_element, z.pos_komponente]
                 z.gruppe.komponenten.append(el)
@@ -267,7 +279,7 @@ def _tabellenzeile(z: _Zustand, zeile: list[Wort], seite: int) -> str | None:
         # Folgezeile: Name läuft weiter
         if s["name"] and z.element is not None:
             folge = _txt(s["name"])
-            if z.name_rechts > SP_ST_STD - NAME_RAND and folge[:1].islower():
+            if z.name_rechts > SP_ST_STD + v - NAME_RAND and folge[:1].islower():
                 z.element.name += folge          # Wort ohne Bindestrich getrennt: „…kennu“ / „ng“
             else:
                 z.element.name = _anhaengen(z.element.name, folge)
@@ -283,9 +295,10 @@ def _tabellenzeile(z: _Zustand, zeile: list[Wort], seite: int) -> str | None:
 
 
 def _anwendung(z: _Zustand, woerter: list[Wort], seite: int) -> None:
+    v = z.versatz
     erstes = woerter[0]
-    ist_code = (erstes.fett and CODE_KANTE[0] <= erstes.x1 <= CODE_KANTE[1]
-                and (len(woerter) == 1 or woerter[1].x0 >= CODE_TEXT_AB - 3))
+    ist_code = (erstes.fett and _ist_codekante(erstes, v)
+                and (len(woerter) == 1 or woerter[1].x0 >= CODE_TEXT_AB + v - 3))
     if ist_code and z.code is not None and z.code.code.endswith("-") and z.code_zeile_davor:
         # langer Code, über zwei Zeilen umbrochen: „GABi-“ / „RLMNEV“
         z.code.code += erstes.text
@@ -306,7 +319,7 @@ def _anwendung(z: _Zustand, woerter: list[Wort], seite: int) -> None:
         z.code_zeile_davor = True
         return
     z.code_zeile_davor = False
-    if z.code is not None and erstes.x0 >= CODE_TEXT_AB - 3:
+    if z.code is not None and erstes.x0 >= CODE_TEXT_AB + v - 3:
         fett = all(w.fett for w in woerter)
         if fett and not z.code_beschreibung_begonnen:
             z.code.name = _anhaengen(z.code.name, _txt(woerter))

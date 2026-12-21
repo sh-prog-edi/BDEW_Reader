@@ -146,6 +146,16 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 
 ---
 
+### 2.8 Service-Segmente in den Allgemeinen Festlegungen
+- UNA, UNB, UNZ stehen nicht in den MIG (Ausnahme: MSCONS enthält UNB/UNZ), sondern in den **Allgemeinen Festlegungen** (6.1d: UNA S. 49, UNB S. 50–51, UNZ S. 52).
+- Gleicher Aufbau wie das Segmentlayout, aber **um ca. 13 pt nach rechts versetzt** (Bez bei 73 statt 60 pt, Codes enden bei ca. 368 statt 355 pt); Folgeseite S. 51 ohne Kopf.
+- Nr nicht fünfstellig: UNA „1“, UNB „2“, UNZ „1141“. Datenelemente des UNA heißen UNA1 … UNA6.
+
+### 2.9 Bemerkungen mit Bezug auf Datenelemente
+- Bemerkungen nennen Datenelemente als „DE3039: …“, „In DE1154 wird …“, „C517: …“ oder mit Ordnungszahl („Erstes DE4440“, „im zweiten DE4440“).
+- Ein Absatz kann sich auf den vorigen beziehen („Diese Information wird in DE1154 übermittelt.“ nach einer Liste je Nachrichtentyp).
+- Ausprägungen eines Segments (z. B. NAD Absender/Empfänger) sind eigene Nr; der Qualifier an erster Stelle unterscheidet sie (NAD+MS, NAD+MR).
+
 ## 3. Anwendungshandbuch (AHB)
 
 **Kernaussage:** Gleiche Grundidee in allen 18 gültigen AHB, aber die Lage auf der Seite wechselt – auch innerhalb eines Dokuments. Spaltengrenzen müssen **je Tabelle** bestimmt werden.

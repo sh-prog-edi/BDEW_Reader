@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/servicesegmente/1",
+  "title": "Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen",
+  "type": "object",
+  "required": [
+    "schema",
+    "dokument",
+    "segmente",
+    "pruefung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/servicesegmente/1"
+    },
+    "dokument": {
+      "type": "object",
+      "required": [
+        "datei",
+        "version",
+        "stand",
+        "seiten"
+      ],
+      "properties": {
+        "datei": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "stand": {
+          "type": "string"
+        },
+        "seiten": {
+          "type": "integer"
+        }
+      }
+    },
+    "segmente": {
+      "type": "array",
+      "description": "Aufbau wie im MIG-Schema (Segment)",
+      "items": {
+        "type": "object"
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "properties": {
+        "seiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "segmente": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnungen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

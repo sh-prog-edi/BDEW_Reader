@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.2.0:** Kern und **MIG-Leser** fertig, geprüft an allen 18 gültigen MIG. AHB, EBD und Codelisten folgen.
+> **Stand 0.3.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. AHB, EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -46,11 +46,17 @@ MIG lesen und als JSON schreiben (Ordner `ausgabe`, Schema: `src/bdew_reader/ker
 python -m bdew_reader.cockpit mig "UTILMD_MIG_Strom_S2_2_Fehlerkorrektur_20261119.pdf" --ausgabe ausgabe
 ```
 
-Die JSON-Datei enthält:
+Service-Segmente UNA, UNB, UNZ aus den Allgemeinen Festlegungen lesen:
+
+```powershell
+python -m bdew_reader.cockpit service "Allgemeine_Festlegungen_6_1d_20260401.pdf" --ausgabe ausgabe
+```
+
+Die MIG-JSON-Datei enthält:
 
 - `dokument`: Datei, Format, Version, Stand, Seitenzahl
 - `struktur`: Nachrichtenstruktur als Baum (Gruppen mit ihren Segmenten und Untergruppen)
-- `segmente`: Segmentlayout je Nr – Kopf, Gruppenpfad, Datenelementgruppen und Datenelemente mit Stelle, Status und Format (Standard und BDEW), Hinweis, Codes mit Name und Beschreibung, Bemerkung, Beispiel, Seiten
+- `segmente`: Segmentlayout je Nr – Kopf, Kennung (z. B. `NAD+MS`), Gruppenpfad, Datenelementgruppen und Datenelemente mit Stelle, Status und Format (Standard und BDEW), Hinweis, Bezügen aus der Bemerkung, Codes mit Name und Beschreibung, Bemerkung, Beispiel, Seiten
 - `pruefung`: Selbstprüfung (Struktur = Layout, Anzahl Datenelemente und Codes, Warnungen)
 
 ## Tests

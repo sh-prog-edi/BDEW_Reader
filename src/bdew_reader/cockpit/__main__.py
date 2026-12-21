@@ -3,7 +3,8 @@
 Aufruf:
     python -m bdew_reader.cockpit seiten <pdf> [<pdf> ...]
     python -m bdew_reader.cockpit mig <pdf> [<pdf> ...] --ausgabe <ordner>
-    bdew-reader seiten|mig …
+    python -m bdew_reader.cockpit service <allgemeine-festlegungen.pdf> --ausgabe <ordner>
+    bdew-reader seiten|mig|service …
 """
 
 from __future__ import annotations
@@ -26,6 +27,10 @@ def main(argv: list[str] | None = None) -> int:
     p_mig.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren MIG-PDF")
     p_mig.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
 
+    p_service = unter.add_parser("service", help="Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen lesen")
+    p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
+    p_service.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Datei (Standard: ausgabe)")
+
     args = parser.parse_args(argv)
 
     if args.kommando == "seiten":
@@ -39,7 +44,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if fehler else 0
     if args.kommando == "mig":
         return _mig(args.pdf, args.ausgabe)
+    if args.kommando == "service":
+        return _service(args.pdf, args.ausgabe)
     return 2
+
+
+def _service(pdf: str, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.mig import lies_servicesegmente
+
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    ergebnis = lies_servicesegmente(pdf)
+    p = ergebnis["pruefung"]
+    datei = ziel / (Path(pdf).stem + "_Servicesegmente.json")
+    datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(Path(pdf).name)
+    print(f"  Seiten: {', '.join(str(s) for s in p['seiten'])}")
+    print(f"  Segmente: {', '.join(p['segmente'])}")
+    for w in p["warnungen"]:
+        print(f"  warnung: {w}")
+    print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
+    return 0 if p["in_ordnung"] else 1
 
 
 def _mig(pdfs: list[str], ausgabe: str) -> int:

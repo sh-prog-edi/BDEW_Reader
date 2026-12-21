@@ -7,10 +7,12 @@ from pathlib import Path
 
 from bdew_reader.kern import Seite, ist_grau, lies_fusszeile, lies_seiten
 
+from .anreicherung import reichere_an
 from .layout import ist_aenderungshistorie, ist_layoutseite, lies_layout
 from .struktur import baue_baum, ist_strukturseite, lies_strukturzeilen, segmentpfade
 
 SCHEMA = "bdew-reader/mig/1"
+SCHEMA_SERVICE = "bdew-reader/servicesegmente/1"
 
 _FORMAT = re.compile(r"^([A-Z]{6})_MIG", re.IGNORECASE)
 
@@ -52,6 +54,7 @@ def lies_mig(pfad: str | Path) -> dict:
     baum = baue_baum(eintraege)
     pfade = segmentpfade(baum)
     segmente, w_layout = lies_layout(layout_seiten)
+    reichere_an(segmente)
 
     m = _FORMAT.match(pfad.name)
     ergebnis = {
@@ -128,4 +131,43 @@ def pruefe(eintraege, segmente, pfade, warnungen) -> dict:
         "abweichungen": befunde,
         "warnungen": warnungen,
         "in_ordnung": not (nur_struktur or nur_layout or doppelt or befunde or warnungen),
+    }
+
+
+def lies_servicesegmente(pfad: str | Path) -> dict:
+    """Liest die Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen.
+
+    Erkannt werden die Seiten mit Segmentkopf und Elementtabelle; dazwischen
+    liegende Folgeseiten (Tabelle läuft weiter) werden mitgelesen.
+    """
+    from bdew_reader.kern import zeilen
+
+    pfad = Path(pfad)
+    alle: list[Seite] = []
+    mit_tabelle: list[int] = []
+    version = stand = ""
+    for roh in lies_seiten(pfad):
+        seite = _ohne_legende(roh)
+        fuss = lies_fusszeile(seite)
+        version = version or fuss.version
+        stand = stand or fuss.stand
+        alle.append(seite)
+        texte = [[w.text for w in z] for z in zeilen(seite.woerter)]
+        kopf = any(t[:3] == ["Zähler", "Nr", "Bez"] and "Name" in t for t in texte)
+        tabelle = any(t[:4] == ["Bez", "Name", "St", "Format"] for t in texte)
+        if kopf and tabelle:
+            mit_tabelle.append(seite.nummer)
+    auswahl = [s for s in alle if mit_tabelle and mit_tabelle[0] <= s.nummer <= mit_tabelle[-1]]
+    segmente, warnungen = lies_layout(auswahl)
+    reichere_an(segmente)
+    return {
+        "schema": SCHEMA_SERVICE,
+        "dokument": {"datei": pfad.name, "version": version, "stand": stand, "seiten": len(alle)},
+        "segmente": [s.als_dict() for s in segmente],
+        "pruefung": {
+            "seiten": [s.nummer for s in auswahl],
+            "segmente": [s.bez for s in segmente],
+            "warnungen": warnungen,
+            "in_ordnung": bool(segmente) and not warnungen,
+        },
     }

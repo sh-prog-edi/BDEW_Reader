@@ -3,6 +3,6 @@
 Darf nur ``bdew_reader.kern`` importieren.
 """
 
-from .leser import SCHEMA, lies_mig
+from .leser import SCHEMA, SCHEMA_SERVICE, lies_mig, lies_servicesegmente
 
-__all__ = ["SCHEMA", "lies_mig"]
+__all__ = ["SCHEMA", "SCHEMA_SERVICE", "lies_mig", "lies_servicesegmente"]

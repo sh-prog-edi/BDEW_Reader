@@ -60,6 +60,7 @@ class Element:
     anwendung: str = ""
     codes: list[Code] = field(default_factory=list)
     komponenten: list["Element"] = field(default_factory=list)
+    bezuege_bemerkung: list[str] = field(default_factory=list)
     seite: int = 0
 
     def als_dict(self) -> dict:
@@ -67,6 +68,7 @@ class Element:
             "art": self.art, "bez": self.bez, "name": self.name,
             "status_std": self.status_std, "status_bdew": self.status_bdew,
             "stelle": self.stelle, "seite": self.seite,
+            "bezuege_bemerkung": self.bezuege_bemerkung,
         }
         if self.art == "element":
             d["format_std"] = self.format_std
@@ -100,10 +102,11 @@ class Segment:
     beispiel_text: str = ""
     seite_von: int = 0
     seite_bis: int = 0
+    kennung: str = ""             # z. B. "NAD+MS", "RFF+AGO"; ohne eindeutigen Qualifier nur "BGM"
 
     def als_dict(self) -> dict:
         return {
-            "nr": self.nr, "zaehler": self.zaehler, "bez": self.bez, "name": self.name,
+            "nr": self.nr, "zaehler": self.zaehler, "bez": self.bez, "kennung": self.kennung, "name": self.name,
             "status_std": self.status_std, "maxwdh_std": self.maxwdh_std,
             "status_bdew": self.status_bdew, "maxwdh_bdew": self.maxwdh_bdew,
             "ebene": self.ebene, "gruppe": self.gruppe, "gruppe_zaehler": self.gruppe_zaehler,

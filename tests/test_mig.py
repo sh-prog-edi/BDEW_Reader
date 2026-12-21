@@ -252,3 +252,92 @@ class TestSonderfaelle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVersatzUndServicesegmente(unittest.TestCase):
+    """Tabelle um 13 pt versetzt wie in den Allgemeinen Festlegungen; Nr nicht fünfstellig."""
+
+    def setUp(self):
+        s = seite(
+            50,
+            zeile(120, ("Zähler", 81, F), ("Nr", 114, F), ("Bez", 156, F), ("St", 205, F), ("MaxWdh", 224, F),
+                  ("St", 279, F), ("MaxWdh", 298, F), ("Ebene", 347, F), ("Name", 407, F)),
+            zeile(143, ("UNB", 149, F)),
+            zeile(148, ("0000", 86), ("2", 123), ("M", 205), ("1", 239), ("M", 280), ("1", 312), ("0", 357),
+                  ("Nutzdaten-Kopfsegment", 384, F)),
+            zeile(181, ("Bez", 73), ("Name", 106), ("St", 225), ("Format", 236), ("St", 279), ("Format", 290),
+                  ("Anwendung", 331), ("/", 377), ("Bemerkung", 382)),
+            zeile(206, ("UNB", 73)),
+            zeile(219, ("S001", 73), ("Syntax-Bezeichner", 106), ("M", 225), ("M", 279)),
+            zeile(231, ("0001", 77), ("Syntax-Kennung", 106), ("M", 225), ("a4", 236), ("M", 279), ("a4", 290),
+                  ("UNOC", 331, K), ("=", 355, K), ("UN/ECE", 362, K)),
+            zeile(242, ("UNOC", 345, F, 368), ("UN/ECE-Zeichensatz", 373, F), ("C", 451, F)),
+            zeile(322, ("0007", 77), ("Teilnehmerbezeichnung,", 106), ("C", 225), ("an..4", 236), ("R", 280),
+                  ("an..4", 290), ("14", 359, F, 368), ("GS1", 373, F)),
+            zeile(333, ("Qualifier", 106), ("500", 354, F, 368), ("DE,", 373, F), ("BDEW", 388, F)),
+            zeile(400, ("Bemerkung:", 71, F)),
+            zeile(411, ("DE0001:", 71), ("Der", 104), ("Zeichensatz", 120), ("ist", 170), ("UNOC.", 185)),
+            zeile(430, ("Beispiel:", 71, F)),
+            zeile(440, ("UNB+UNOC:3+4012345678901:14'", 71, C)),
+        )
+        self.segmente, self.warnungen = lies_layout([s])
+
+    def test_versatz(self):
+        self.assertEqual(self.warnungen, [])
+        (unb,) = self.segmente
+        self.assertEqual((unb.nr, unb.bez, unb.name), ("2", "UNB", "Nutzdaten-Kopfsegment"))
+        s001 = unb.elemente[0]
+        self.assertEqual([k.bez for k in s001.komponenten], ["0001", "0007"])
+        de0001, de0007 = s001.komponenten
+        self.assertEqual((de0001.format_std, de0001.format_bdew, de0001.anwendung), ("a4", "a4", "UNOC = UN/ECE"))
+        self.assertEqual([c.code for c in de0001.codes], ["UNOC"])
+        self.assertEqual([c.code for c in de0007.codes], ["14", "500"])
+        self.assertEqual(unb.beispiel_segmente, ["UNB+UNOC:3+4012345678901:14'"])
+
+
+class TestAnreicherung(unittest.TestCase):
+    def _segment(self, bez, qualifier_codes, bemerkung=""):
+        from bdew_reader.mig.modell import Code, Element, Segment
+        q = Element(art="element", bez="3035", stelle=[1], codes=[Code(c) for c in qualifier_codes])
+        g = Element(art="gruppe", bez="C082", stelle=[2],
+                    komponenten=[Element(art="element", bez="3039", stelle=[2, 1])])
+        return Segment(nr="00008", zaehler="0090", bez=bez, name="", status_std="M", maxwdh_std=1,
+                       status_bdew="M", maxwdh_bdew=1, ebene=1, elemente=[q, g], bemerkung=bemerkung)
+
+    def test_kennung(self):
+        from bdew_reader.mig.anreicherung import reichere_an
+        ms, mr, bgm = self._segment("NAD", ["MS"]), self._segment("NAD", ["MR"]), self._segment("BGM", ["E01"])
+        mehrere = self._segment("LOC", ["Z16", "Z17"])
+        mehrere2 = self._segment("LOC", ["Z18"])
+        reichere_an([ms, mr, bgm, mehrere, mehrere2])
+        self.assertEqual([ms.kennung, mr.kennung, bgm.kennung, mehrere.kennung, mehrere2.kennung],
+                         ["NAD+MS", "NAD+MR", "BGM", "LOC", "LOC+Z18"])
+
+    def test_bezuege(self):
+        from bdew_reader.mig.anreicherung import reichere_an
+        s = self._segment("NAD", ["MS"], "Hier wird der Absender angegeben.\n"
+                                         "DE3039: Zur Identifikation der Partner wird die MP-ID angegeben.\n"
+                                         "In C082 steht die Kennung.")
+        reichere_an([s])
+        de3039 = s.elemente[1].komponenten[0]
+        self.assertEqual(de3039.bezuege_bemerkung, ["DE3039: Zur Identifikation der Partner wird die MP-ID angegeben."])
+        self.assertEqual(s.elemente[1].bezuege_bemerkung, ["In C082 steht die Kennung."])
+        self.assertEqual(s.elemente[0].bezuege_bemerkung, [])
+
+    def test_rueckbezug_und_ordnungszahl(self):
+        from bdew_reader.mig.anreicherung import reichere_an
+        from bdew_reader.mig.modell import Element, Segment
+        g = Element(art="gruppe", bez="C108", stelle=[4], komponenten=[
+            Element(art="element", bez="4440", stelle=[4, 1]), Element(art="element", bez="4440", stelle=[4, 2])])
+        r = Element(art="element", bez="1154", stelle=[1])
+        s = Segment(nr="00016", zaehler="0100", bez="FTX", name="", status_std="M", maxwdh_std=1,
+                    status_bdew="M", maxwdh_bdew=1, ebene=2, elemente=[r, g],
+                    bemerkung="Einleitung.\nUTILMD: Inhalt aus SG4 IDE.\nDiese Information wird in DE1154 übermittelt.\n"
+                              "Erstes DE4440: Segmentname.\nZweites DE4440: Segment.\n"
+                              "Zeitangaben stehen im zweiten DE4440.")
+        reichere_an([s])
+        self.assertEqual(r.bezuege_bemerkung,
+                         ["UTILMD: Inhalt aus SG4 IDE.\nDiese Information wird in DE1154 übermittelt."])
+        erstes, zweites = g.komponenten
+        self.assertEqual(erstes.bezuege_bemerkung, ["Erstes DE4440: Segmentname."])
+        self.assertEqual(zweites.bezuege_bemerkung, ["Zweites DE4440: Segment.", "Zeitangaben stehen im zweiten DE4440."])
