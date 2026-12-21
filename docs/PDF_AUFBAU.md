@@ -1,0 +1,286 @@
+# Aufbau der BDEW-Formatdokumente (PDF)
+
+Nachschlagewerk für die Leser der BDEW-Reader-Toolbox: wo in den PDF-Dokumenten des BDEW welche Information steht und woran sie zu erkennen ist.
+
+- Stand: 21.12.2026
+- Grundlage: alle derzeit gültigen Fassungen (Download-Stand 01.12.2026)
+- Messwerte in pt (1 pt = 1/72 Zoll), Ursprung oben links, gemessen mit pdfplumber
+- Kapitel 4 ff. (Codelisten, EBD, Allgemeine Festlegungen, PID-Übersicht …) folgen
+
+---
+
+## Inhalt
+
+1. Gemeinsame Merkmale aller Dokumente
+2. Message Implementation Guide (MIG)
+3. Anwendungshandbuch (AHB)
+4. Codelisten – *folgt*
+5. Entscheidungsbaum-Diagramme (EBD) – *folgt*
+6. Weitere Dokumente – *folgt*
+
+Anhang A: Messwerte MIG
+Anhang B: Messwerte AHB
+
+---
+
+## 1. Gemeinsame Merkmale aller Dokumente
+
+### 1.1 Herkunft und Gültigkeit
+- Alle Dokumente sind aus Word erzeugt (Ersteller „Microsoft Word für Microsoft 365“), Seitengröße A4.
+- Jedes Dokument sagt im Disclaimer: *„Die PDF-Datei ist das allein gültige Dokument.“* Die Word-Datei ist nur eine informatorische Lesefassung.
+- Fassungen je Dokument:
+  - Grundfassung (`…_JJJJMMTT.pdf`)
+  - „Konsolidierte Lesefassung mit Fehlerkorrekturen – Stand: …“ (`…_Fehlerkorrektur_JJJJMMTT.pdf`)
+  - „Außerordentliche Veröffentlichung – Stand: …“ (`…_außerordentliche_JJJJMMTT.pdf`)
+- **Gültig ist die jüngste Fassung**: Fehlerkorrektur bzw. außerordentliche Veröffentlichung vor Grundfassung, bei mehreren das jüngste Datum.
+- In Korrekturfassungen sind die Korrekturen im Hauptteil **eingearbeitet und nicht markiert**; nachvollziehbar sind sie nur über die Änderungshistorie.
+
+### 1.2 Seitenbestandteile
+- **Kopfzeile:** Dokumentname (z. B. „UTILMD- MIG Strom“, „MSCONS Anwendungshandbuch“).
+- **Fußzeile:** Version, Stand, Seitenzahl mit Gesamtzahl → Vollständigkeit der Seiten prüfbar.
+  - MIG: `Version: S2.2 | 19.11.2026 | Seite: 27 / 538`
+  - AHB: `Version: 3.2 | 19.11.2026 | Seite 24 von 153`
+  - Schriftgröße 7 pt, in den unteren 60 pt der Seite; im AHB stehen „Version“ und „Seite“ ca. 1–2 pt versetzt.
+  - **Das Titelblatt (Seite 1) hat keine Fußzeile.** Alle übrigen Seiten der 36 gültigen MIG/AHB haben eine; Version und Stand sind je Dokument einheitlich, die Seitenzahl im Fuß entspricht der Reihenfolge im PDF (geprüft 21.12.2026).
+- **Querformatseiten** (842 × 595) kommen vor: im MIG nur das Diagramm, im AHB auch breite Tabellen.
+
+### 1.3 Text-Bereinigung (für alle Leser Pflicht)
+- **Ligaturen** (ﬀ, ﬁ, ﬂ …) in 7 von 18 MIG und 9 von 18 AHB → Unicode-Normalisierung NFKC.
+- **Weißer Text** (Farbe 1,0) kann unsichtbare Reste enthalten. Beispiel: INVOIC AHB 1.0b, Seite 1, „Konsultationsfassung Stand: 23.06.2025“ → weißen Text immer verwerfen.
+- **Silbentrennung:** in Tabellen teils mit, teils ohne Bindestrich („Lokationsbündelstru|ktur“, „Nachrichtenbeschreibun|g“).
+- **Grau** (0,502) ist im MIG nur die Legende am Seitenende.
+- **Rot** (0,761/0/0) nur auf dem Titelblatt und in der Änderungshistorie; dunkelrot (0,753/0/0) in AHB-Überschriften.
+
+### 1.4 Gliederung
+- Titelblatt → Disclaimer → Inhaltsverzeichnis (mit Startseiten der Kapitel) → Hauptteil → **Änderungshistorie** am Ende.
+- Änderungshistorie: Spalten **Änd-ID | Ort | Bisher | Neu | Grund der Anpassung | Status** (z. B. „Fehler (19.11.2026)“). Zeilen ohne Änd-ID gehören zur vorigen Zeile.
+
+### 1.5 Schriften
+- Calibri (Text), Calibri-Bold, Calibri-Italic, Courier New (Beispiele im MIG), Arial (vereinzelt).
+- Zusätzlich im AHB: CambriaMath (Operatoren ∧ ∨ ⊻), SymbolMT, Wingdings, Calibri-Light, Times New Roman.
+
+---
+
+## 2. Message Implementation Guide (MIG)
+
+**Kernaussage:** Alle 18 gültigen MIG folgen derselben Vorlage, mit identischer Spaltenlage (±1 pt). Ein Leser ohne Sonderfälle je Format genügt.
+
+### 2.1 Titelblatt (Seite 1)
+- Format, Sparte (bei UTILMD), Basis (UN-Verzeichnis, z. B. `UN D.11A S3`), Version (z. B. `S2.2`), (ursprüngliches) Publikationsdatum, Autor.
+- Bei Korrekturfassungen zusätzlich der Stand.
+
+### 2.2 Inhaltsverzeichnis
+- Vier Abschnitte mit Startseite: **Nachrichtenstruktur – Diagramm – Segmentlayout – Änderungshistorie**.
+
+### 2.3 Nachrichtenstruktur (ab Seite 3)
+- Tabelle mit den Spalten: **Zähler | Nr | Bez | Status Std | Status BDEW | MaxWdh Std | MaxWdh BDEW | Ebene | Inhalt**
+- Beispiel Segmentzeile: `0010 00003 UNH M M 1 1 0 Nachrichten-Kopfsegment`
+- Beispiel Gruppenzeile: `0320 SG5 C D 999999 999999 2 Marktlokation` (**ohne Nr**)
+- Der BDEW teilt Gruppen und Segmente **nach Qualifier** auf: Ein Zähler hat mehrere Ausprägungen mit eigener Nr (UTILMD Strom: SG5 achtmal – Netzlokation, Marktlokation …; SG6 RFF sehr oft).
+- Die Ebene ergibt die Verschachtelung (Baum).
+- **Verlässliches Gerüst:** Die Zahl der Segmente stimmt in allen 18 MIG genau mit der Zahl der Segmentblöcke im Segmentlayout überein (Anhang A).
+- **Nr** ist nur **innerhalb eines Dokuments** eindeutig:
+  - 00003 UNH bei UTILMD, INVOIC, REMADV (UNA/UNB reserviert, nicht im PDF)
+  - 00002 UNB bei MSCONS (UNB und UNZ stehen im PDF)
+  - 00001 UNH bei allen übrigen
+
+### 2.4 Diagramm
+- Branching-Diagramm auf Querformatseiten, nur Grafik mit Textschnipseln.
+- Enthält nichts über die Nachrichtenstruktur hinaus → **überspringen**.
+
+### 2.5 Segmentlayout (Hauptteil)
+
+Je Segment (je Nr) ein Block, oft über mehrere Seiten.
+
+**a) Gruppenzeile**
+- Steht auf **jeder Seite** vor dem Segment, zu dessen Gruppe es gehört (z. B. `0180 SG4 C 99999 D 1 1 Identifikation einer Liste`).
+- Jede Seite trägt damit ihren Gruppenzusammenhang selbst.
+
+**b) Segmentkopf**
+- Spalten: Zähler | Nr | Bez | St | MaxWdh (Standard) | St | MaxWdh (BDEW) | Ebene | Name
+- Spaltenanfänge: **61 | 101 | 144 | 193 | 211 | 266 | 285 | 334 | 395 pt**
+- Bez fett.
+
+**c) Elementtabelle**
+- Kopf: Bez | Name | St | Format (Standard) | St | Format (BDEW) | Anwendung/Bemerkung
+- Spaltenanfänge: **60 | 93 | 212 | 223 | 266 | 278 | 318 pt**
+- Erste Zeile: das Segmentkennzeichen (z. B. `DTM`).
+- **Datenelementgruppen** (C507, S009 …) bündig, **Datenelemente** (2005, 0065 …) eingerückt.
+- Format z. B. `an..3`, `n..15`, `an1`; bei Gruppen leer.
+- Status N mit Text „Nicht benutzt“.
+- Mehrfach vorkommende Datenelemente (z. B. STS: 9013 in C556, CAV 7110) stehen in ihrer Reihenfolge → Stelle [Element, Komponente] direkt ableitbar.
+- Namen sind teils mehrzeilig. Lange Namen laufen in die Statusspalte (MSCONS UNH: „Nachrichten-Referenznummer M an..14“) → **nur über Koordinaten lesen**, nicht über Textzeilen. `pdftotext -layout` verschiebt die Spalten je Seite um mehrere Zeichen.
+
+**d) Codes in der Spalte Anwendung/Bemerkung**
+- Code **fett** (Calibri-Bold), **rechtsbündig mit rechter Kante bei 354–355 pt**.
+- Codename fett ab ca. 360 pt.
+- Codebeschreibung in normaler Schrift, eingerückt darunter.
+- Hinweistext zum Datenelement *kursiv* (Calibri-Italic) oder normal ab 318 pt (z. B. „Listennummer“, „Code des Prüfschritts“).
+- Codes sind nicht an einem Textmuster erkennbar: `Z14`, `E01`, `E_0004`, `MSCONS`, `2.5`, `C`, `14`, `500`, `303` → **Erkennung über fett + rechtsbündig**.
+
+**e) Bemerkung**
+- Fließtext nach „Bemerkung:“ unter der Tabelle.
+- Kleinigkeit: in UTILMD Strom (IDE) steht „Bemerkung:“ doppelt.
+
+**f) Beispiel**
+- Nach „Beispiel:“ in **Courier New** (z. B. `DTM+137:199904081315?+00:303'`), dazu erklärender Text.
+
+**g) Seitenumbruch**
+- Die Folgeseite wiederholt nur Gruppenzeile und Tabellenkopf, dann geht die Liste weiter (z. B. STS DE1131 mit den EBD-Codes über drei Seiten in UTILMD Strom).
+
+**h) Legende**
+- Am Seitenende in Grau: Bedeutung von Bez, Nr, MaxWdh, Zähler, St, M/C, R/O/D/N → verwerfen.
+
+### 2.6 Änderungshistorie
+- Siehe 1.4. Ort-Spalte nennt Gruppe/Segment/Datenelement in Worten (z. B. „SG8 Daten der Marktlokation – SG10 … – CAV … – DE7111 – Z52 iMS“).
+
+### 2.7 Lesereihenfolge (Konzept)
+1. Nachrichtenstruktur lesen → Baum aus Gruppen und Segmenten mit Nr.
+2. Segmentlayout: jeden Block über seine Nr dem Baum zuordnen; Elementtabelle über die festen Spaltengrenzen und die Schriftart zerlegen.
+3. Prüfen: jedes Segment der Struktur hat genau einen Block und umgekehrt; Seiten lückenlos.
+4. Änderungshistorie getrennt lesen.
+
+---
+
+## 3. Anwendungshandbuch (AHB)
+
+**Kernaussage:** Gleiche Grundidee in allen 18 gültigen AHB, aber die Lage auf der Seite wechselt – auch innerhalb eines Dokuments. Spaltengrenzen müssen **je Tabelle** bestimmt werden.
+
+### 3.1 Titelblatt
+- Format, ggf. Sparte, Version, **„Stand MIG“** (z. B. `S2.2`) → Zuordnung zum MIG, (ursprüngliches) Publikationsdatum, Autor.
+
+### 3.2 Gliederung
+- Inhaltsverzeichnis mit Kapitelnummern (unterschiedlich je Format).
+- Kapitel „**Übersicht der Pakete in der <FORMAT>**“: Tabelle **Paket | Paketvoraussetzung(en) | Bedingungen**.
+- Fachkapitel mit Fließtext und Hilfstabellen (z. B. Sparte | Kommunikation von | Art der Werte | Identifikationsangabe | Anmerkung).
+- Je Anwendungsfall-Gruppe eine **Anwendungsübersicht** (Tabelle, Abschnitt 3.3).
+- Änderungshistorie am Ende.
+- **Kein zentrales Bedingungsverzeichnis.**
+
+### 3.3 Tabelle der Anwendungsübersicht
+
+**a) Tabellenkopf (mehrzeilig)**
+```
+EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Bedingung
+                                              Kündigung     Kündigung
+                   Kommunikation von  LFN an LFA  LFA an LFN  LFA an LFN
+                   Prüfidentifikator    55016      55017       55018
+```
+- Zeile 1 ff.: Namen der Anwendungsfälle, umbrochen.
+- Optional: „Kommunikation von“.
+- Zeile „**Prüfidentifikator**“ mit den fünfstelligen Prüfis.
+- **1 bis 6 Prüfi-Spalten** je Tabelle; die Spaltenbreite hängt von der Anzahl ab.
+- **Linker Tabellenrand wechselt:** „EDIFACT Struktur“ beginnt bei 49, 61, 73 oder 75 pt, auch innerhalb eines Dokuments (UTILMD Gas: 49 und 74).
+- **Anker für die Spaltengrenzen:** die Lage der Prüfi-Zahlen in der Zeile „Prüfidentifikator“.
+- **Ausnahmen:**
+  - APERAK: keine Prüfi-Zeile (Spalten „Fehlermeldung“, „Anerkennungsmeldung“)
+  - CONTRL: Zeile „Prüfidentifikator“ vorhanden, aber leer (3 Spalten)
+  - → Spalten dort über die Anwendungsfall-Namen bestimmen.
+- Der Kopf wiederholt sich auf jeder Folgeseite der Tabelle.
+
+**b) Zeilenarten**
+
+| Zeilenart | Beispiel | Erkennung |
+|---|---|---|
+| Abschnittszeile | `Nachrichtenkopfsegment`, `Marktlokation` | Text allein in Spalte EDIFACT Struktur/Beschreibung, ohne Segment |
+| Gruppenzeile | `SG1 .. Soll [1] ∧ [538]` | Gruppenkennung, Status in Prüfi-Spalten |
+| Segmentzeile | `SG5 LOC 00047 Muss` | Gruppe + Segment + **Nr** |
+| Datenelementzeile | `SG5 LOC 3227` | Gruppe + Segment + DE-Nummer |
+| Codezeile | `Z16 Marktlokation  X` | Code in der Spalte Beschreibung, X/Status je Prüfi |
+| Freitextzeile | `MP-ID Absender  X` | Beschreibung ohne Code |
+
+- Die **Nr** in Segmentzeilen ist der Schlüssel zum MIG (gleiche Nr im MIG der Version „Stand MIG“).
+
+**c) Statusausdrücke**
+- Beispiele: `Muss`, `Soll [1] ∧ [538]`, `Kann`, `X`, `X [918]`, `X ([67] ∧ ([529] ∨ [553]))`, `Muss [2061] ∧ ([479] ⊻ [480])`, `Soll [9P0..1]`, `S [155]`
+- Operatoren ∧ ∨ ⊻ in Schrift CambriaMath.
+- Pakete `[nPx..y]`, Wiederholbarkeiten `[2000]–[2499]`.
+- **Umbruch über mehrere Zeilen** in der schmalen Prüfi-Spalte → Zeilen wieder zusammenfügen.
+
+**d) Spalte Bedingung**
+- Bedingungstexte stehen neben der Zeile, an der sie zuerst gebraucht werden: `[494] Das hier genannte Datum muss …`, `[931] Format: ZZZ = +00`.
+- Mehrere Bedingungen untereinander, je mit Nummer.
+- **Wiederholen sich** in jeder Tabelle, in der sie gebraucht werden → einsammeln, je Nummer entdoppeln, abweichende Texte melden.
+
+**e) Umbrüche in schmalen Spalten**
+- Codes und Namen brechen mitten im Wort um: „MSCON|S“, „Nachrichtenbeschreibun|g“, „Transaktionsgrundergän|zung“.
+
+### 3.4 Besonderheiten einzelner Dokumente
+- **INVOIC 1.0b:** weißer, unsichtbarer Text „Konsultationsfassung Stand: 23.06.2025“ auf Seite 1.
+- **REMADV 1.0a:** Nr in graublauer Farbe (0,71/0,753/0,788).
+- **MSCONS 3.2 FK:** rote und blaue Schrift auf Seite 91 gehört zu einer Grafik (Export/Import).
+- **Querformatseiten** innerhalb der Tabellen: UTILMD Strom 121 von 949, INVOIC 25 von 83, UTILMD Gas 14 von 296 → Seitenausrichtung beim Lesen berücksichtigen (noch genauer zu untersuchen).
+
+### 3.5 Lesereihenfolge (Konzept)
+1. Tabellen über den Kopf „EDIFACT Struktur … Bedingung“ finden.
+2. Spaltengrenzen **je Tabelle** aus der Lage der Prüfi-Zahlen (bzw. der Anwendungsfall-Namen) ableiten.
+3. Physische Zeilen zu logischen Zeilen zusammenfügen; Anker ist die Spalte EDIFACT Struktur.
+4. Statusausdrücke je Prüfi und Bedingungstexte einsammeln; Bedingungen je Nummer entdoppeln.
+5. Pakete aus dem Kapitel „Übersicht der Pakete“ lesen.
+6. Jede Segmentzeile über die Nr dem MIG der Version „Stand MIG“ zuordnen (Prüfung: jede Nr existiert dort).
+
+---
+
+## 4. Codelisten
+
+*folgt*
+
+## 5. Entscheidungsbaum-Diagramme (EBD)
+
+*folgt*
+
+## 6. Weitere Dokumente
+
+*folgt* (Allgemeine Festlegungen, PID-Übersicht, Gruppierungen …)
+
+---
+
+## Anhang A: Messwerte MIG (gültige Fassungen)
+
+| Dokument | Seiten | Segmente (Struktur = Layout) | Gruppenzeilen | Nr-Start | Ligaturen |
+|---|---|---|---|---|---|
+| UTILMD Strom S2.2 FK 19.11.2026 | 538 | 491 | 258 | 00003 UNH | 0 |
+| UTILMD Gas G1.2 FK 19.11.2026 | 165 | 145 | 70 | 00003 UNH | 0 |
+| MSCONS 2.5 | 51 | 39 | 13 | 00002 UNB | 0 |
+| APERAK 2.2 | 27 | 20 | 10 | 00001 UNH | 0 |
+| CONTRL 2.0b außerord. 11.12.2025 | 17 | 6 | 2 | 00001 UNH | 67 |
+| PARTIN 1.1 | 64 | 57 | 34 | 00001 UNH | 0 |
+| UTILTS 1.1e FK 13.12.2024 | 75 | 67 | 26 | 00001 UNH | 0 |
+| IFTSTA 2.1 | 144 | 133 | 51 | 00001 UNH | 0 |
+| INSRPT 1.1a außerord. 26.07.2024 | 31 | 26 | 11 | 00001 UNH | 0 |
+| ORDCHG 1.2 | 15 | 10 | 5 | 00001 UNH | 0 |
+| ORDERS 1.4c | 144 | 127 | 68 | 00001 UNH | 7 |
+| ORDRSP 1.4c | 42 | 32 | 12 | 00001 UNH | 8 |
+| QUOTES 1.3c FK 19.11.2026 | 110 | 100 | 40 | 00001 UNH | 0 |
+| REQOTE 1.3c | 60 | 52 | 26 | 00001 UNH | 187 |
+| COMDIS 1.0g | 21 | 15 | 4 | 00001 UNH | 46 |
+| INVOIC 2.8e | 74 | 61 | 30 | 00003 UNH | 210 |
+| PRICAT 2.1 | 31 | 24 | 12 | 00001 UNH | 0 |
+| REMADV 2.9e | 35 | 26 | 8 | 00003 UNH | 70 |
+
+In allen 18: Spaltenlage gleich (±1 pt), rechte Code-Kante 354/355 pt, dieselben fünf Schriften.
+
+## Anhang B: Messwerte AHB (gültige Fassungen)
+
+| Dokument | Seiten | davon quer | Tabellenseiten | erkannte Prüfis | Prüfi-Spalten je Tabelle | Ligaturen |
+|---|---|---|---|---|---|---|
+| UTILMD Strom 2.2 FK 19.11.2026 | 949 | 121 | 823 | 189 | 1–6 | 72 |
+| UTILMD Gas 1.2 FK 19.11.2026 | 296 | 14 | 270 | 89 | 1–6 | 0 |
+| MSCONS 3.2 FK 19.11.2026 | 153 | 14 | 91 | 25 | 1–3 | 37 |
+| ORDERS 1.1b FK 19.11.2026 | 133 | 5 | 118 | 44 | 1, 2, 3, 5 | 14 |
+| PARTIN 1.1 | 88 | 10 | 75 | 14 | 1, 3 | 12 |
+| INVOIC 1.0b | 83 | 25 | 48 | 11 | 1, 4 | 0 |
+| IFTSTA 2.1 | 76 | 5 | 64 | 32 | 1, 2, 3, 5 | 0 |
+| ORDRSP 1.1b | 74 | 3 | 65 | 39 | 1, 2, 4 | 0 |
+| APERAK 1.1 | 55 | 7 | – | (keine Prüfi-Zeile) | 2 | 15 |
+| UTILTS 1.1 | 48 | 9 | 26 | 8 | 2, 3 | 6 |
+| QUOTES 1.1a FK 19.11.2026 | 42 | 2 | 35 | 5 | 1 | 0 |
+| REQOTE 1.2 FK 29.06.2026 | 31 | 1 | 26 | 5 | 1 | 0 |
+| CONTRL 1.0 außerord. 11.12.2025 | 30 | 1 | – | (Zeile leer) | 3 | 2 |
+| PRICAT 2.1 | 27 | 7 | 13 | 3 | 1, 2 | 5 |
+| REMADV 1.0a | 27 | 2 | 18 | 4 | 2 | 0 |
+| INSRPT 1.1g außerord. 11.12.2025 | 24 | 3 | 16 | 8 | 2, 4 | 0 |
+| COMDIS 1.0h | 12 | 2 | 5 | 2 | 2 | 0 |
+| ORDCHG 1.1 | 10 | 1 | 4 | 3 | 1, 2 | 0 |
+
+Zusammen rund 481 Prüfidentifikatoren (gezählt über die Zeile „Prüfidentifikator“; Abgleich mit der PID-Übersicht steht aus).

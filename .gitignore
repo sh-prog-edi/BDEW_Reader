@@ -1,0 +1,18 @@
+# Quelldokumente des BDEW gehören nicht ins Repository
+*.pdf
+*.docx
+*.xlsx
+*.zip
+quellen/
+
+# Erzeugte Ausgaben und Berichte
+ausgabe/
+berichte/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/

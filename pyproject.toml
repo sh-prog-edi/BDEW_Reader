@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bdew-reader"
+version = "0.1.0"
+description = "Leser für BDEW-Formatdokumente (MIG, AHB, EBD, Codelisten) im PDF-Format, Ausgabe als JSON"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "pdfplumber>=0.11",
+]
+
+[project.scripts]
+bdew-reader = "bdew_reader.cockpit.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
