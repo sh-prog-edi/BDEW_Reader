@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.4.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. AHB, EBD und Codelisten folgen.
+> **Stand 0.4.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. AHB, EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -58,7 +58,7 @@ MIG lesen und jeder Nachricht den Umschlag (UNA, UNB, UNZ) aus den Allgemeinen F
 python -m bdew_reader.cockpit mig "APERAK_MIG_2_2_20260401.pdf" --af "Allgemeine_Festlegungen_6_1d_20260401.pdf" --ausgabe ausgabe
 ```
 
-Führt ein MIG ein Service-Segment selbst (MSCONS: UNB, UNZ), hat das MIG Vorrang; Abweichungen zu den Allgemeinen Festlegungen werden gemeldet.
+Führt ein MIG ein Service-Segment selbst (MSCONS: UNB, UNZ), hat das MIG Vorrang; Abweichungen zu den Allgemeinen Festlegungen werden gemeldet – mit Begründung, wenn die Bemerkung der Allgemeinen Festlegungen die Nachricht nennt.
 
 Die MIG-JSON-Datei enthält:
 

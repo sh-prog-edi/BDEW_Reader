@@ -160,10 +160,26 @@
         },
         "abweichungen": {
           "type": "array",
+          "description": "Unterschiede, wenn das MIG ein Service-Segment selbst führt",
           "items": {
-            "type": "string"
-          },
-          "description": "Unterschiede, wenn das MIG ein Service-Segment selbst führt"
+            "type": "object",
+            "required": [
+              "text",
+              "begruendung"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "begruendung": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Absatz der AF-Bemerkung zum Datenelement, der die Nachricht nennt (z. B. „In der Nachricht MSCONS ist eine Angabe erforderlich.“)"
+              }
+            }
+          }
         }
       }
     }

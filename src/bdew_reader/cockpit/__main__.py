@@ -109,7 +109,11 @@ def _mig(pdfs: list[str], ausgabe: str, af: str | None = None) -> int:
             teile = [f"{e['bez']} ({'MIG' if e['herkunft'] == 'mig' else 'AF'})" for e in u["vor"] + u["nach"]]
             print(f"  Umschlag: {', '.join(teile)}" + (f"; fehlt: {', '.join(u['fehlt'])}" if u["fehlt"] else ""))
             for a in u["abweichungen"]:
-                print(f"  Abweichung MIG/AF: {a}")
+                if a["begruendung"]:
+                    print(f"  Abweichung MIG/AF (laut AF begründet): {a['text']}")
+                    print(f"    AF: {a['begruendung']}")
+                else:
+                    print(f"  Abweichung MIG/AF: {a['text']}")
         print(f"  Ergebnis: {status} → {datei}")
         fehler += 0 if p["in_ordnung"] else 1
     return 1 if fehler else 0

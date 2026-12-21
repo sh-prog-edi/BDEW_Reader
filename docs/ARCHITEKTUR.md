@@ -37,7 +37,7 @@ Die Service-Segmente stehen in den Allgemeinen Festlegungen; MSCONS führt UNB u
 
 - Führt das MIG ein Service-Segment selbst, gilt das MIG (spezielleres Dokument).
 - Sonst wird das Segment aus den Allgemeinen Festlegungen übernommen.
-- Abweichungen werden gemeldet, nicht stillschweigend aufgelöst.
+- Abweichungen werden gemeldet, nicht stillschweigend aufgelöst. Nennt die Bemerkung der Allgemeinen Festlegungen zum Datenelement die Nachricht, gilt die Abweichung als begründet (Beispiel: UNB DE0026 – „In der Nachricht MSCONS ist eine Angabe erforderlich.“; MSCONS-MIG R, AF D).
 - Die Nr wird nicht erfunden; Segmente aus den Allgemeinen Festlegungen behalten deren Nr.
 
 ## Manifest (geplant)

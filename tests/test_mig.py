@@ -140,6 +140,8 @@ class TestLayout(unittest.TestCase):
             zeile(381, ("Erste", 58), ("Zeile", 90)),
             zeile(392, ("weiter.", 58)),
             zeile(414, ("Neuer", 58), ("Absatz.", 90)),
+            zeile(425, ("DE1004:", 58), ("Etikett", 95), ("beginnt", 130)),
+            zeile(436, ("neuen", 58), ("Absatz.", 90)),
             zeile(485, ("Beispiel:", 58, F)),
             zeile(494, ("BGM+E01+MKIDI5422'", 58, C)),
             zeile(512, ("Dieses", 58, C), ("Beispiel.", 92, C)),
@@ -193,7 +195,7 @@ class TestLayout(unittest.TestCase):
 
     def test_bemerkung_und_beispiel(self):
         bgm = self.segmente[0]
-        self.assertEqual(bgm.bemerkung, "Erste Zeile weiter.\nNeuer Absatz.")
+        self.assertEqual(bgm.bemerkung, "Erste Zeile weiter.\nNeuer Absatz.\nDE1004: Etikett beginnt neuen Absatz.")
         self.assertEqual(bgm.beispiel_segmente, ["BGM+E01+MKIDI5422'"])
         self.assertEqual(bgm.beispiel_text, "Dieses Beispiel.")
 

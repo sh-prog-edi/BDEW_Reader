@@ -10,11 +10,16 @@ Regel:
 
 Die Nr wird nicht erfunden: Segmente aus den Allgemeinen Festlegungen behalten
 deren Nr („1“, „2“, „1141“).
+
+Begründete Abweichung: Nennt die Bemerkung der Allgemeinen Festlegungen zum
+abweichenden Datenelement die Nachricht selbst (z. B. DE0026: „In der Nachricht
+MSCONS ist eine Angabe erforderlich.“), wird der Absatz als Begründung mitgegeben.
 """
 
 from __future__ import annotations
 
 import copy
+import re
 
 UMSCHLAG = (("UNA", "vor"), ("UNB", "vor"), ("UNZ", "nach"))
 VORRANG = "Service-Segmente des MIG vor denen der Allgemeinen Festlegungen"
@@ -31,26 +36,47 @@ def _flach(segment: dict) -> list[dict]:
     return ergebnis
 
 
-def vergleiche(mig_segment: dict, af_segment: dict) -> list[str]:
-    """Unterschiede zwischen dem Service-Segment des MIG und dem der Allgemeinen Festlegungen."""
+def _begruendung(af_element: dict, nachricht: str | None) -> str | None:
+    """Absatz der AF-Bemerkung zum Element, der die Nachricht nennt."""
+    if not nachricht:
+        return None
+    muster = re.compile(rf"\b{re.escape(nachricht)}\b")
+    for absatz in af_element.get("bezuege_bemerkung", []):
+        if muster.search(absatz):
+            return absatz
+    return None
+
+
+def _befund(text: str, begruendung: str | None = None) -> dict:
+    return {"text": text, "begruendung": begruendung}
+
+
+def vergleiche(mig_segment: dict, af_segment: dict, nachricht: str | None = None) -> list[dict]:
+    """Unterschiede zwischen dem Service-Segment des MIG und dem der Allgemeinen Festlegungen.
+
+    ``nachricht``: Nachrichtentyp (z. B. ``MSCONS``) für die Suche nach einer Begründung.
+    Ergebnis: Liste von ``{"text": …, "begruendung": Absatz oder None}``.
+    """
     bez = mig_segment["bez"]
     befunde = []
     for feld in _KOPFFELDER:
         if mig_segment.get(feld) != af_segment.get(feld):
-            befunde.append(f"{bez}: {feld} MIG={mig_segment.get(feld)!r}, AF={af_segment.get(feld)!r}")
+            befunde.append(_befund(f"{bez}: {feld} MIG={mig_segment.get(feld)!r}, AF={af_segment.get(feld)!r}"))
     a, b = _flach(mig_segment), _flach(af_segment)
     if [(e["stelle"], e["bez"]) for e in a] != [(e["stelle"], e["bez"]) for e in b]:
-        befunde.append(f"{bez}: Datenelemente verschieden, MIG={[e['bez'] for e in a]}, AF={[e['bez'] for e in b]}")
+        befunde.append(_befund(f"{bez}: Datenelemente verschieden, MIG={[e['bez'] for e in a]}, "
+                               f"AF={[e['bez'] for e in b]}"))
         return befunde
     for x, y in zip(a, b):
         ort = f"{bez} {x['bez']} {x['stelle']}"
+        grund = _begruendung(y, nachricht)
         for feld in _ELEMENTFELDER:
             if x.get(feld, "") != y.get(feld, ""):
-                befunde.append(f"{ort}: {feld} MIG={x.get(feld, '')!r}, AF={y.get(feld, '')!r}")
+                befunde.append(_befund(f"{ort}: {feld} MIG={x.get(feld, '')!r}, AF={y.get(feld, '')!r}", grund))
         codes_x = [c["code"] for c in x.get("codes", [])]
         codes_y = [c["code"] for c in y.get("codes", [])]
         if codes_x != codes_y:
-            befunde.append(f"{ort}: Codes MIG={codes_x}, AF={codes_y}")
+            befunde.append(_befund(f"{ort}: Codes MIG={codes_x}, AF={codes_y}", grund))
     return befunde
 
 
@@ -74,7 +100,8 @@ def ordne_umschlag_zu(mig: dict, service: dict) -> dict:
         if bez in eigene:
             segment, herkunft = eigene[bez], "mig"
             if bez in af:
-                umschlag["abweichungen"].extend(vergleiche(segment, af[bez]))
+                nachricht = mig.get("dokument", {}).get("format") or None
+                umschlag["abweichungen"].extend(vergleiche(segment, af[bez], nachricht))
         elif bez in af:
             segment, herkunft = af[bez], "allgemeine_festlegungen"
         else:
