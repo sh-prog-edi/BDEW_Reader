@@ -7,9 +7,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.cockpit.fassungen import waehle_aktuellste_dokumente  # noqa: E402
-from bdew_reader.codelisten.leser import (  # noqa: E402
-    _datenzeilen, _ist_marke, _marken_verbinden, _spaltennamen, _text_mit_verweisen, _trenne_verweise,
-    _zerlege, pruefziffer,
+from bdew_reader.codelisten.leser import _trenne_verweise, pruefziffer  # noqa: E402
+from bdew_reader.kern.tabelle import (  # noqa: E402
+    datenzeilen as _datenzeilen, ist_marke as _ist_marke, marken_verbinden as _marken_verbinden,
+    spaltennamen as _spaltennamen, text_mit_verweisen as _text_mit_verweisen, zerlege as _zerlege,
 )
 from bdew_reader.kern import Seite, Wort  # noqa: E402
 from bdew_reader.kern.raster import raster_der_seite  # noqa: E402

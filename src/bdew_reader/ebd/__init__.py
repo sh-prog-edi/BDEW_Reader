@@ -1,4 +1,8 @@
-"""Leser für Entscheidungsbaum-Diagramme (PDF) → JSON.
+"""Leser für „Entscheidungsbaum-Diagramme und Codelisten für die Antwortnachrichten“ (PDF) → JSON.
 
-Noch nicht umgesetzt. Darf nur ``bdew_reader.kern`` importieren.
+Darf nur ``bdew_reader.kern`` importieren.
 """
+
+from .leser import SCHEMA, lies_ebd
+
+__all__ = ["SCHEMA", "lies_ebd"]
