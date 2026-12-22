@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/pid/1",
+  "title": "Anwendungsübersicht der Prüfidentifikatoren (PID-Übersicht)",
+  "type": "object",
+  "required": ["schema", "dokument", "prozessschritte", "tupel", "objekteigenschaften",
+               "erweiterte_zuordnungslogik", "legende_erweiterte_zuordnungslogik", "pruefidentifikatoren", "pruefung"],
+  "$defs": {
+    "texte": {"type": "array", "items": {"type": "string"}},
+    "seiten": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "befund": {
+      "type": "object",
+      "required": ["art"],
+      "properties": {
+        "art": {"type": "string", "description": "ueberdruckt: übereinander gedruckte Texte in einer Zelle"},
+        "feld": {"type": "string"},
+        "seite": {"type": "integer"},
+        "texte": {"$ref": "#/$defs/texte"}
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": "bdew-reader/pid/1"},
+    "dokument": {
+      "type": "object",
+      "required": ["datei", "version", "stand", "seiten"],
+      "properties": {
+        "datei": {"type": "string"}, "version": {"type": "string"},
+        "stand": {"type": "string"}, "seiten": {"type": "integer"}
+      }
+    },
+    "prozessschritte": {
+      "description": "Tabelle 1 „Prüfidentifikator zu Prozessschritt“, eine Zeile je Lfd. Nr.; leere Zellen und „--“ als \"\"",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lfd_nr", "ahb", "beschreibung", "pruefi", "sparte_strom", "sparte_gas", "code", "ebd",
+                     "codelisten", "seiten", "befunde"],
+        "properties": {
+          "lfd_nr": {"type": "integer"},
+          "ahb": {"type": "string"},
+          "beschreibung": {"type": "string"},
+          "pruefi": {"type": "string", "description": "fünfstellig; bei API-Webdiensten leer"},
+          "reaktion_auf": {"type": "string"},
+          "prozessbeschreibung": {"type": "string"},
+          "kapitel": {"type": "string"},
+          "sequenzdiagramm": {"type": "string"},
+          "prozessschritt": {"type": "string"},
+          "aktion": {"type": "string"},
+          "von": {"type": "string"},
+          "an": {"type": "string"},
+          "zuordnung_objekt": {"type": "string"},
+          "zuordnung_geschaeftsvorfall": {"type": "string"},
+          "erweiterte_zuordnung": {"type": "string"},
+          "objekteigenschaft": {"type": "string"},
+          "stelle_zuordnungspruefung": {"type": "string"},
+          "sparte_strom": {"type": "boolean"},
+          "sparte_gas": {"type": "boolean"},
+          "uebertragungsweg": {"type": "string"},
+          "api_kennung": {"type": "string"},
+          "code": {"type": "string", "description": "Spalte „Code“ wie gedruckt"},
+          "ebd": {"$ref": "#/$defs/texte", "description": "E_nnnn aus der Spalte „Code“"},
+          "codelisten": {"$ref": "#/$defs/texte", "description": "G_nnnn / S_nnnn aus der Spalte „Code“"},
+          "fussnote": {"type": "string"},
+          "seiten": {"$ref": "#/$defs/seiten"},
+          "befunde": {"type": "array", "items": {"$ref": "#/$defs/befund"}}
+        }
+      }
+    },
+    "tupel": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kennung", "segmentangabe", "tupel", "bezeichnung", "nachrichtentyp", "seiten"],
+        "properties": {
+          "kennung": {"type": "string", "pattern": "^Z[GO]-"},
+          "segmentangabe": {"$ref": "#/$defs/texte"},
+          "tupel": {"type": "string"},
+          "bezeichnung": {"$ref": "#/$defs/texte"},
+          "nachrichtentyp": {"type": "string"},
+          "seiten": {"$ref": "#/$defs/seiten"}
+        }
+      }
+    },
+    "objekteigenschaften": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kennung", "identifikator", "beschreibung", "segment", "seiten"],
+        "properties": {
+          "kennung": {"type": "string", "pattern": "^OE-\\d+$"},
+          "identifikator": {"type": "string"},
+          "beschreibung": {"type": "string"},
+          "segment": {"$ref": "#/$defs/texte"},
+          "seiten": {"$ref": "#/$defs/seiten"}
+        }
+      }
+    },
+    "erweiterte_zuordnungslogik": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kennung", "logik", "voraussetzungen_kopf", "voraussetzungen", "seiten"],
+        "properties": {
+          "kennung": {"type": "string", "pattern": "^EZ-\\d+$"},
+          "logik": {"$ref": "#/$defs/texte", "description": "zeilenweise wie gedruckt; Pfeilnotation siehe Legende"},
+          "voraussetzungen_kopf": {"type": "string"},
+          "voraussetzungen": {
+            "type": "array",
+            "items": {"type": "object", "required": ["nr", "text"],
+                      "properties": {"nr": {"type": "integer"}, "text": {"type": "string"}}}
+          },
+          "seiten": {"$ref": "#/$defs/seiten"}
+        }
+      }
+    },
+    "legende_erweiterte_zuordnungslogik": {"$ref": "#/$defs/texte"},
+    "pruefidentifikatoren": {
+      "description": "Verdichtung je Prüfidentifikator",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pruefi", "ahb", "beschreibung", "sparte_strom", "sparte_gas", "uebertragungsweg", "lfd_nr"],
+        "properties": {
+          "pruefi": {"type": "string", "pattern": "^\\d{5}$"},
+          "ahb": {"$ref": "#/$defs/texte"},
+          "beschreibung": {"$ref": "#/$defs/texte"},
+          "sparte_strom": {"type": "boolean"},
+          "sparte_gas": {"type": "boolean"},
+          "uebertragungsweg": {"$ref": "#/$defs/texte"},
+          "lfd_nr": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "required": ["in_ordnung"],
+      "properties": {
+        "seiten": {"type": "object"},
+        "lfd_nr_doppelt": {"type": "array"},
+        "pruefi_nicht_fuenfstellig": {"type": "array"},
+        "tupel_ohne_eintrag": {"type": "array", "description": "Befund im Dokument, kein Lesefehler"},
+        "objekteigenschaft_ohne_eintrag": {"type": "array"},
+        "erweiterte_zuordnung_ohne_eintrag": {"type": "array"},
+        "ueberdruckt": {"type": "array"},
+        "in_ordnung": {"type": "boolean"}
+      }
+    }
+  }
+}

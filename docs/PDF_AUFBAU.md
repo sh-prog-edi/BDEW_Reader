@@ -307,9 +307,38 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 - Text in 11–12 pt; Fußzeile 7 pt.
 - [UB1] Beginn/Ende eines Tages (Strom), [UB2] Gas-Tag 06:00 Uhr, [UB3] je nach Sparte des Empfängers ([492] Strom, [493] Gas).
 
-### 6.2 Weitere
+### 6.2 Anwendungsübersicht der Prüfidentifikatoren (PID-Übersicht)
 
-*folgt* (PID-Übersicht, Gruppierungen …)
+Gemessen an PID 4.0 Fehlerkorrektur, Stand 19.11.2026 (83 Seiten).
+
+- **Seitenformate:** S. 1–7 Hochformat (Titel, Inhalt, Einleitung), S. 8–78 **A3 quer** (Tabelle 1), S. 79–82 Hochformat (Tabellen 2–4), S. 83 A4 quer (Änderungshistorie).
+- **Seitentitel** in den obersten 40 pt: „Anwendungsübersicht der Prüfidentifikatoren“ + Tabellenname – daran wird die Tabelle der Seite erkannt.
+- **Tabelle 1 „Prüfidentifikator zu Prozessschritt“** (S. 8–78): Kopf auf jeder Seite gleich, 23 Spalten. Kanten relativ zu „Lfd.“ (x 16): AHB 27, Beschreibung 110, Prüfi 234, Reaktion auf 266, Prozessbeschreibung 298, Kapitel 358, Sequenzdiagramm 407, Prozessschritt 507, Aktion 546, Von 637, An 713, Zuordnung Objekt 790, Zuordnung Geschäftsvorfall 848, Erweiterte Zuordnung 907, Objekteigenschaft 937, Stelle der Zuordnungsprüfung 967, Sparte Strom 996, Sparte Gas 1020, Übertragungsweg 1034, API-Kennung 1065, Code 1106, Fußnote 1144.
+  - Text 7,2 pt, Rumpf 105–810 pt; Fußzeile 5,2 pt ab 814 pt.
+  - Eine Zeile beginnt mit der Lfd. Nr. in der ersten Spalte; Folgezeilen haben dort nichts.
+  - Leere Zelle = „--“. Sparten als „X“.
+  - Spalte **Code** trägt EBD-Code und Codeliste zusammen („E_3002 G_0067“).
+  - Bei API-Webdiensten steht statt des Prüfi „--“, die Beschreibung ist ein Pfad („/maloId/…“).
+- **Tabelle 2 „Tupel-Übersicht“** (S. 79–80): Kennung (ZG-Tn, ZO-Tn, ZO-Fn), Segmentangabe und Bezeichnung zeilenweise, Tupel, Nachrichtentyp.
+- **Tabelle 3 „Objekteigenschaften“** (S. 81): OE-nn, Identifikator, Beschreibung, Segment (zeilenweise).
+- **Tabelle 4 „Erweiterte Zuordnungslogik“** (S. 82): EZ-nn, Logik zeilenweise mit Pfeilnotation, Voraussetzungen „[n] Text“. Darunter die **Legende** (->, -->, **), die die Tabelle beendet.
+- **Kopfende:** Die erste Datenzeile liegt teils dicht unter dem Kopf; der Kopf endet daher vor der ersten Zeile, die mit einem Zeilenbeginn (Lfd. Nr. bzw. Kennung) an der Kante der ersten Spalte anfängt.
+
+Leseregeln, die hier nötig wurden:
+
+- **Zellen ohne Abstand:** Text zweier Nachbarspalten stößt aneinander und wird von pdfplumber zu einem Wort („Aktivierung“ + „BIKO“, „Messlokation)“ + „am“, „Negative“ + „--“). Die Wörter tragen ihre Einzelzeichen; der PID-Leser trennt sie an den Spaltenkanten.
+- **Wechselnde Teilschrift im Wort:** „Überfü“ + „hrungszeitreihe“ (zwei Teilschriften derselben Calibri) – die Teile liegen in der Zeichenreihenfolge bis zu 13 Wörter auseinander. Der PID-Leser fügt aneinanderstoßende Wörter **innerhalb einer Zelle** zusammen; seitenweit wäre das falsch (UTILMD-AHB Gas S. 141: zwei Prüfi-Spaltenköpfe „Abhängigkeit“ stoßen aneinander).
+- **Umbruch ohne Trennstrich** in schmalen Spalten („Kommunikationspr|ozesse“, „/steuerbe|fehl/konfi|guration/“, Pfad vor „/“): „mitten in der Zeile“ zählt je Zelle, nicht je Seitenzeile.
+
+Befunde in PID 4.0 (Stand 19.11.2026):
+
+- Tupel **ZG-T33** wird in Tabelle 1 verwendet (Lfd. Nr. 9290–9380, Prüfi 21037/21038), steht aber nicht in der Tupel-Übersicht.
+- S. 68, Spalte Code: bei Lfd. Nr. 37110 und 37120 ist die zweite Zeile (Codeliste) abgeschnitten; „G_0068“ ist über das „--“ von Lfd. Nr. 37140 gedruckt. Der Leser gibt wieder, was gedruckt ist, und meldet die Stelle als `ueberdruckt`.
+- Zwei Prüfis (70095, 70096, SSQNOT „zur Übermittlung von Mehr-/Mindermengen“) haben kein BDEW-AHB: SSQNOT ist ein Nachrichtenformat des DVGW auf Basis ORDRSP (Dokumente beim DVGW Service & Consult, Datenaustausch Gas). Alle 481 Prüfis der 18 AHB stehen in der PID-Übersicht.
+
+### 6.3 Weitere
+
+*folgt* (Gruppierungen …)
 
 ---
 

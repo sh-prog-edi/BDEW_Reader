@@ -11,7 +11,7 @@ Aus manuell ausgewählten, gültigen BDEW-Formatdokumenten (PDF) maschinenlesbar
 | Thema | Entscheidung |
 |---|---|
 | Quelle | Die PDF-Datei (allein gültiges Dokument), nur gültige Fassungen. Bei mehreren Fassungen gilt die jüngste Fehlerkorrektur bzw. außerordentliche Veröffentlichung. |
-| Aufbau | Ein Repository mit getrennten Paketen (`kern`, `mig`, `ahb`, `ebd`, `codelisten`, `cockpit`). |
+| Aufbau | Ein Repository mit getrennten Paketen (`kern`, `mig`, `ahb`, `ebd`, `codelisten`, `pid`, `cockpit`). |
 | Grenzen | Leser importieren nur `kern`, nie einander. Verknüpfung und Querprüfung nur im `cockpit`. Automatisch geprüft durch `tests/test_grenzen.py`. |
 | Ausgabe | JSON mit versioniertem JSON-Schema. Schemas liegen im `kern`. |
 | Rückverfolgbarkeit | Jeder Wert trägt eine Fundstelle: Dokument, Fassung, Stand, Seite. |
@@ -25,7 +25,8 @@ PDF ──► kern.seite (Wörter mit Koordinaten, Schrift, Farbe; bereinigt)
           ├─► mig        ──► mig/<Format>.json
           ├─► ahb        ──► ahb/<Format>.json
           ├─► ebd        ──► ebd.json
-          └─► codelisten ──► codelisten/<Liste>.json
+          ├─► codelisten ──► codelisten/<Liste>.json
+          └─► pid        ──► pid.json
                                │
                                ▼
                           cockpit (Manifest, Verknüpfung, Prüfbericht)
@@ -48,8 +49,9 @@ Das Cockpit liest ein Manifest, das festlegt, welche Dokumente und Fassungen zus
 
 1. Kern + MIG-Leser, geprüft an allen gültigen MIG. **Erledigt (0.2.0).**
 2. AHB-Leser: Bedingungs- und Paketkatalog (0.5.0), Anwendungsfälle mit Ausdrucksbäumen und Verweisinventar (0.6.0); Verknüpfung mit dem MIG über die Nr und mit `[UBn]` der Allgemeinen Festlegungen im Cockpit (0.7.0); mit EBD und Codelisten folgt.
-3. Codelisten und EBD in der Reihenfolge, die das Verweisinventar der AHB nahelegt; danach Allgemeine Festlegungen.
-4. Dokumentübergreifende Prüfungen; Umstellung des EdifactGenerators auf das JSON-Format.
+3. PID-Übersicht mit Abgleich der Prüfis gegen die AHB (0.8.0).
+4. Codelisten und EBD in der Reihenfolge, die das Verweisinventar der AHB nahelegt; danach Allgemeine Festlegungen.
+5. Dokumentübergreifende Prüfungen; Umstellung des EdifactGenerators auf das JSON-Format.
 
 ## Anregungen
 

@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.7.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **Cockpit:** Verknüpfung AHB ↔ MIG und übergreifende Bedingungen [UB1]–[UB3]. EBD und Codelisten folgen.
+> **Stand 0.8.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -17,6 +17,7 @@ Ein Repository, mehrere Pakete mit klaren Grenzen:
 | `bdew_reader.ahb` | BDEW_AHB_PDF_READER: Anwendungshandbuch → JSON | `kern` |
 | `bdew_reader.ebd` | Entscheidungsbaum-Diagramme → JSON | `kern` |
 | `bdew_reader.codelisten` | Codelisten → JSON | `kern` |
+| `bdew_reader.pid` | Anwendungsübersicht der Prüfidentifikatoren → JSON | `kern` |
 | `bdew_reader.cockpit` | Manifest, ruft die Leser auf, verknüpft (AHB ↔ MIG über die Nr, STS ↔ EBD, Codes ↔ Codelisten), prüft dokumentübergreifend, schreibt Berichte | alle |
 
 **Die Leser kennen sich gegenseitig nicht.** Verknüpfung und Querprüfung geschehen nur im Cockpit. Ein Test (`tests/test_grenzen.py`) prüft diese Regel.
@@ -101,6 +102,14 @@ python -m bdew_reader.cockpit verknuepfe ausgabe\ahb ausgabe\mig --ub ausgabe\ub
 ```
 
 Der Bericht je AHB enthält das zugeordnete MIG, die Zahl der geprüften Zeilen, Befunde (fehlende Nr, Datenelemente oder Codes im MIG; Status, der der Vererbung nach den Allgemeinen Festlegungen 6.2 widerspricht), MIG-Segmente ohne Anwendungsfall und die Prüfung der [UBn].
+
+PID-Übersicht lesen und mit den AHB abgleichen (vorher `ahb` in einen eigenen Ordner schreiben):
+
+```powershell
+python -m bdew_reader.cockpit pid "PID_4_0_Fehlerkorrektur_20261119.pdf" --ahb ausgabe\ahb --ausgabe ausgabe\pid
+```
+
+Die JSON enthält `prozessschritte` (Tabelle 1, eine Zeile je Lfd. Nr.), `tupel`, `objekteigenschaften`, `erweiterte_zuordnungslogik` mit Legende, `pruefidentifikatoren` (Verdichtung je Prüfi) und `pruefung`. Der Abgleich meldet Prüfis nur in der PID-Übersicht, nur im AHB und mit abweichendem Format; Prüfis eines Formats ohne übergebenes AHB (z. B. SSQNOT des DVGW) stehen getrennt als Hinweis.
 
 ## Tests
 
