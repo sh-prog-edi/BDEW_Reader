@@ -683,12 +683,13 @@
       "properties": {
         "kennung": {
           "type": "string",
-          "pattern": "^[EGS]_\\d{4}$"
+          "pattern": "^(E_\\d{4}|(G|S|GS)_\\d{3,4})$"
         },
         "sparte": {
           "enum": [
             "Gas",
-            "Strom"
+            "Strom",
+            "Gas und Strom"
           ]
         },
         "fundstellen": {

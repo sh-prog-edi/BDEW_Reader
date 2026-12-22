@@ -245,6 +245,11 @@ class Zeilenleser:
         texte = [w.text for w in struktur]
         strukturell = bool(texte) and all(_SG.match(t) or _SEGMENT.match(t) or _NR.match(t) or _DE.match(t)
                                           for t in texte)
+        # „ÜT der Lieferanmeldung des | LFN“: ein Rest aus drei Großbuchstaben sieht aus wie ein
+        # Segment; eine Segmentzeile hat aber immer Nr und Status
+        if (strukturell and len(texte) == 1 and _SEGMENT.match(texte[0]) and not besch and not statuswoerter
+                and self._zeile is not None and self._zeile.art == "abschnitt" and self._offen):
+            strukturell = False
         code_start = (bool(besch) and _ist_fett(besch[0])
                       and besch[0].x0 <= kopf.beschreibung_x + CODE_TOLERANZ)
 

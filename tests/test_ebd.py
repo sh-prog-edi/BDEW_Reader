@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.cockpit.ebd_ahb import pruefe_ahb_gegen_ebd  # noqa: E402
 from bdew_reader.ebd.leser import (  # noqa: E402
-    _abschnitt, _eigene_zeile, _ergebnis, _schritte, _teile_zeile, _SCHLUESSEL,
+    _abschnitt, _eigene_zeile, _ergebnis, _kopf_rolle, _schritte, _teile_zeile, _SCHLUESSEL,
 )
 from bdew_reader.kern import Seite, Wort  # noqa: E402
 from bdew_reader.kern.gliederung import ueberschrift  # noqa: E402
@@ -124,6 +124,35 @@ class TestKopfUndMarkierung(unittest.TestCase):
         z = datenzeilen(r, spalten, kanten, unten, woerter, 115)
         self.assertEqual(z[0]["werte"], {"Nr.": "100", "Prüfschritt": "Frage?"})
         self.assertEqual(z[0]["farbe"], [0.0, 1.0, 0.0])
+
+
+class TestKopfNebenRolle(unittest.TestCase):
+    """Kopfzeile „Prüfende Rolle“ mit einer zweiten Zelle daneben bzw. schmaler als die Tabelle."""
+
+    def lies(self, zweite, rechts):
+        # E_0622 S. 72: erste Kopfzeile endet 5 pt vor der Tabelle; E_0443 S. 314: „entspricht NB der Sparte Strom“
+        flaechen = [Flaeche(70, 100, 240, 115, GRAU), Flaeche(240, 100, rechts, 115, GRAU),
+                    Flaeche(70, 115, 105, 130, GRAU), Flaeche(105, 115, 240, 130, GRAU), Flaeche(240, 115, 410, 130, GRAU),
+                    Flaeche(70, 130, 105, 160, (1.0,)), Flaeche(105, 130, 240, 160, (1.0,)), Flaeche(240, 130, 410, 160, (1.0,))]
+        if rechts < 410:
+            flaechen.append(Flaeche(rechts, 100, 410, 115, (1.0,)))
+        woerter = [wort("Prüfende", 74, 103, True), wort("Rolle:", 118, 103, True), wort("NB", 150, 103, True),
+                   wort("Nr.", 74, 118, True), wort("Prüfschritt", 109, 118, True), wort("Prüfergebnis", 244, 118, True),
+                   wort("10", 74, 135), wort("Frage?", 109, 135), wort("ja", 244, 135)]
+        woerter += [wort(w, 244 + 60 * i, 103, True) for i, w in enumerate(zweite.split())]
+        s = Seite(nummer=72, breite=842, hoehe=595, woerter=woerter, flaechen=flaechen)
+        meta, r = _kopf_rolle(raster_der_seite(s)[0], woerter)
+        return meta, spaltennamen(r, woerter)[0]
+
+    def test_schmale_kopfzeile(self):
+        meta, spalten = self.lies("", 405)
+        self.assertEqual(meta["pruefende_rolle"], "NB")
+        self.assertEqual(spalten, ["Nr.", "Prüfschritt", "Prüfergebnis"])
+
+    def test_zweite_zelle(self):
+        meta, spalten = self.lies("entspricht Strom", 410)
+        self.assertEqual(meta["pruefende_rolle"], "NB, entspricht Strom")
+        self.assertEqual(spalten, ["Nr.", "Prüfschritt", "Prüfergebnis"])
 
 
 class TestAbgleichAhb(unittest.TestCase):

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.13.0 – 22.12.2026
+
+- **Cockpit:** Kommando `edigen <ahb-json> <mig-json> --formatstand FV2610 [--ub …] [--verweise …] [--ebd …] [--pid …]` schreibt je Prüfidentifikator eine JSON im Aufbau der Zwischendaten des EdifactGenerators (`<FV>/<Prüfi>.json`) und je Format den Segmentaufbau (`mig/<FV>/<FORMAT>.json`).
+  - Jede Zeile führt die Stelle des Datenelements im Segment (über die Nr aus dem MIG), Format, Seite und die Bedingungstexte.
+  - Zusätzlich: `quellen`, `erlaubte_codes`, `antwortcodes` (EBD und Codelisten aus AHB und PID-Übersicht), `prozessschritte`, `befunde`. Schema `bdew-reader/edigen/1`.
+- **Fehler behoben (EBD-Leser, seit 0.10.0):** Bei E_0622 (S. 72–80) fehlten alle 38 Prüfschritte, bei E_0443 und E_3004 lagen sie unter `weitere_tabellen`. Ursache war die Kopfzeile „Prüfende Rolle“ (schmaler als die Tabelle bzw. mit zweiter Zelle). Jetzt 243 EBD mit Tabelle und 2364 Prüfschritte.
+- EBD-Leser: neue Gegenprobe `code_nicht_gelesen` – jeder Antwortcode aus den Tabellen des PDF muss im Ergebnis stehen; ein Verlust ergibt PRÜFEN.
+- **Fehler behoben (AHB-Leser):** Abschnittsnamen, deren zweite Zeile nur aus drei Großbuchstaben besteht, wurden abgeschnitten („ÜT der Lieferanmeldung des LFN“; 13002, 55010, 55620, 55626).
+- AHB-Leser: Verweise `GS_nnn` (Codelisten für Gas und Strom) und Kennungen mit folgendem Unterstrich („E_0621_…“) erkannt.
+
 ## 0.12.0 – 22.12.2026
 
 - **Cockpit, `verweise`:** Bedingungen mit „entsprechendem Prüfidentifikator“ werden je Anwendungsfall aufgelöst (INVOIC [40] und [67], MSCONS [501], QUOTES [31], UTILMD Strom [292]).

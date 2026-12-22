@@ -6,7 +6,7 @@ fest; verknüpft wird im Cockpit, sobald die Kataloge der anderen Leser vorliege
 Erkannte Formen:
 
 - ``ebd``: Kennung ``E_nnnn`` („EBD Nr. E_0406“, „AJT DE1082 = E_0406“)
-- ``codeliste_nr``: Kennungen ``G_nnnn`` (Gas) und ``S_nnnn`` (Strom)
+- ``codeliste_nr``: Kennungen ``G_nnnn`` (Gas), ``S_nnnn`` (Strom) und ``GS_nnn`` (beide)
   („Codeliste Gas Nr. G_0049“, „AJT+Z61+S_0109“)
 - ``codeliste``: benannte Codelisten („Codeliste der Konfigurationen im
   Kapitel 4“), mit Kapitel, falls angegeben
@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import re
 
-_EBD = re.compile(r"\bE_\d{4}\b")
-_CODELISTE_NR = re.compile(r"\b([GS])_\d{4}\b")
-_SPARTE = {"G": "Gas", "S": "Strom"}
+_EBD = re.compile(r"\bE_\d{4}(?!\d)")
+_CODELISTE_NR = re.compile(r"\b(GS|G|S)_\d{3,4}(?!\d)")
+_SPARTE = {"G": "Gas", "S": "Strom", "GS": "Gas und Strom"}
 
 # „Codeliste der <Name> [im|aus dem] [Kapitel|Kap.] <n>“; der Name endet vor einem
 # Füll-/Verbwort oder Satzzeichen

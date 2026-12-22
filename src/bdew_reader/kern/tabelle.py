@@ -137,6 +137,9 @@ def reihen(zellen: list[Zelle]) -> list[tuple[float, float]]:
     return [(o, u) for o, u in baender if any(z.oben <= (o + u) / 2 <= z.unten for z in zellen)]
 
 
+RESTSTREIFEN = 8.0   # pt: schmalere weiße Zellen entstehen, wenn Kopf- und Datenzeilen verschieden breit sind
+
+
 def ueberspannt(z: Zelle, r: Raster) -> bool:
     """Zelle über die ganze Tabellenbreite (Zwischentitel, Tabellentitel)."""
     return z.x1 - z.x0 >= 0.97 * (r.x1 - r.x0)
@@ -148,7 +151,8 @@ def echte_kopfzellen(r: Raster) -> list[Zelle]:
     EBD E_0594) – bei mehrspaltigen Tabellen."""
     # Kopf = farbige Zellen oberhalb der ersten weißen Zelle; farbige Zellen weiter unten sind
     # markierte Daten (EBD E_0406: Nr. grau/grün/gelb für Kopf-, Positions-, Summenebene)
-    weiss_oben = min((z.oben for z in r.zellen if not z.kopf), default=None)
+    # (schmale weiße Reststreifen am Rand einer Kopfzeile sind keine Datenzellen)
+    weiss_oben = min((z.oben for z in r.zellen if not z.kopf and z.x1 - z.x0 >= RESTSTREIFEN), default=None)
     kopf = [z for z in r.zellen if z.kopf and (weiss_oben is None or z.oben < weiss_oben - 1)]
     echte = [z for z in kopf if not ueberspannt(z, r)]
     return echte if echte else ([] if len(kopf) > 0 and all(ueberspannt(z, r) for z in kopf)
