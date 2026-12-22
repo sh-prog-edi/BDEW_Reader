@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.7.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **Cockpit:** Verknüpfung AHB ↔ MIG und übergreifende Bedingungen [UB1]–[UB3]. EBD und Codelisten folgen.
+> **Stand 0.7.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **Cockpit:** Verknüpfung AHB ↔ MIG und übergreifende Bedingungen [UB1]–[UB3]. EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -85,6 +85,8 @@ Die AHB-JSON-Datei enthält:
 - `verweise`: EBD (`E_nnnn`), Codelisten mit Nummer (`G_nnnn`, `S_nnnn`) und benannte Codelisten, jeweils mit Fundstellen
 - `verweise_allgemeine_festlegungen`: verwendete übergreifende Bedingungen `[UBn]`
 - `pruefung`: Selbstprüfung (jede verwendete Nummer hat einen Text, jeder Prüfi einen Anwendungsfall, Befunde im Dokument)
+
+**Fassungen:** Die BDEW-Pakete enthalten zu einem Dokument oft mehrere Fassungen (zum Umstellungstermin gültig, danach Fehlerkorrektur bzw. außerordentliche Fassung). `mig`, `ahb` und `verknuepfe` verwenden je Dokument nur die aktuellste – erkannt am Dateinamen `<FORMAT>_<MIG|AHB>[_<Sparte>]_<Version>[_…]_<JJJJMMTT>.pdf`, maßgeblich ist das jüngste Datum. Übergangene Dateien werden gemeldet; `--alle-fassungen` liest alle.
 
 Übergreifende Bedingungen [UB1]–[UB3] aus den Allgemeinen Festlegungen lesen:
 

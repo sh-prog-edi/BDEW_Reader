@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.7.1 – 22.12.2026
+
+- Cockpit: **je Dokument nur die aktuellste Fassung.** Die BDEW-Pakete enthalten neben der zum Umstellungstermin gültigen Fassung Fehlerkorrekturen bzw. außerordentliche Fassungen. `mig` und `ahb` wählen aus den übergebenen PDF je Format, Dokumentart, Sparte und Version die Fassung mit dem jüngsten Datum im Dateinamen und melden die übergangenen (`--alle-fassungen` schaltet das ab). `verknuepfe` verfährt mit den JSON ebenso und nimmt bei mehreren MIG derselben Version das aktuellste.
+
 ## 0.7.0 – 22.12.2026
 
 - **Cockpit: Verknüpfung AHB ↔ MIG** (`verknuepfe <ahb-json-ordner> <mig-json-ordner> [--ub <ub-json>]`, Bericht `bdew-reader/verknuepfung-ahb-mig/1`).

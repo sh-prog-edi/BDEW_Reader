@@ -77,6 +77,10 @@ def ordne_mig_zu(ahb: dict, migs: list[dict]) -> tuple[dict | None, str]:
         treffer = [m for m in kandidaten if m["dokument"].get("version") == stand]
         if len(treffer) == 1:
             return treffer[0], "Stand MIG"
+        if len(treffer) > 1:
+            # mehrere Fassungen derselben Version: die aktuellste (Datum am Ende des Dateinamens)
+            treffer.sort(key=lambda m: re.findall(r"(\d{8})", m["dokument"].get("datei", ""))[-1:] or [""])
+            return treffer[-1], f"Stand MIG, aktuellste von {len(treffer)} Fassungen"
         return None, f"kein MIG {fmt} {stand}"
     if len(kandidaten) == 1:
         return kandidaten[0], "einziges MIG des Formats (Stand MIG fehlt im AHB)"

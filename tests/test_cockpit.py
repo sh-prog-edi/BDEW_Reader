@@ -140,3 +140,30 @@ class TestVerknuepfung(unittest.TestCase):
         r = pruefe_ub(a, ub)
         self.assertEqual(r["befunde"], ["[UB4] verwendet, aber in den Allgemeinen Festlegungen nicht definiert"])
         self.assertEqual(len(r["formattexte_anders"]), 1)
+
+
+class TestFassungen(unittest.TestCase):
+    def test_aktuellste_je_dokument(self):
+        from bdew_reader.cockpit.fassungen import waehle_aktuellste
+        namen = ["E:/q/UTILMD_AHB_Strom_2_2_20260401.pdf", "E:/q/UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf",
+                 "E:/q/UTILTS_MIG_1_1e_20241001.pdf", "E:/q/UTILTS_MIG_1.1e_Fehlerkorrektur_20241213.pdf",
+                 "E:/q/INSRPT_AHB_1_1g_20211001.pdf", "E:/q/INSRPT_AHB_1_1g_außerordentliche_20251211.pdf",
+                 "E:/q/INVOIC_MIG_2.8e_20250401.pdf", "E:/q/CONTRL_2_0b_20211001.pdf",
+                 "E:/q/UTILMD_AHB_Gas_1_2_20260401.pdf"]
+        gewaehlt, uebergangen = waehle_aktuellste(namen)
+        self.assertEqual([n.split("/")[-1] for n in gewaehlt], [
+            "UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf", "UTILTS_MIG_1.1e_Fehlerkorrektur_20241213.pdf",
+            "INSRPT_AHB_1_1g_außerordentliche_20251211.pdf", "INVOIC_MIG_2.8e_20250401.pdf",
+            "UTILMD_AHB_Gas_1_2_20260401.pdf"])
+        self.assertEqual(len(uebergangen), 4)
+        self.assertIn("nicht als MIG/AHB-Fassung erkannt", dict(uebergangen)["E:/q/CONTRL_2_0b_20211001.pdf"])
+
+    def test_mig_zuordnung_aktuellste(self):
+        from bdew_reader.cockpit.verknuepfung import ordne_mig_zu
+        alt = {"dokument": {"datei": "UTILMD_MIG_Strom_S2_2_20260401.pdf", "format": "UTILMD", "version": "S2.2"}}
+        neu = {"dokument": {"datei": "UTILMD_MIG_Strom_S2_2_Fehlerkorrektur_20261119.pdf", "format": "UTILMD",
+                            "version": "S2.2"}}
+        ahb = {"dokument": {"format": "UTILMD", "stand_mig": "S2.2"}}
+        mig, art = ordne_mig_zu(ahb, [neu, alt])
+        self.assertIs(mig, neu)
+        self.assertEqual(art, "Stand MIG, aktuellste von 2 Fassungen")

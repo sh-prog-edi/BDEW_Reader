@@ -31,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     p_mig.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren MIG-PDF")
     p_mig.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
     p_mig.add_argument("--af", help="PDF der Allgemeinen Festlegungen: ordnet jeder Nachricht UNA, UNB, UNZ zu")
+    p_mig.add_argument("--alle-fassungen", action="store_true",
+                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
 
     p_service = unter.add_parser("service", help="Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen lesen")
     p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
@@ -39,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     p_ahb = unter.add_parser("ahb", help="AHB-PDF lesen (Kataloge, Anwendungsfälle, Verweise) und als JSON schreiben")
     p_ahb.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren AHB-PDF")
     p_ahb.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+    p_ahb.add_argument("--alle-fassungen", action="store_true",
+                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
 
     p_ub = unter.add_parser("ub", help="Übergreifende Bedingungen [UB1]–[UB3] aus den Allgemeinen Festlegungen lesen")
     p_ub.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
@@ -62,16 +66,30 @@ def main(argv: list[str] | None = None) -> int:
             fehler += 0 if bericht.in_ordnung else 1
         return 1 if fehler else 0
     if args.kommando == "mig":
-        return _mig(args.pdf, args.ausgabe, args.af)
+        return _mig(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe, args.af)
     if args.kommando == "service":
         return _service(args.pdf, args.ausgabe)
     if args.kommando == "ahb":
-        return _ahb(args.pdf, args.ausgabe)
+        return _ahb(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "ub":
         return _ub(args.pdf, args.ausgabe)
     if args.kommando == "verknuepfe":
         return _verknuepfe(args.ahb, args.mig, args.ub, args.ausgabe)
     return 2
+
+
+def _fassungen(pdfs: list[str], alle: bool) -> list[str]:
+    """Je Dokument nur die aktuellste Fassung (Fehlerkorrektur, außerordentliche Fassung …)."""
+    if alle:
+        return pdfs
+    from .fassungen import waehle_aktuellste
+
+    gewaehlt, uebergangen = waehle_aktuellste(pdfs)
+    for pfad, grund in uebergangen:
+        print(f"übergangen: {pfad} – {grund}")
+    if uebergangen:
+        print()
+    return gewaehlt
 
 
 def _ub(pdf: str, ausgabe: str) -> int:
@@ -110,8 +128,19 @@ def _verknuepfe(ahb_ordner: str, mig_ordner: str, ub_datei: str | None, ausgabe:
                 ergebnis.append((f, d))
         return ergebnis
 
-    ahbs = lade(ahb_ordner, "bdew-reader/ahb/")
-    migs = [d for _, d in lade(mig_ordner, "bdew-reader/mig/")]
+    from .fassungen import waehle_aktuellste
+
+    def aktuellste(liste: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
+        namen = [d["dokument"]["datei"] for _, d in liste]
+        gewaehlt, uebergangen = waehle_aktuellste(namen)
+        for n, grund in uebergangen:
+            if "nicht als" not in grund:
+                print(f"übergangen: {n} – {grund}")
+        erkannt = set(gewaehlt) | {n for n, g in uebergangen if "nicht als" in g}
+        return [(f, d) for f, d in liste if d["dokument"]["datei"] in erkannt]
+
+    ahbs = aktuellste(lade(ahb_ordner, "bdew-reader/ahb/"))
+    migs = [d for _, d in aktuellste(lade(mig_ordner, "bdew-reader/mig/"))]
     ub = json.loads(Path(ub_datei).read_text(encoding="utf-8")) if ub_datei else None
     ziel = Path(ausgabe)
     ziel.mkdir(parents=True, exist_ok=True)
