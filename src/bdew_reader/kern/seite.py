@@ -125,18 +125,25 @@ def verschmelze_beruehrende(woerter: list[Wort]) -> list[Wort]:
 
     Manche Dokumente liefern „Nachrichten“, „-“, „Referenznummer“ als drei
     Wörter ohne Zwischenraum; gemeint ist „Nachrichten-Referenznummer“.
+    Fett und normal werden nicht verschmolzen: ein fetter Code grenzt teils ohne
+    Abstand an seinen Namen („QUOTES“ + „Angebot“, QUOTES-AHB).
     """
     ergebnis: list[Wort] = []
     for w in woerter:
         if ergebnis:
             v = ergebnis[-1]
             abstand = w.x0 - v.x1
-            if abs(w.oben - v.oben) < 1.0 and -1.0 < abstand < BERUEHRUNG:
+            if (abs(w.oben - v.oben) < 1.0 and -1.0 < abstand < BERUEHRUNG
+                    and ("Bold" in v.schrift) == ("Bold" in w.schrift)):
                 ergebnis[-1] = Wort(text=v.text + w.text, x0=v.x0, x1=max(v.x1, w.x1), oben=v.oben,
                                     unten=max(v.unten, w.unten), schrift=v.schrift, groesse=v.groesse, farbe=v.farbe)
                 continue
         ergebnis.append(w)
     return ergebnis
+
+
+# Abstand Oberkante → Grundlinie im Verhältnis zur Schriftgröße (Calibri, Fließ- und Tabellentext)
+OBERLAENGE = 0.688
 
 
 def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterator[Seite]:
@@ -158,6 +165,11 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                 keep_blank_chars=False,
                 use_text_flow=False,
             )
+            # Mathe-Schriften (CambriaMath: ∧ ∨ ⊻) haben sehr große Ober-/Unterlängen;
+            # pdfplumber setzt ihre Oberkante dadurch ca. 2 Schriftgrößen zu tief.
+            # Lage daher aus der Grundlinie bestimmen.
+            grundlinie = {(round(c["x0"], 1), round(c["top"], 1)): float(p.height) - float(c["matrix"][5])
+                          for c in p.chars if "Math" in c.get("fontname", "")}
             woerter = []
             for r in roh:
                 farbe = r.get("non_stroking_color")
@@ -166,10 +178,16 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                 text = normalisiere(r["text"])
                 if not text:
                     continue
+                oben, unten = float(r["top"]), float(r["bottom"])
+                schluessel = (round(r["x0"], 1), round(r["top"], 1))
+                if "Math" in r.get("fontname", "") and schluessel in grundlinie:
+                    groesse = float(r.get("size") or 0.0)
+                    oben = grundlinie[schluessel] - OBERLAENGE * groesse
+                    unten = oben + groesse
                 woerter.append(Wort(
                     text=text,
                     x0=float(r["x0"]), x1=float(r["x1"]),
-                    oben=float(r["top"]), unten=float(r["bottom"]),
+                    oben=oben, unten=unten,
                     schrift=schriftname(r.get("fontname", "")),
                     groesse=float(r.get("size") or 0.0),
                     farbe=tuple(farbe) if isinstance(farbe, (list, tuple)) else ((farbe,) if farbe is not None else ()),

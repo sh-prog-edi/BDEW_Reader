@@ -1,0 +1,279 @@
+"""Tests für Anwendungsfälle, Statusausdrücke und Verweise des AHB (nachgebaute Seiten)."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from bdew_reader.ahb.anwendungsfaelle import baue_anwendungsfaelle  # noqa: E402
+from bdew_reader.ahb.ausdruck import parse_zelle  # noqa: E402
+from bdew_reader.ahb.katalog import (  # noqa: E402
+    UMBRUCH, finde_tabellenkoepfe, finde_tabellenkopf, loese_umbrueche,
+)
+from bdew_reader.ahb.verweise import Verweissammlung, finde_verweise  # noqa: E402
+from bdew_reader.ahb.zeilen import Zeilenleser  # noqa: E402
+from bdew_reader.kern import Seite, Wort  # noqa: E402
+
+
+def zeile(oben, *teile, groesse=9.0):
+    """Teile: (text, x0) oder (text, x0, "B") für fett."""
+    woerter = []
+    for t in teile:
+        text, x0 = t[0], t[1]
+        schrift = "Calibri-Bold" if len(t) > 2 and t[2] == "B" else "Calibri"
+        woerter.append(Wort(text=text, x0=x0, x1=x0 + 5.0 * len(text), oben=oben, unten=oben + groesse,
+                            schrift=schrift, groesse=groesse))
+    return woerter
+
+
+def seite(nummer, *zeilen_):
+    return Seite(nummer=nummer, breite=595, hoehe=842, woerter=[w for z in zeilen_ for w in z])
+
+
+KOPF = [
+    zeile(98, ("EDIFACT", 61), ("Struktur", 93), ("Beschreibung", 168), ("Anwendung", 299), ("Antwort", 364),
+          ("Bedingung", 424)),
+    zeile(108, ("Kommunikation", 168), ("von", 232), ("NB", 300), ("an", 312), ("LF", 324),
+          ("LF", 366), ("an", 378), ("NB", 390)),
+    zeile(118, ("Prüfidentifikator", 168), ("11001", 305), ("11002", 370)),
+]
+
+SEITE = seite(
+    26, *KOPF,
+    zeile(133, ("Nachrichten-Kopfsegment", 60)),
+    zeile(144, ("UNH", 83, "B"), ("00001", 139), ("Muss", 310), ("Muss", 375)),
+    zeile(155, ("UNH", 86), ("0062", 112, "B"), ("Nachrichten-", 168), ("X", 315), ("X", 380)),
+    zeile(166, ("Referenznummer", 168)),
+    zeile(177, ("UNH", 86), ("0065", 112, "B"), ("ORDER", 168, "B"), ("Bestellung", 200), ("X", 315)),
+    zeile(188, ("S", 168, "B")),
+    zeile(199, ("Referenzangaben", 60)),
+    zeile(210, ("SG2", 60), ("Soll", 300), ("[16]", 323), ("Muss", 368), ("[1]", 390), ("[16]", 424), ("Wenn", 445)),
+    zeile(221, ("∧", 305), ("[2]", 315)),
+    zeile(232, ("SG2", 60), ("RFF", 86), ("00004", 139), ("Muss", 310), ("Muss", 375)),
+    zeile(243, ("SG2", 60), ("RFF", 86), ("1153", 112, "B"), ("ACE", 168, "B"), ("Nummer", 200), ("des", 235),
+          ("X", 315), ("X", 380)),
+    zeile(254, ("ACW", 168, "B"), ("Referenz", 200), ("X", 380)),
+    zeile(265, ("SG2", 60), ("RFF", 86), ("1154", 112, "B"), ("DE,", 168), ("Service", 245), ("&", 283),
+          ("Consult", 290), ("X", 330), ("X", 380)),
+    zeile(300, ("5.3", 57), ("Kapitel", 80), groesse=12.0),
+    zeile(320, ("Fließtext", 168), ("X", 315)),
+)
+
+
+class TestKopf(unittest.TestCase):
+    def test_spalten_mit_pruefi(self):
+        k = finde_tabellenkopf(SEITE)
+        s1, s2 = k.spalten
+        self.assertEqual((s1.schluessel, s1.name, s1.kommunikation), ("11001", "Anwendung", "NB an LF"))
+        self.assertEqual((s2.schluessel, s2.name, s2.kommunikation), ("11002", "Antwort", "LF an NB"))
+        self.assertEqual((round(s1.links), round(s1.rechts), round(s2.rechts)), (285, 350, 415))
+
+    def test_spalten_ohne_pruefi(self):
+        # CONTRL: Prüfi-Zeile leer, Spalten aus den Namen (Abstand nur 2–4 pt)
+        s = seite(24,
+                  zeile(114, ("EDIFACT", 73), ("Struktur", 106), ("Beschreibung", 180), ("Empfangs-", 290),
+                        ("Syntaxfehler", 345), ("Syntaxfehler", 410), ("Bedingung", 480)),
+                  zeile(125, ("bestätigung", 286), ("-meldung", 350), ("-meldung", 415)),
+                  zeile(169, ("Prüfidentifikator", 179)),
+                  zeile(182, ("Nachrichten-Kopfsegment", 73)))
+        k = finde_tabellenkopf(s)
+        self.assertEqual([loese_umbrueche(sp.schluessel, set(), set()) for sp in k.spalten],
+                         ["Empfangsbestätigung", "Syntaxfehler-meldung", "Syntaxfehler-meldung"])
+        self.assertEqual(k.koerper_ab, 178.0)
+
+    def test_zwei_koepfe_auf_einer_seite(self):
+        zweiter = [zeile(o + 400, *[(w.text, w.x0) for w in z]) for o, z in zip((98, 108, 118), KOPF)]
+        s = seite(43, *KOPF, zeile(133, ("Text", 60)), *zweiter)
+        k1, k2 = finde_tabellenkoepfe(s)
+        self.assertEqual((k1.bis, k2.oben), (498, 498))
+
+
+class TestZeilen(unittest.TestCase):
+    def setUp(self):
+        zl = Zeilenleser()
+        zl.lies(SEITE, finde_tabellenkopf(SEITE))
+        zl.tabelle_endet()
+        self.tab = zl.tabellen[0]
+        self.z = self.tab.zeilen
+
+    def test_zeilenarten_und_kontext(self):
+        self.assertEqual([z.art for z in self.z],
+                         ["abschnitt", "segment", "datenelement", "datenelement", "abschnitt", "segmentgruppe",
+                          "segment", "datenelement", "code", "datenelement"])
+        acw = self.z[8]
+        self.assertEqual((acw.gruppe, acw.segment, acw.nr, acw.de, acw.code), ("SG2", "RFF", "00004", "1153", "ACW"))
+
+    def test_umbrueche(self):
+        self.assertEqual(self.z[2].beschreibung, "Nachrichten-Referenznummer")
+        self.assertEqual((self.z[3].code, self.z[3].beschreibung), ("ORDERS", "Bestellung"))   # „ORDER|S“
+        self.assertEqual(self.z[5].status, {"11001": "Soll [16] ∧ [2]", "11002": "Muss [1]"})
+
+    def test_ueberhang_in_pruefispalte(self):
+        self.assertEqual(self.z[9].beschreibung, "DE, Service & Consult")
+        self.assertEqual(self.z[9].status, {"11001": "X", "11002": "X"})
+
+    def test_ueberschrift_beendet_tabelle(self):
+        self.assertNotIn("Fließtext", [z.beschreibung for z in self.z])
+
+    def test_anwendungsfaelle(self):
+        faelle, befunde = baue_anwendungsfaelle([self.tab])
+        f1, f2 = faelle
+        self.assertEqual((f1["pruefi"], f1["name"], f1["kommunikation"], f1["seiten"]),
+                         ("11001", "Anwendung", "NB an LF", [26]))
+        self.assertNotIn("ACW", [z.get("code") for z in f1["zeilen"]])       # nur Spalte 11002
+        self.assertNotIn("ORDERS", [z.get("code") for z in f2["zeilen"]])    # nur Spalte 11001
+        sg2 = next(z for z in f1["zeilen"] if z["art"] == "segmentgruppe")
+        self.assertEqual(sg2["status"]["teile"],
+                         [{"status": "Soll", "ausdruck": {"und": [{"bedingung": 16}, {"bedingung": 2}]}}])
+        self.assertEqual(befunde, [])
+
+
+class TestStatusInBeschreibung(unittest.TestCase):
+    def test_satzfehler(self):
+        # INVOIC S. 27: zweiter Status in der Spalte „Beschreibung“, Tabelle mit einer Prüfi-Spalte
+        s = seite(27,
+                  zeile(98, ("EDIFACT", 73), ("Struktur", 106), ("Beschreibung", 180), ("Stornorechnung", 340),
+                        ("Bedingung", 421)),
+                  zeile(118, ("Prüfidentifikator", 180), ("31004", 355)),
+                  zeile(130, ("Abschnitt", 73)),
+                  zeile(140, ("DTM", 99), ("00007", 151), ("Muss", 345), ("[18]", 370)),
+                  zeile(151, ("Soll", 178), ("[19]", 193), ("∧", 210), ("[1]", 217)))
+        zl = Zeilenleser()
+        zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        faelle, befunde = baue_anwendungsfaelle(zl.tabellen)
+        seg = faelle[0]["zeilen"][1]
+        self.assertEqual(seg["status"]["text"], "Muss [18] Soll [19] ∧ [1]")
+        self.assertEqual(len(seg["status"]["teile"]), 2)
+        self.assertNotIn("beschreibung", seg)
+        self.assertEqual(befunde[0]["befund"], "Status steht in der Spalte „Beschreibung“ (Satzfehler im PDF)")
+
+
+class TestAusdruck(unittest.TestCase):
+    def teile(self, text):
+        return parse_zelle(text)["teile"]
+
+    def test_einfach(self):
+        self.assertEqual(self.teile("Muss"), [{"status": "Muss"}])
+        self.assertEqual(self.teile("K"), [{"status": "K"}])
+        self.assertEqual(self.teile("S [22]"), [{"status": "S", "ausdruck": {"bedingung": 22}}])
+
+    def test_operatoren_und_klammern(self):
+        self.assertEqual(self.teile("Muss [2061] ∧ ([479] ⊻ [480])")[0]["ausdruck"],
+                         {"und": [{"bedingung": 2061}, {"xoder": [{"bedingung": 479}, {"bedingung": 480}]}]})
+        self.assertEqual(self.teile("X [1] ∧ ([2] ∧ [3])")[0]["ausdruck"],
+                         {"und": [{"bedingung": 1}, {"bedingung": 2}, {"bedingung": 3}]})
+
+    def test_folge_ohne_operator(self):
+        # Formatbedingung + Voraussetzung ohne Operator (AF 6.4.6)
+        self.assertEqual(self.teile("X ([931] ∧ [932] [490]) ⊻ [933]")[0]["ausdruck"],
+                         {"xoder": [{"folge": [{"und": [{"bedingung": 931}, {"bedingung": 932}]}, {"bedingung": 490}]},
+                                    {"bedingung": 933}]})
+
+    def test_pakete_und_ub(self):
+        self.assertEqual(self.teile("X [2P1..2] ⊻ [3P0..2]")[0]["ausdruck"],
+                         {"xoder": [{"paket": 2, "min": 1, "max": 2}, {"paket": 3, "min": 0, "max": 2}]})
+        self.assertEqual(self.teile("X [UB1] ∧ [12]")[0]["ausdruck"], {"und": [{"ub": 1}, {"bedingung": 12}]})
+        self.assertEqual(self.teile("Soll [9P0 ..1]")[0]["ausdruck"], {"paket": 9, "min": 0, "max": 1})
+        self.assertEqual(self.teile("X [2P0..n]")[0]["ausdruck"], {"paket": 2, "min": 0, "max": "n"})
+
+    def test_mehrere_status(self):
+        self.assertEqual(self.teile("Muss [2] Soll [3]"),
+                         [{"status": "Muss", "ausdruck": {"bedingung": 2}}, {"status": "Soll", "ausdruck": {"bedingung": 3}}])
+
+    def test_befunde(self):
+        r = parse_zelle("X [1] ∧ [2] ∨ [3]")
+        self.assertIn("gemischt", r["teile"][0]["ausdruck"])
+        self.assertTrue(r["befunde"][0].startswith("unterschiedliche Operatoren"))
+        r = parse_zelle("X ([64] V [70])")
+        self.assertEqual(r["teile"][0]["ausdruck"], {"oder": [{"bedingung": 64}, {"bedingung": 70}]})
+        self.assertEqual(r["befunde"], ["„V“ als ∨ gelesen"])
+        r = parse_zelle("x")
+        self.assertEqual((r["teile"], r["befunde"]), ([{"status": "X"}], ["„x“ als X gelesen"]))
+        r = parse_zelle("X [1] ∧")
+        self.assertNotIn("ausdruck", r["teile"][0])
+        self.assertTrue(r["befunde"][0].startswith("nicht lesbar"))
+
+
+class TestZellenGrenze(unittest.TestCase):
+    def test_zellen_ohne_luecke(self):
+        # UTILMD Gas S. 55: Zellen zweier Spalten berühren sich fast (0,6 pt), innerhalb der Zellen 2 pt
+        s = seite(55,
+                  zeile(74, ("EDIFACT", 49), ("Struktur", 82), ("Beschreibung", 156), ("Bedingung", 431)),
+                  zeile(106, ("Prüfidentifikator", 155), ("44001", 298), ("44002", 346), ("44003", 394)),
+                  zeile(120, ("Abschnitt", 49)),
+                  zeile(130, ("SG9", 49), ("QTY", 74), ("00030", 128), ("Muss", 300), ("Muss", 345)),
+                  zeile(144, ("SG9", 49), ("QTY", 74), ("6060", 100), ("Menge", 157), ("X", 292), ("[902]", 298),
+                        ("∧", 322), ("X", 340), ("[902]", 347), ("∧", 371)))
+        woerter = [("[930]", 284.8, 304.0), ("∧", 306.1, 311.4), ("[938]", 313.4, 332.6),
+                   ("[930]", 333.2, 352.4), ("∧", 354.4, 359.7), ("[938]", 361.8, 381.0)]
+        s.woerter += [Wort(text=t, x0=a, x1=b, oben=155, unten=164, schrift="Calibri", groesse=9.0)
+                      for t, a, b in woerter]
+        zl = Zeilenleser()
+        zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        menge = zl.tabellen[0].zeilen[-1]
+        self.assertEqual(menge.status, {"44001": "X [902] ∧ [930] ∧ [938]", "44002": "X [902] ∧ [930] ∧ [938]"})
+
+
+class TestFortsetzungZellen(unittest.TestCase):
+    def test_grenzen_aus_erster_zeile(self):
+        # INVOIC S. 19: Zellen gegen die rechnerischen Spalten verschoben, Folgezeile fast lückenlos
+        s = seite(19,
+                  zeile(74, ("EDIFACT", 73), ("Struktur", 106), ("Beschreibung", 180), ("Bedingung", 462)),
+                  zeile(106, ("Prüfidentifikator", 180), ("31001", 281), ("31002", 326), ("31003", 371), ("31009", 416)),
+                  zeile(120, ("Abschnitt", 73)))
+        def w(t, a, b, o):
+            return Wort(text=t, x0=a, x1=b, oben=o, unten=o + 9, schrift="Calibri", groesse=9.0)
+        s.woerter += [w("SG26", 73, 92, 320), w("QTY", 95.5, 110.5, 320), w("6060", 118, 136, 320)]
+        for x in (327.3, 372.9, 417.7):
+            s.woerter += [w("X", x, x + 5.4, 320), w("[908]", x + 7.6, x + 25.4, 320), w("[85]", x + 27.6, x + 41, 320)]
+            s.woerter += [w("⊻", x + 0.4, x + 5.1, 332), w("[914]", x + 7.3, x + 25.2, 332), w("[86]", x + 27.4, x + 40.7, 332)]
+        zl = Zeilenleser()
+        zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        menge = zl.tabellen[0].zeilen[-1]
+        self.assertEqual(menge.status, {k: "X [908] [85] ⊻ [914] [86]" for k in ("31002", "31003", "31009")})
+
+
+class TestUmbruch(unittest.TestCase):
+    def test_aufloesen(self):
+        wortschatz = {"Nachrichtenbeschreibung"}
+        mitten = {"bzw", "Nachrichtenaussteller"}          # Wortkerne ohne Satzzeichen
+        self.assertEqual(loese_umbrueche(f"BDEW-Nachrichtenbeschreibun{UMBRUCH}g", wortschatz, mitten),
+                         "BDEW-Nachrichtenbeschreibung")
+        self.assertEqual(loese_umbrueche(f"Anwendungssystemfehle{UMBRUCH}rmeldung", wortschatz, mitten),
+                         "Anwendungssystemfehlermeldung")                 # Rest kommt nie mitten vor
+        self.assertEqual(loese_umbrueche(f"Nachrichtenaussteller{UMBRUCH}bzw. -absender", wortschatz, mitten),
+                         "Nachrichtenaussteller bzw. -absender")
+
+
+class TestVerweise(unittest.TestCase):
+    def test_formen(self):
+        self.assertEqual(finde_verweise("Wenn in diesem AJT DE1082 = E_0406"), [{"art": "ebd", "kennung": "E_0406"}])
+        self.assertEqual(finde_verweise("Codeliste Gas Nr. G_0049"),
+                         [{"art": "codeliste_nr", "kennung": "G_0049", "sparte": "Gas"}])
+        self.assertEqual(finde_verweise('gemäß Codeliste der Konfigurationen im Kapitel 4 "Produkte"'),
+                         [{"art": "codeliste", "name": "Codeliste der Konfigurationen", "kapitel": "4"}])
+        self.assertEqual(finde_verweise("Codeliste der OBIS-Kennzahlen und Medien Kap.3 anzugeben"),
+                         [{"art": "codeliste", "name": "Codeliste der OBIS-Kennzahlen und Medien", "kapitel": "3"}])
+        self.assertEqual(finde_verweise("in der Codeliste der Artikelnummern und Artikel-ID ein X hat"),
+                         [{"art": "codeliste", "name": "Codeliste der Artikelnummern und Artikel-ID"}])
+        self.assertEqual(finde_verweise("(Codeliste der OBIS-Kennzahlen und Medien) vorhanden"),
+                         [{"art": "codeliste", "name": "Codeliste der OBIS-Kennzahlen und Medien"}])
+
+    def test_sammlung(self):
+        v = Verweissammlung()
+        v.aus_text("Codeliste der Konfigurationen Kapitel 2", {"ort": "bedingung", "bedingung": 5})
+        v.aus_text("Codeliste der Konfigurationen im Kapitel 4", {"ort": "bedingung", "bedingung": 6})
+        v.aus_text("E_0406 EBD Nr. E_0406", {"ort": "zeile", "seite": 3, "nr": "00012", "de": "1082"})
+        d = v.als_dict()
+        self.assertEqual(d["codeliste"][0]["kapitel"], ["2", "4"])
+        self.assertEqual(d["codeliste"][0]["anzahl"], 2)
+        self.assertEqual(d["ebd"], [{"kennung": "E_0406", "fundstellen": [
+            {"ort": "zeile", "seite": 3, "nr": "00012", "de": "1082"}], "anzahl": 1}])
+
+
+if __name__ == "__main__":
+    unittest.main()

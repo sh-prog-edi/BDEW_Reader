@@ -12,12 +12,15 @@ from pathlib import Path
 
 from bdew_reader.kern import lies_fusszeile, lies_seiten, zeilen
 
+from .anwendungsfaelle import baue_anwendungsfaelle, operanden_der_faelle
+from .verweise import Verweissammlung
+from .zeilen import Zeilenleser
 from .katalog import (
-    Bedingung, art_der_bedingung, finde_paketkopf, finde_tabellenkopf, lies_bedingungsspalte,
-    Tabellenkopf, fortsetzung, lies_paketseiten, verbinde_zeile, verweise_in_pruefispalten,
+    Bedingung, art_der_bedingung, finde_paketkopf, finde_tabellenkoepfe, lies_bedingungsspalte,
+    fortsetzung, loese_umbrueche, wortschatz_der_seite, lies_paketseiten, verbinde_zeile, verweise_in_pruefispalten,
 )
 
-SCHEMA = "bdew-reader/ahb/1"
+SCHEMA = "bdew-reader/ahb/2"
 
 _FORMAT = re.compile(r"^([A-Z]{6})_AHB", re.IGNORECASE)
 _STAND_MIG = re.compile(r"Stand MIG:\s*(.+)$")
@@ -42,11 +45,18 @@ def lies_ahb(pfad: str | Path) -> dict:
     version = stand = stand_mig = ""
     seitenzahl = 0
 
+    zl = Zeilenleser()
+
     def aufnehmen(nr: int, text: str, seite: int, ort: str) -> None:
         katalog.setdefault(nr, Bedingung(nr=nr)).fuege_hinzu(text, seite, ort)
 
+    wortschatz: set[str] = set()
+    mitten: set[str] = set()
     for seite in lies_seiten(pfad):
         seitenzahl += 1
+        alle, mitte = wortschatz_der_seite(seite)
+        wortschatz |= alle
+        mitten |= mitte
         fuss = lies_fusszeile(seite)
         version = version or fuss.version
         stand = stand or fuss.stand
@@ -59,11 +69,13 @@ def lies_ahb(pfad: str | Path) -> dict:
 
         paketkopf = finde_paketkopf(seite)
         if paketkopf is not None:
+            zl.tabelle_endet()
             paketseiten.append(seite.nummer)
             paketseiten_mit_kopf.append((seite, paketkopf))
             continue
 
-        kopf = finde_tabellenkopf(seite)
+        koepfe = finde_tabellenkoepfe(seite)
+        kopf = koepfe[0] if koepfe else None
         bereiche = []
         # Zelle der Vorseite kann nur weiterlaufen, wenn ihre Tabelle bis zum Seitenende ging
         fortsetzbar = voriger_kopf is not None and seite.nummer == vorige_tabellenseite + 1
@@ -72,17 +84,19 @@ def lies_ahb(pfad: str | Path) -> dict:
             if weiter is not None:
                 bereiche.append(weiter)
                 fortsetzungsseiten.append(seite.nummer)
-        if kopf is not None:
-            bereiche.append(kopf)
-            if kopf.bedingung_erschlossen:
+        for k in koepfe:
+            bereiche.append(k)
+            if k.bedingung_erschlossen:
                 ohne_spaltenueberschrift.append(seite.nummer)
-            for p in kopf.pruefis:
+            for p in k.pruefis:
                 if p not in pruefis:
                     pruefis.append(p)
         if not bereiche:
+            zl.tabelle_endet()
             continue
         tabellenseiten.append(seite.nummer)
         for i, bereich in enumerate(bereiche):
+            zl.lies(seite, bereich)
             uebertrag, eintraege = lies_bedingungsspalte(seite, bereich)
             if offen is not None:
                 nr, text, s = offen
@@ -105,11 +119,9 @@ def lies_ahb(pfad: str | Path) -> dict:
         # reichender Bereich setzt sich auf der nächsten Seite fort
         letzter = bereiche[-1]
         voriger_kopf = letzter if letzter.bis == math.inf else None
-        if voriger_kopf is not None and voriger_kopf.fortsetzung:
-            voriger_kopf = Tabellenkopf(oben=0, koerper_ab=0, bedingung_x=letzter.bedingung_x,
-                                        pruefi_x=letzter.pruefi_x)
         vorige_tabellenseite = seite.nummer
 
+    zl.tabelle_endet()
     if offen is not None:
         aufnehmen(offen[0], offen[1], offen[2], "tabelle")
     pakete, paket_texte = lies_paketseiten(paketseiten_mit_kopf)
@@ -145,6 +157,53 @@ def lies_ahb(pfad: str | Path) -> dict:
     # Befund im Dokument: Spalte „Bedingung“ gefüllt, Überschrift fehlt (Kante erschlossen)
     ergebnis["pruefung"]["seiten_ohne_spaltenueberschrift"] = ohne_spaltenueberschrift
     ergebnis["pruefung"]["fortsetzungsseiten"] = fortsetzungsseiten
+    for tab in zl.tabellen:
+        for s in tab.spalten:
+            s.name = loese_umbrueche(s.name, wortschatz, mitten)
+            s.kommunikation = loese_umbrueche(s.kommunikation, wortschatz, mitten)
+        for z in tab.zeilen:
+            z.beschreibung = loese_umbrueche(z.beschreibung, wortschatz, mitten)
+            z.abschnitt = loese_umbrueche(z.abschnitt, wortschatz, mitten)
+
+    faelle, status_befunde = baue_anwendungsfaelle(zl.tabellen)
+    ergebnis["anwendungsfaelle"] = faelle
+
+    # Verweise auf EBD und Codelisten (wörtlich, mit Fundstelle)
+    verweise = Verweissammlung()
+    for nr in sorted(katalog):
+        verweise.aus_text(katalog[nr].text, {"ort": "bedingung", "bedingung": nr})
+    for tab in zl.tabellen:
+        for z in tab.zeilen:
+            if z.art in ("datenelement", "code") and (z.code or z.beschreibung):
+                stelle = {"ort": "zeile", "seite": z.seite, "nr": z.nr, "de": z.de}
+                if z.code:
+                    stelle["code"] = z.code
+                verweise.aus_text(f"{z.code} {z.beschreibung}", stelle)
+    ergebnis["verweise"] = verweise.als_dict()
+
+    # Prüfung der Anwendungsfälle
+    pr = ergebnis["pruefung"]
+    zeilen_alle = [z for tab in zl.tabellen for z in tab.zeilen]
+    arten: dict[str, int] = {}
+    for z in zeilen_alle:
+        arten[z.art] = arten.get(z.art, 0) + 1
+    in_baeumen = {op["bedingung"] for op, _ in operanden_der_faelle(faelle) if "bedingung" in op}
+    pakete_in_baeumen = {op["paket"] for op, _ in operanden_der_faelle(faelle) if "paket" in op}
+    faelle_pruefis = {f.get("pruefi") for f in faelle}
+    # „Ausdruck ohne Status“ ist ein Befund im Dokument (z. B. UTILTS S. 37: „[9P0..1]“ ohne X)
+    unlesbar = [b for b in status_befunde if b["befund"].startswith("nicht lesbar")]
+    pr.update({
+        "anwendungsfaelle": len(faelle),
+        "zeilen": len(zeilen_alle),
+        "zeilen_je_art": arten,
+        "pruefis_ohne_spalte": [p for p in pruefis if p not in faelle_pruefis],
+        "ausdruck_ohne_text": sorted(in_baeumen - set(katalog)),
+        "ausdruck_paket_ohne_eintrag": sorted(pakete_in_baeumen - {p.nr for p in pakete}),
+        "status_befunde": status_befunde,
+        "status_unlesbar": len(unlesbar),
+    })
+    pr["in_ordnung"] = (pr["in_ordnung"] and not pr["pruefis_ohne_spalte"] and not unlesbar
+                        and not pr["ausdruck_ohne_text"] and bool(faelle))
     return ergebnis
 
 
