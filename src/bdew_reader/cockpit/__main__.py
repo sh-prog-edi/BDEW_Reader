@@ -54,12 +54,20 @@ def main(argv: list[str] | None = None) -> int:
     p_vk.add_argument("--ub", help="UB-JSON (Kommando ub): prüft, dass jede verwendete [UBn] definiert ist")
     p_vk.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die Berichte (Standard: ausgabe)")
 
+    p_cl = unter.add_parser("codeliste", help="Codelisten-PDF lesen (Kapitel, Tabellen, Fußnoten, Codes)")
+    p_cl.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren Codelisten-PDF")
+    p_cl.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+    p_cl.add_argument("--alle-fassungen", action="store_true",
+                      help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
+
     p_pid = unter.add_parser("pid", help="PID-Übersicht (Prüfidentifikatoren zu Prozessschritten) lesen")
     p_pid.add_argument("pdf", help="Pfad zum PDF der Anwendungsübersicht der Prüfidentifikatoren")
     p_pid.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Prüfis in beiden Richtungen abgleichen")
     p_pid.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
 
     args = parser.parse_args(argv)
+    if hasattr(args, "pdf") and isinstance(args.pdf, list):
+        args.pdf = _muster_aufloesen(args.pdf)
 
     if args.kommando == "seiten":
         from .seitenpruefung import pruefe_seiten
@@ -78,11 +86,26 @@ def main(argv: list[str] | None = None) -> int:
         return _ahb(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "ub":
         return _ub(args.pdf, args.ausgabe)
+    if args.kommando == "codeliste":
+        return _codelisten(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "pid":
         return _pid(args.pdf, args.ahb, args.ausgabe)
     if args.kommando == "verknuepfe":
         return _verknuepfe(args.ahb, args.mig, args.ub, args.ausgabe)
     return 2
+
+
+def _muster_aufloesen(pfade: list[str]) -> list[str]:
+    """PowerShell und cmd übergeben „*.pdf“ unverändert: Muster hier auflösen."""
+    import glob
+
+    ergebnis: list[str] = []
+    for p in pfade:
+        if any(z in p for z in "*?["):
+            ergebnis.extend(sorted(glob.glob(p)))
+        else:
+            ergebnis.append(p)
+    return ergebnis
 
 
 def _fassungen(pdfs: list[str], alle: bool) -> list[str]:
@@ -97,6 +120,53 @@ def _fassungen(pdfs: list[str], alle: bool) -> list[str]:
     if uebergangen:
         print()
     return gewaehlt
+
+
+def _fassungen_dokumente(pdfs: list[str], alle: bool) -> list[str]:
+    """Wie ``_fassungen`` für Dokumente ohne MIG/AHB-Namensmuster (Codelisten …)."""
+    if alle:
+        return pdfs
+    from .fassungen import waehle_aktuellste_dokumente
+
+    gewaehlt, uebergangen = waehle_aktuellste_dokumente(pdfs)
+    for pfad, grund in uebergangen:
+        print(f"übergangen: {pfad} – {grund}")
+    if uebergangen:
+        print()
+    return gewaehlt
+
+
+def _codelisten(pdfs: list[str], ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.codelisten import lies_codeliste
+
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    fehler = 0
+    for pdf in pdfs:
+        ergebnis = lies_codeliste(pdf)
+        datei = ziel / (Path(pdf).stem + ".json")
+        datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+        d, p = ergebnis["dokument"], ergebnis["pruefung"]
+        print(f"{Path(pdf).name}: {d['titel']}, Version {d['version']}, Stand {d['stand']}, {d['seiten']} Seiten")
+        print(f"  Kapitel {len(ergebnis['kapitel'])}, Tabellen {len(ergebnis['tabellen'])}, "
+              f"Zeilen {sum(len(t['zeilen']) for t in ergebnis['tabellen'])}, Codes {len(ergebnis['codes'])}, "
+              f"Fußnoten {len(ergebnis['fussnoten'])}")
+        for schluessel, text in (("fussnote_ohne_text", "Fußnote ohne Text"),
+                                 ("fussnote_doppelt", "Fußnote doppelt mit anderem Text"),
+                                 ("fussnote_unbenutzt", "Hinweis: Fußnote in keiner Tabelle verwendet"),
+                                 ("pruefziffer_falsch", "Hinweis: Prüfziffer weicht ab"),
+                                 ("code_doppelt", "Hinweis: Code in mehreren Tabellen")):
+            if p.get(schluessel):
+                print(f"  {text}: {', '.join(map(str, p[schluessel]))}")
+        for b in p.get("fussnoten_ohne_trennung", []):
+            print(f"  Hinweis: Hochzahlen ohne Trennung S. {b.get('seite', '')} {b['spalte']}: "
+                  f"{'/'.join(b['gedruckt'])} gelesen als {', '.join(b['gelesen'])}")
+        print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
+        fehler += 0 if p["in_ordnung"] else 1
+    return 1 if fehler else 0
 
 
 def _pid(pdf: str, ahb_ordner: str | None, ausgabe: str) -> int:

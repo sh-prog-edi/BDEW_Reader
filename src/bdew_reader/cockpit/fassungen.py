@@ -57,3 +57,49 @@ def waehle_aktuellste(namen: list[str]) -> tuple[list[str], list[tuple[str, str]
             uebergangen.append((n, f"ältere Fassung ({m['datum']}), aktuell: {Path(neueste[0]).name}"))
     reihenfolge = {n: i for i, n in enumerate(namen)}
     return sorted(gewaehlt, key=reihenfolge.get), uebergangen
+
+
+# --- Weitere Dokumente (Codelisten, EBD …) ------------------------------------------------
+#
+# Deren Namen folgen keinem festen Muster („Codeliste-Konfigurationen_1_4_Fehlerkorrektur_20261119“,
+# „Codeliste europaeischer Laendercodes_1_0_20170401“ / „Codeliste_europäischer_Ländercode_1.0_
+# Fehlerkorrektur_20230330“). Gruppe = Name ohne Datum und ohne Zusätze, vereinheitlicht
+# (Umlaute, Trennzeichen, Groß-/Kleinschreibung, Plural-s); jüngstes Datum gewinnt.
+
+_ZUSAETZE = {"fehlerkorrektur", "lesefassung", "konsolidierte", "ausserordentliche", "außerordentliche", "info"}
+_DATUM = re.compile(r"[_ ](\d{8})$")
+
+
+def _gruppenname(stamm: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFC", stamm).lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        s = s.replace(a, b)
+    woerter = [w for w in re.split(r"[^a-z0-9]+", s) if w and w not in _ZUSAETZE]
+    woerter = [w[:-1] if len(w) > 6 and w.endswith("s") else w for w in woerter]
+    return " ".join(woerter)
+
+
+def waehle_aktuellste_dokumente(namen: list[str]) -> tuple[list[str], list[tuple[str, str]]]:
+    """Wie ``waehle_aktuellste`` für Dokumente ohne MIG/AHB-Namensmuster; Begleitdateien
+    („_info_“) und Namen ohne Datum am Ende werden übergangen."""
+    gruppen: dict[str, list[tuple[str, str]]] = {}
+    uebergangen: list[tuple[str, str]] = []
+    for n in namen:
+        stamm = Path(n).stem
+        m = _DATUM.search(stamm)
+        if m is None:
+            uebergangen.append((n, "kein Datum am Ende des Dateinamens"))
+            continue
+        if "info" in re.split(r"[^a-z]+", stamm.lower()):
+            uebergangen.append((n, "Begleitdatei (info)"))
+            continue
+        gruppen.setdefault(_gruppenname(stamm[:m.start()]), []).append((n, m.group(1)))
+    gewaehlt: list[str] = []
+    for liste in gruppen.values():
+        liste.sort(key=lambda x: x[1])
+        gewaehlt.append(liste[-1][0])
+        for n, datum in liste[:-1]:
+            uebergangen.append((n, f"ältere Fassung ({datum}), aktuell: {Path(liste[-1][0]).name}"))
+    reihenfolge = {n: i for i, n in enumerate(namen)}
+    return sorted(gewaehlt, key=reihenfolge.get), uebergangen

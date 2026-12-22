@@ -24,8 +24,9 @@ class Wort:
     schrift: str = ""
     groesse: float = 0.0
     farbe: tuple = ()
-    # Einzelzeichen (Text, x0, x1, Oberkante) – nur aus dem PDF gelesen, für Trennungen an Spaltenkanten
+    # Einzelzeichen (Text, x0, x1, Oberkante, Schriftgröße) – nur aus dem PDF gelesen, für Trennungen an Spaltenkanten
     zeichen: tuple = field(default=(), compare=False, repr=False)
+    gedreht: bool = False           # um 90° gedreht (senkrechter Text in schmalen Kopfzellen)
 
     @property
     def fett(self) -> bool:
@@ -49,12 +50,33 @@ class Fusszeile:
     seiten_gesamt: int | None = None
 
 
+@dataclass(frozen=True)
+class Flaeche:
+    """Gefülltes Rechteck (Zellhintergrund einer Tabelle, Logo-Fläche …)."""
+    x0: float
+    oben: float
+    x1: float
+    unten: float
+    farbe: tuple = ()
+
+
+@dataclass(frozen=True)
+class Linie:
+    """Waagerechte oder senkrechte Linie (Zellrahmen)."""
+    x0: float
+    oben: float
+    x1: float
+    unten: float
+
+
 @dataclass
 class Seite:
     nummer: int                     # 1-basiert, Reihenfolge im PDF
     breite: float
     hoehe: float
     woerter: list[Wort] = field(default_factory=list)
+    flaechen: list[Flaeche] = field(default_factory=list)
+    linien: list[Linie] = field(default_factory=list)
 
     @property
     def quer(self) -> bool:
@@ -192,6 +214,45 @@ def teile_an_kanten(w: Wort, kanten: Iterable[float], toleranz: float = 0.5) -> 
 OBERLAENGE = 0.688
 
 
+def _gedrehte_woerter(zeichen: list[dict]) -> list[Wort]:
+    """Wörter aus senkrecht gesetzten Zeichen: Spalten gleicher x-Lage, Leserichtung aus der
+    Matrix (b > 0: von unten nach oben). Getrennt wird an Leerzeichen und Lücken."""
+    spalten: dict[tuple, list[dict]] = {}
+    for c in zeichen:
+        spalten.setdefault((round(float(c["x0"])), float(c["matrix"][1]) > 0), []).append(c)
+    woerter: list[Wort] = []
+    for (_, aufwaerts), cs in spalten.items():
+        cs.sort(key=lambda c: -float(c["top"]) if aufwaerts else float(c["top"]))
+        gruppe: list[dict] = []
+
+        def ausgeben() -> None:
+            sichtbar = [c for c in gruppe if not ist_weiss(c.get("non_stroking_color"))]
+            text = normalisiere("".join(c["text"] for c in sichtbar))
+            if text:
+                woerter.append(Wort(
+                    text=text, x0=min(float(c["x0"]) for c in sichtbar), x1=max(float(c["x1"]) for c in sichtbar),
+                    oben=min(float(c["top"]) for c in sichtbar), unten=max(float(c["bottom"]) for c in sichtbar),
+                    # pdfplumber meldet als „size“ die Laufweite; die Schriftgröße ist hier die Breite
+                    schrift=schriftname(sichtbar[0].get("fontname", "")),
+                    groesse=max(float(c["x1"]) - float(c["x0"]) for c in sichtbar),
+                    zeichen=tuple((c["text"], float(c["x0"]), float(c["x1"]), float(c["top"]),
+                                   float(c["x1"]) - float(c["x0"])) for c in sichtbar),
+                    gedreht=True))
+            gruppe.clear()
+        for c in cs:
+            if c["text"].isspace():
+                ausgeben()
+                continue
+            if gruppe:
+                v = gruppe[-1]
+                luecke = (float(v["top"]) - float(c["bottom"])) if aufwaerts else (float(c["top"]) - float(v["bottom"]))
+                if luecke > 1.0:
+                    ausgeben()
+            gruppe.append(c)
+        ausgeben()
+    return woerter
+
+
 def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterator[Seite]:
     """Liest ein PDF seitenweise in das Seitenmodell.
 
@@ -206,7 +267,12 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
         for index, p in enumerate(pdf.pages, start=1):
             if auswahl is not None and index not in auswahl:
                 continue
-            roh = p.extract_words(
+            # Um 90° gedrehte Zeichen (senkrechter Text, Matrix b = ±1) getrennt lesen
+            gedreht = [c for c in p.chars if abs(float(c["matrix"][1])) > 0.5]
+            quelle = p
+            if gedreht:
+                quelle = p.filter(lambda o: not (o.get("object_type") == "char" and abs(float(o["matrix"][1])) > 0.5))
+            roh = quelle.extract_words(
                 extra_attrs=["fontname", "size", "non_stroking_color"],
                 keep_blank_chars=False,
                 use_text_flow=False,
@@ -238,8 +304,30 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                     schrift=schriftname(r.get("fontname", "")),
                     groesse=float(r.get("size") or 0.0),
                     farbe=tuple(farbe) if isinstance(farbe, (list, tuple)) else ((farbe,) if farbe is not None else ()),
-                    zeichen=tuple((c["text"], float(c["x0"]), float(c["x1"]), float(c["top"])) for c in r.get("chars", ())),
+                    zeichen=tuple((c["text"], float(c["x0"]), float(c["x1"]), float(c["top"]), float(c.get("size") or 0.0))
+                                  for c in r.get("chars", ())),
+                ))
+            woerter.extend(_gedrehte_woerter(gedreht))
+            flaechen, linien = [], []
+            for l in p.lines:
+                x0, x1 = sorted((float(l["x0"]), float(l["x1"])))
+                o, u = sorted((float(l["top"]), float(l["bottom"])))
+                if abs(x1 - x0) < 1.5 or abs(u - o) < 1.5:
+                    linien.append(Linie(x0=x0, oben=o, x1=x1, unten=u))
+            for r in p.rects:
+                if float(r["width"]) < 1.5 or float(r["height"]) < 1.5:
+                    # sehr schmale Rechtecke sind Rahmenlinien
+                    linien.append(Linie(x0=float(r["x0"]), oben=float(r["top"]), x1=float(r["x1"]),
+                                        unten=float(r["bottom"])))
+                    continue
+                if not r.get("fill"):
+                    continue
+                farbe = r.get("non_stroking_color")
+                flaechen.append(Flaeche(
+                    x0=float(r["x0"]), oben=float(r["top"]), x1=float(r["x1"]), unten=float(r["bottom"]),
+                    farbe=tuple(farbe) if isinstance(farbe, (list, tuple)) else ((farbe,) if farbe is not None else ()),
                 ))
             p.flush_cache()
             yield Seite(nummer=index, breite=float(p.width), hoehe=float(p.height),
-                        woerter=verschmelze_beruehrende(ohne_ueberdeckte(woerter)))
+                        woerter=verschmelze_beruehrende(ohne_ueberdeckte(woerter)), flaechen=flaechen,
+                        linien=linien)
