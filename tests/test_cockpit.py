@@ -73,3 +73,70 @@ class TestUmschlag(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVerknuepfung(unittest.TestCase):
+    MIG = {"schema": "bdew-reader/mig/1", "dokument": {"datei": "X_MIG.pdf", "format": "UTILMD", "version": "S2.2"},
+           "segmente": [
+               {"nr": "00001", "bez": "UNH", "gruppe": "", "status_bdew": "M", "pfad": [], "elemente": [
+                   {"art": "element", "bez": "0062", "status_bdew": "M", "codes": []},
+                   {"art": "gruppe", "bez": "S009", "status_bdew": "M", "komponenten": [
+                       {"art": "element", "bez": "0065", "status_bdew": "M", "codes": [{"code": "UTILMD"}]}]}]},
+               {"nr": "00010", "bez": "NAD", "gruppe": "SG2", "status_bdew": "D", "pfad": ["SG2"], "elemente": [
+                   {"art": "element", "bez": "3207", "status_bdew": "R", "codes": []},
+                   {"art": "element", "bez": "3124", "status_bdew": "N", "codes": []}]},
+               {"nr": "00011", "bez": "RFF", "gruppe": "SG2", "status_bdew": "R", "pfad": ["SG2"], "elemente": []}]}
+
+    @staticmethod
+    def zeile(art, seite=5, **k):
+        d = {"seite": seite, "art": art, **k}
+        if "status" in k:
+            from bdew_reader.ahb.ausdruck import parse_zelle
+            d["status"] = parse_zelle(k["status"])
+        return d
+
+    def ahb(self, zeilen, stand="S2.2"):
+        return {"dokument": {"datei": "X_AHB.pdf", "format": "UTILMD", "version": "2.2", "stand_mig": stand},
+                "anwendungsfaelle": [{"pruefi": "55001", "name": "Test", "seiten": [5], "zeilen": zeilen}],
+                "verweise_allgemeine_festlegungen": [{"nr": "UB1", "seiten": [5]}],
+                "bedingungen": [{"nr": 931, "text": "Format: ZZZ = +00"}]}
+
+    def test_zuordnung(self):
+        from bdew_reader.cockpit.verknuepfung import ordne_mig_zu
+        self.assertEqual(ordne_mig_zu(self.ahb([]), [self.MIG])[1], "Stand MIG")
+        self.assertIsNone(ordne_mig_zu(self.ahb([], stand="S2.1"), [self.MIG])[0])
+        self.assertEqual(ordne_mig_zu(self.ahb([], stand=""), [self.MIG])[1],
+                         "einziges MIG des Formats (Stand MIG fehlt im AHB)")
+
+    def test_pruefungen(self):
+        from bdew_reader.cockpit.verknuepfung import verknuepfe
+        z = self.zeile
+        r = verknuepfe(self.ahb([
+            z("segment", segment="UNH", nr="00001", status="Muss"),
+            z("datenelement", segment="UNH", nr="00001", de="0065", code="UTILMD", status="X"),
+            z("datenelement", segment="UNH", nr="00001", de="0065", code="ORDERS", status="X"),
+            z("segmentgruppe", gruppe="SG2", status="Soll [1]"),
+            z("segment", gruppe="SG2", segment="NAD", nr="00010", status="Soll [1]"),
+            z("datenelement", gruppe="SG2", segment="NAD", nr="00010", de="3207", status="M [2]"),
+            z("datenelement", gruppe="SG2", segment="NAD", nr="00010", de="3124", status="X"),
+            z("datenelement", gruppe="SG2", segment="NAD", nr="00010", de="9999", status="X"),
+            z("segment", gruppe="SG2", segment="RFF", nr="00011", status="Kann"),
+            z("segment", gruppe="SG9", segment="LOC", nr="00099", status="Muss"),
+        ]), self.MIG)
+        arten = sorted(b["art"] for b in r["befunde"])
+        self.assertEqual(arten, ["code_fehlt_im_mig", "de_fehlt_im_mig", "nr_fehlt_im_mig", "status_n_genutzt",
+                                 "status_unpassend", "status_unpassend"])
+        self.assertFalse(r["in_ordnung"])
+        self.assertEqual(r["zaehlung"]["segmente"], 4)
+        self.assertEqual(r["mig_segmente_ohne_anwendungsfall"], [])
+
+    def test_ub(self):
+        from bdew_reader.cockpit.verknuepfung import pruefe_ub
+        ub = {"ub_bedingungen": [{"nr": "UB1", "bedingungen": [{"nr": 931, "text": "Format: ZZZ = +00"}]}]}
+        self.assertTrue(pruefe_ub(self.ahb([]), ub)["in_ordnung"])
+        a = self.ahb([])
+        a["verweise_allgemeine_festlegungen"].append({"nr": "UB4", "seiten": [6]})
+        a["bedingungen"] = [{"nr": 931, "text": "Format: ZZZ = +01"}]
+        r = pruefe_ub(a, ub)
+        self.assertEqual(r["befunde"], ["[UB4] verwendet, aber in den Allgemeinen Festlegungen nicht definiert"])
+        self.assertEqual(len(r["formattexte_anders"]), 1)

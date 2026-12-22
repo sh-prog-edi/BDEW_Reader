@@ -228,6 +228,21 @@ def parse_zelle(text: str) -> dict:
     return ergebnis
 
 
+def parse_ausdruck(text: str) -> tuple[dict | None, list[str]]:
+    """Ausdruck ohne Status (z. B. Darstellung einer übergreifenden Bedingung) → (Baum, Befunde)."""
+    token = zerlege(text)
+    if not token:
+        return None, []
+    p = _Parser(token)
+    try:
+        baum = p.ausdruck()
+        if p.i < len(token):
+            raise Ausdrucksfehler(f"unerwartetes Zeichen „{token[p.i]}“")
+    except Ausdrucksfehler as e:
+        return None, [f"nicht lesbar ({e}): {text}"]
+    return baum, p.befunde
+
+
 def operanden(knoten: dict):
     """Alle Operanden eines Baums (für Prüfungen)."""
     if not knoten:

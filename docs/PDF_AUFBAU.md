@@ -164,6 +164,8 @@ Je Segment (je Nr) ein Block, oft über mehrere Seiten.
 
 ### 3.1 Titelblatt
 - Format, ggf. Sparte, Version, **„Stand MIG“** (z. B. `S2.2`) → Zuordnung zum MIG, (ursprüngliches) Publikationsdatum, Autor.
+- „Stand MIG“ steht teils mit Format („COMDIS 1.0g“) oder fehlt (MSCONS 3.2 FK).
+- **Überdruckter Text:** QUOTES 1.1a FK und REQOTE 1.2 FK enthalten bei „Stand MIG“ zwei Werte an exakt derselben Stelle; zuerst „1.4b“, darüber „1.3c“. Sichtbar ist nur der zuletzt gezeichnete („1.3c“) → von zwei Wörtern an derselben Stelle gilt das spätere.
 
 ### 3.2 Gliederung
 - Inhaltsverzeichnis mit Kapitelnummern (unterschiedlich je Format).
@@ -296,7 +298,18 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 
 ## 6. Weitere Dokumente
 
-*folgt* (Allgemeine Festlegungen, PID-Übersicht, Gruppierungen …)
+### 6.1 Allgemeine Festlegungen – übergreifende Bedingungen (Kap. 3.8)
+
+- Tabelle im **Querformat** über S. 40–45 (6.1d): Spalten **Bezeichnung** (92 pt) | **Darstellung** (224) | **Bedingungen** (374) | **Einfache Übersetzung** (551).
+- Kopf auf jeder Seite wiederholt: „Bezeichnung für überge-|ordnete Bedingung“, darunter zwei Unterzeilen „Diese Beschreibung ist für die Befüllung und Prüfung (AHB-Prüfung) … verbindlich.“ / „Diese ist lediglich als unverbindliche Hilfe …“ (fehlen auf Folgeseiten teilweise).
+- Eintrag beginnt mit „Bedingung [UBn]“ in der Spalte Bezeichnung; die Darstellung ist ein Ausdruck wie im AHB, die Spalte Bedingungen definiert die darin verwendeten Bedingungen ([490]–[493], [931]–[935]) mit Aufzählungen („›“).
+- **Fußnote** je Seite: Ziffer in 8 pt ganz links, Text in 12 pt quer über die Spalten → beendet die Tabelle der Seite.
+- Text in 11–12 pt; Fußzeile 7 pt.
+- [UB1] Beginn/Ende eines Tages (Strom), [UB2] Gas-Tag 06:00 Uhr, [UB3] je nach Sparte des Empfängers ([492] Strom, [493] Gas).
+
+### 6.2 Weitere
+
+*folgt* (PID-Übersicht, Gruppierungen …)
 
 ---
 

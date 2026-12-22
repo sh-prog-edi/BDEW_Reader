@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.7.0 – 22.12.2026
+
+- **Cockpit: Verknüpfung AHB ↔ MIG** (`verknuepfe <ahb-json-ordner> <mig-json-ordner> [--ub <ub-json>]`, Bericht `bdew-reader/verknuepfung-ahb-mig/1`).
+  - Zuordnung über Format und „Stand MIG“ = Version des MIG (UTILMD mit Sparte); fehlt „Stand MIG“, das einzige MIG des Formats.
+  - Je Zeile: Gruppe, Nr, Segment, DE und Code existieren im MIG; Status nach AF 6.2: BDEW-Status N nicht nutzbar, Segment M/R → Muss, Datenelement M/R → Operand X.
+  - MIG-Segmente ohne Anwendungsfall.
+  - Mit `--ub`: jede verwendete [UBn] ist definiert, Formatbedingungen gleichlautend.
+- **Übergreifende Bedingungen** [UB1]–[UB3] aus den Allgemeinen Festlegungen (Kap. 3.8): `lies_ub_bedingungen()`, Kommando `ub`, Schema `bdew-reader/ub/1` – Bezeichnung, Darstellung als Text und Baum, definierte Bedingungen, Einfache Übersetzung.
+- Kern: Von zwei Wörtern an exakt derselben Stelle gilt das zuletzt gezeichnete (überdruckter „Stand MIG“ in QUOTES/REQOTE: „1.3c“ über „1.4b“). MIG-Ausgabe aller 18 MIG unverändert.
+- Geprüft: alle 18 gültigen AHB mit ihren MIG – jede Nr, jedes Datenelement und jeder Code des AHB steht im MIG.
+
 ## 0.6.1 – 22.12.2026
 
 - Statusausdrücke: Ein **Hinweis** (500–899), der mit ∧ ohne Klammer neben ⊻/∨ steht, gilt für den ganzen übrigen Ausdruck (**Lesart A**, Festlegung 22.12.2026) → eindeutiger Baum `{"und": [Hinweis, Rest]}` statt `gemischt`; die Stelle wird als Hinweis gemeldet. Betrifft ORDERS S. 16, MSCONS S. 54 und S. 79. Der Knoten `gemischt` bleibt für ungeklammert gemischte Voraussetzungen (in den gültigen AHB keine).

@@ -120,6 +120,22 @@ def lies_fusszeile(seite: Seite) -> Fusszeile:
 BERUEHRUNG = 0.5   # pt: Wörter mit kleinerem Abstand gehören zusammen (echtes Leerzeichen ca. 2 pt)
 
 
+UEBERDECKT = 0.5   # pt
+
+
+def ohne_ueberdeckte(woerter: list[Wort]) -> list[Wort]:
+    """Entfernt Wörter, die von einem später gezeichneten Wort an derselben Stelle
+    verdeckt werden (Titelblatt QUOTES/REQOTE-AHB: „1.4b“ unter „1.3c“ bei Stand MIG).
+    Die Reihenfolge der Wörter entspricht der Zeichenreihenfolge im PDF."""
+    ergebnis: list[Wort] = []
+    for i, w in enumerate(woerter):
+        verdeckt = any(abs(v.x0 - w.x0) < UEBERDECKT and abs(v.oben - w.oben) < UEBERDECKT
+                       for v in woerter[i + 1:i + 40])
+        if not verdeckt:
+            ergebnis.append(w)
+    return ergebnis
+
+
 def verschmelze_beruehrende(woerter: list[Wort]) -> list[Wort]:
     """Fügt Wörter zusammen, die auf derselben Zeile direkt aneinanderstoßen.
 
@@ -194,4 +210,4 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                 ))
             p.flush_cache()
             yield Seite(nummer=index, breite=float(p.width), hoehe=float(p.height),
-                        woerter=verschmelze_beruehrende(woerter))
+                        woerter=verschmelze_beruehrende(ohne_ueberdeckte(woerter)))

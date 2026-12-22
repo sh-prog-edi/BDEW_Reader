@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.6.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. EBD und Codelisten folgen.
+> **Stand 0.7.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **Cockpit:** Verknüpfung AHB ↔ MIG und übergreifende Bedingungen [UB1]–[UB3]. EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -85,6 +85,20 @@ Die AHB-JSON-Datei enthält:
 - `verweise`: EBD (`E_nnnn`), Codelisten mit Nummer (`G_nnnn`, `S_nnnn`) und benannte Codelisten, jeweils mit Fundstellen
 - `verweise_allgemeine_festlegungen`: verwendete übergreifende Bedingungen `[UBn]`
 - `pruefung`: Selbstprüfung (jede verwendete Nummer hat einen Text, jeder Prüfi einen Anwendungsfall, Befunde im Dokument)
+
+Übergreifende Bedingungen [UB1]–[UB3] aus den Allgemeinen Festlegungen lesen:
+
+```powershell
+python -m bdew_reader.cockpit ub "Allgemeine_Festlegungen_6_1d_20260401.pdf" --ausgabe ausgabe\ub
+```
+
+AHB mit MIG verknüpfen (vorher `mig` und `ahb` in eigene Ordner schreiben):
+
+```powershell
+python -m bdew_reader.cockpit verknuepfe ausgabe\ahb ausgabe\mig --ub ausgabe\ub\Allgemeine_Festlegungen_6_1d_20260401_UB.json --ausgabe ausgabe\verknuepfung
+```
+
+Der Bericht je AHB enthält das zugeordnete MIG, die Zahl der geprüften Zeilen, Befunde (fehlende Nr, Datenelemente oder Codes im MIG; Status, der der Vererbung nach den Allgemeinen Festlegungen 6.2 widerspricht), MIG-Segmente ohne Anwendungsfall und die Prüfung der [UBn].
 
 ## Tests
 

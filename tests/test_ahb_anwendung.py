@@ -289,5 +289,40 @@ class TestVerweise(unittest.TestCase):
             {"ort": "zeile", "seite": 3, "nr": "00012", "de": "1082"}], "anzahl": 1}])
 
 
+class TestUB(unittest.TestCase):
+    def test_tabelle_ueber_zwei_seiten(self):
+        from unittest import mock
+        from bdew_reader.ahb import ub
+
+        def z(oben, *teile, groesse=12.0):
+            return zeile(oben, *teile, groesse=groesse)
+        kopf = [z(77, ("Bezeichnung", 92), ("Darstellung", 224), ("Bedingungen", 374), ("Einfache", 551),
+                  ("Übersetzung", 593)),
+                z(93, ("ordnete", 92), ("Bedingung", 135)),
+                z(107, ("Diese", 224), ("Beschreibung", 252), ("Diese", 551), groesse=11.0),
+                z(123, ("der", 224), ("Geschäftsvorfälle", 242), ("verbindlich.", 322), groesse=11.0)]
+        s40 = Seite(nummer=40, breite=842, hoehe=595, woerter=[w for l in kopf + [
+            z(173, ("Bedingung", 92), ("[UB1]", 147), ("([931]", 224), ("∧", 253), ("[932]", 262), ("[490])", 288),
+              ("⊻", 317), ("([931]", 326), ("∧", 355), ("[490]", 374), ("wenn", 400), ("Wenn", 551), ("es", 580)),
+            z(189, ("prozessuale", 92), ("[933]", 224), ("[491])", 250), ("der", 374), ("Stelle", 391), ("punkt", 551)),
+            [Wort(text="5", x0=85, x1=90, oben=517, unten=525, schrift="Calibri", groesse=8.0)]   # Fußnotenziffer
+            + z(517, ("Die", 92), ("Beschreibung", 111), ("ist", 265)),
+        ] for w in l])
+        s41 = Seite(nummer=41, breite=842, hoehe=595, woerter=[w for l in kopf[:2] + [
+            z(147, ("[491]", 374), ("wenn", 400)),
+            z(186, ("[931]", 374), ("Format:", 400), ("ZZZ", 437), ("=", 455), ("+00", 463), groesse=11.0),
+            z(210, ("[932]", 374), ("Format:", 400), groesse=11.0),
+            z(234, ("[933]", 374), ("Format:", 400), groesse=11.0)] for w in l])
+        with mock.patch.object(ub, "lies_seiten", return_value=[s40, s41]):
+            r = ub.lies_ub_bedingungen("af.pdf")
+        e = r["ub_bedingungen"][0]
+        self.assertEqual((e["nr"], e["bezeichnung"], e["seiten"]), ("UB1", "prozessuale", [40, 41]))
+        self.assertEqual(e["darstellung"], "([931] ∧ [932] [490]) ⊻ ([931] ∧ [933] [491])")
+        self.assertEqual([b["nr"] for b in e["bedingungen"]], [490, 491, 931, 932, 933])
+        self.assertEqual(e["bedingungen"][0]["text"], "wenn der Stelle")
+        self.assertIn("xoder", e["ausdruck"])
+        self.assertTrue(r["pruefung"]["in_ordnung"])
+
+
 if __name__ == "__main__":
     unittest.main()
