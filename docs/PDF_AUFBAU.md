@@ -334,7 +334,7 @@ Befunde in PID 4.0 (Stand 19.11.2026):
 
 - Tupel **ZG-T33** wird in Tabelle 1 verwendet (Lfd. Nr. 9290–9380, Prüfi 21037/21038), steht aber nicht in der Tupel-Übersicht.
 - S. 68, Spalte Code: bei Lfd. Nr. 37110 und 37120 ist die zweite Zeile (Codeliste) abgeschnitten; „G_0068“ ist über das „--“ von Lfd. Nr. 37140 gedruckt. Der Leser gibt wieder, was gedruckt ist, und meldet die Stelle als `ueberdruckt`.
-- Zwei Prüfis (SSQNOT) haben kein AHB unter den gültigen Formatdokumenten; alle 481 Prüfis der 18 AHB stehen in der PID-Übersicht.
+- Zwei Prüfis (70095, 70096, SSQNOT „zur Übermittlung von Mehr-/Mindermengen“) haben kein BDEW-AHB: SSQNOT ist ein Nachrichtenformat des DVGW auf Basis ORDRSP (Dokumente beim DVGW Service & Consult, Datenaustausch Gas). Alle 481 Prüfis der 18 AHB stehen in der PID-Übersicht.
 
 ### 6.3 Weitere
 

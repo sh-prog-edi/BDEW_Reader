@@ -20,7 +20,9 @@ def _format(text: str) -> str:
 def pruefe_pid_gegen_ahb(pid: dict, ahbs: list[dict]) -> dict:
     """Gleicht die Prüfidentifikatoren der PID-Übersicht mit den Anwendungsfällen der AHB ab.
 
-    - ``nur_pid``: in der PID-Übersicht, in keinem übergebenen AHB (z. B. AHB nicht übergeben)
+    - ``format_ohne_ahb``: Prüfi eines Formats, für das kein AHB übergeben wurde (z. B. SSQNOT:
+      Format des DVGW auf Basis ORDRSP, kein BDEW-AHB) – Hinweis, kein Fehler
+    - ``nur_pid``: Format hat ein AHB, der Prüfi fehlt darin
     - ``nur_ahb``: im AHB, aber nicht in der PID-Übersicht
     - ``ahb_abweichend``: Prüfi in einem AHB eines anderen Formats als in der PID-Übersicht angegeben
     """
@@ -34,8 +36,14 @@ def pruefe_pid_gegen_ahb(pid: dict, ahbs: list[dict]) -> dict:
                 im_ahb.setdefault(p, []).append({"datei": datei, "format": fmt, "name": fall.get("name", "")})
     im_pid = {e["pruefi"]: e for e in pid.get("pruefidentifikatoren", [])}
 
-    nur_pid = [{"pruefi": p, "ahb": im_pid[p]["ahb"], "beschreibung": im_pid[p]["beschreibung"]}
-               for p in sorted(set(im_pid) - set(im_ahb))]
+    formate_mit_ahb = {e["format"] for es in im_ahb.values() for e in es}
+    nur_pid, format_ohne_ahb = [], []
+    for p in sorted(set(im_pid) - set(im_ahb)):
+        e = {"pruefi": p, "ahb": im_pid[p]["ahb"], "beschreibung": im_pid[p]["beschreibung"]}
+        if {_format(a) for a in im_pid[p]["ahb"]} & formate_mit_ahb:
+            nur_pid.append(e)
+        else:
+            format_ohne_ahb.append(e)
     nur_ahb = [{"pruefi": p, "ahb": im_ahb[p]} for p in sorted(set(im_ahb) - set(im_pid))]
     abweichend = []
     for p in sorted(set(im_pid) & set(im_ahb)):
@@ -48,6 +56,7 @@ def pruefe_pid_gegen_ahb(pid: dict, ahbs: list[dict]) -> dict:
         "pid": pid.get("dokument", {}),
         "ahb": sorted(a.get("dokument", {}).get("datei", "") for a in ahbs),
         "anzahl": {"pid": len(im_pid), "ahb": len(im_ahb), "gemeinsam": len(set(im_pid) & set(im_ahb))},
+        "format_ohne_ahb": format_ohne_ahb,
         "nur_pid": nur_pid,
         "nur_ahb": nur_ahb,
         "ahb_abweichend": abweichend,

@@ -109,7 +109,7 @@ PID-Übersicht lesen und mit den AHB abgleichen (vorher `ahb` in einen eigenen O
 python -m bdew_reader.cockpit pid "PID_4_0_Fehlerkorrektur_20261119.pdf" --ahb ausgabe\ahb --ausgabe ausgabe\pid
 ```
 
-Die JSON enthält `prozessschritte` (Tabelle 1, eine Zeile je Lfd. Nr.), `tupel`, `objekteigenschaften`, `erweiterte_zuordnungslogik` mit Legende, `pruefidentifikatoren` (Verdichtung je Prüfi) und `pruefung`. Der Abgleich meldet Prüfis nur in der PID-Übersicht, nur im AHB und mit abweichendem Format.
+Die JSON enthält `prozessschritte` (Tabelle 1, eine Zeile je Lfd. Nr.), `tupel`, `objekteigenschaften`, `erweiterte_zuordnungslogik` mit Legende, `pruefidentifikatoren` (Verdichtung je Prüfi) und `pruefung`. Der Abgleich meldet Prüfis nur in der PID-Übersicht, nur im AHB und mit abweichendem Format; Prüfis eines Formats ohne übergebenes AHB (z. B. SSQNOT des DVGW) stehen getrennt als Hinweis.
 
 ## Tests
 

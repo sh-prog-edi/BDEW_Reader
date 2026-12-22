@@ -154,10 +154,15 @@ class TestAbgleichAhb(unittest.TestCase):
     def test_abgleich(self):
         e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf", "13002", "13099"),
                                             self.ahb("INVOIC_AHB_1_0.pdf", "55001")])
-        self.assertEqual([x["pruefi"] for x in e["nur_pid"]], ["29001"])
+        self.assertEqual([x["pruefi"] for x in e["format_ohne_ahb"]], ["29001"])
+        self.assertEqual(e["nur_pid"], [])
         self.assertEqual([x["pruefi"] for x in e["nur_ahb"]], ["13099"])
         self.assertEqual(e["ahb_abweichend"], [{"pruefi": "55001", "pid": ["UTILMD"], "ahb": ["INVOIC"]}])
         self.assertFalse(e["in_ordnung"])
+
+    def test_pruefi_fehlt_im_ahb_des_formats(self):
+        e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf", "13099")])
+        self.assertEqual([x["pruefi"] for x in e["nur_pid"]], ["13002"])
 
     def test_nur_pid_ist_in_ordnung(self):
         e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf", "13002")])

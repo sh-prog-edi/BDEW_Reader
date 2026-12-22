@@ -7,7 +7,7 @@
   - Tupel-Übersicht, Objekteigenschaften, Erweiterte Zuordnungslogik (Voraussetzungen als Liste) und deren Legende.
   - Verdichtung je Prüfidentifikator (AHB, Beschreibung, Sparten, Übertragungswege, Lfd. Nr.).
   - `pruefung`: doppelte Lfd. Nr., Prüfi nicht fünfstellig, verwendete Tupel/Objekteigenschaften/Erweiterte Zuordnungen ohne Eintrag (Befund im Dokument), überdruckte Zellen.
-- **Cockpit:** Kommando `pid <pdf> [--ahb <ahb-json-ordner>]`; mit `--ahb` Abgleich der Prüfis PID ↔ AHB in beiden Richtungen und des Formats (Bericht `bdew-reader/abgleich-pid-ahb/1`).
+- **Cockpit:** Kommando `pid <pdf> [--ahb <ahb-json-ordner>]`; mit `--ahb` Abgleich der Prüfis PID ↔ AHB in beiden Richtungen und des Formats (Bericht `bdew-reader/abgleich-pid-ahb/1`). Prüfis eines Formats ohne übergebenes AHB stehen getrennt unter `format_ohne_ahb` (SSQNOT: Format des DVGW auf Basis ORDRSP).
 - Kern:
   - Wörter tragen ihre Einzelzeichen; `teile_an_kanten()` trennt Wörter, die über eine Spaltenkante hinweg zusammengefügt wurden.
   - `verbinde_woerter()` für aneinanderstoßende Wörter (mit Zeichendaten).

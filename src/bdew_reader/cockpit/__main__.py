@@ -137,6 +137,8 @@ def _pid(pdf: str, ahb_ordner: str | None, ausgabe: str) -> int:
         datei_ab.write_text(json.dumps(abgleich, ensure_ascii=False, indent=1), encoding="utf-8")
         n = abgleich["anzahl"]
         print(f"  Abgleich mit {len(ahbs)} AHB: PID {n['pid']}, AHB {n['ahb']}, gemeinsam {n['gemeinsam']}")
+        for e in abgleich["format_ohne_ahb"]:
+            print(f"    ohne AHB (Format nicht übergeben): {e['pruefi']} ({', '.join(e['ahb'])})")
         for e in abgleich["nur_pid"]:
             print(f"    nur PID: {e['pruefi']} ({', '.join(e['ahb'])})")
         for e in abgleich["nur_ahb"]:
