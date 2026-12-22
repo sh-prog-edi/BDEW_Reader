@@ -501,7 +501,7 @@
             "gemischt",
             "operatoren"
           ],
-          "description": "unterschiedliche Operatoren ohne Klammern (Befund)",
+          "description": "unterschiedliche Operatoren ohne Klammern zwischen Voraussetzungen (Befund); ein ungeklammerter Hinweis wird nach Lesart A als {und: [Hinweis, Rest]} aufgelöst",
           "properties": {
             "gemischt": {
               "type": "array",

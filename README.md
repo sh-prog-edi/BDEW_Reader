@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.6.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. EBD und Codelisten folgen.
+> **Stand 0.6.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. EBD und Codelisten folgen.
 
 ## Aufbau
 

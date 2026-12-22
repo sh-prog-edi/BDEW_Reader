@@ -182,6 +182,20 @@ class TestAusdruck(unittest.TestCase):
         self.assertEqual(self.teile("Muss [2] Soll [3]"),
                          [{"status": "Muss", "ausdruck": {"bedingung": 2}}, {"status": "Soll", "ausdruck": {"bedingung": 3}}])
 
+    def test_hinweis_ohne_klammer_lesart_a(self):
+        # ORDERS S. 16: [522] ∧ ([2] ∧ [18]) ⊻ [19] → Hinweis gilt für den ganzen Ausdruck
+        r = parse_zelle("X ([951] [522] ∧ ([2] ∧ [18]) ⊻ [19])")
+        self.assertEqual(r["teile"][0]["ausdruck"], {"folge": [{"bedingung": 951}, {"und": [
+            {"bedingung": 522}, {"xoder": [{"und": [{"bedingung": 2}, {"bedingung": 18}]}, {"bedingung": 19}]}]}]})
+        self.assertEqual(r["befunde"], ["Hinweis [522] ohne Klammer – Lesart A: gilt für den ganzen Ausdruck"])
+        # MSCONS S. 54: Hinweise am Ende, als Ausdruck nur aus Hinweisen
+        r = parse_zelle("X ([151] ⊻ [152] ∧ (([523] ∨ [525])))")
+        self.assertEqual(r["teile"][0]["ausdruck"], {"und": [
+            {"xoder": [{"bedingung": 151}, {"bedingung": 152}]}, {"oder": [{"bedingung": 523}, {"bedingung": 525}]}]})
+        # Voraussetzungen ungeklammert gemischt bleiben gemischt
+        r = parse_zelle("X [1] ∧ [2] ⊻ [3]")
+        self.assertIn("gemischt", r["teile"][0]["ausdruck"])
+
     def test_befunde(self):
         r = parse_zelle("X [1] ∧ [2] ∨ [3]")
         self.assertIn("gemischt", r["teile"][0]["ausdruck"])

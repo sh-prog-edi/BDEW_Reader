@@ -227,9 +227,9 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 - Einzelne Zeichen sind **doppelt gedruckt** (CONTRL S. 27: „∧ ∧“ an derselben Stelle).
 - **Spaltenbreite**: Die Prüfi-Spalten sind nicht immer gleich breit; Ausdrücke ragen über die rechnerische Spaltengrenze (INSRPT S. 11) oder beginnen schon im Bereich der Beschreibung (ORDERS S. 71, einzige Spalte 314–418 pt, „Muss“ bei 298 pt). Zellen benachbarter Spalten stehen in engen Tabellen fast lückenlos (MSCONS S. 40). Zuordnung daher über **Wortgruppen**: dicht stehende Wörter (< 6 pt Abstand) bilden eine Zelle, ein neuer Status beginnt eine neue, eine Gruppe breiter als eine Spalte wird an der größten Lücke geteilt.
 - Befunde in den gültigen AHB (im PDF so):
-  - Buchstabe **„V“ statt ∨** (INVOIC S. 52), kleines **„x“ statt X** (PARTIN S. 80);
+  - Buchstabe **„V“ statt ∨** (INVOIC S. 52; Festlegung: „V“ = ODER), kleines **„x“ statt X** (PARTIN S. 80, UTILMD Gas S. 222, UTILMD Strom S. 88; Festlegung: = X);
   - **Ausdruck ohne Status** (UTILTS S. 37/39: „[9P0..1]“, „[10P0..1]“ ohne X);
-  - **unterschiedliche Operatoren ohne Klammern** (u. a. ORDERS S. 16, MSCONS S. 54, S. 79);
+  - **Hinweis ohne Klammer** neben ⊻ (ORDERS S. 16 „[951] [522] ∧ ([2] ∧ [18]) ⊻ [19]“, MSCONS S. 54 „[151] ⊻ [152] ∧ (([523] ∨ [525]))“, MSCONS S. 79 „([35] ∧ [36]) ⊻ ([32] ∧ [42]) ∧ [510]“). Die Voraussetzungen sind vollständig geklammert; offen ist nur, wem der Hinweis gilt. **Festlegung (22.12.2026, Lesart A):** Der Hinweis gilt für den ganzen übrigen Ausdruck. Ungeklammert gemischte *Voraussetzungen* kommen in den gültigen AHB nicht vor;
   - **weiterer Status in der Spalte „Beschreibung“** statt in der Prüfi-Spalte (INVOIC S. 27/28: „Soll [19] ∧ [1]“ bei 178 pt; UTILMD Strom S. 869) – bei nur einer Prüfi-Spalte eindeutig, wird als Status gelesen und gemeldet;
   - Pakete mit offener Obergrenze „[2P0..n]“ (UTILMD Strom).
 

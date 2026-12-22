@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.1 – 22.12.2026
+
+- Statusausdrücke: Ein **Hinweis** (500–899), der mit ∧ ohne Klammer neben ⊻/∨ steht, gilt für den ganzen übrigen Ausdruck (**Lesart A**, Festlegung 22.12.2026) → eindeutiger Baum `{"und": [Hinweis, Rest]}` statt `gemischt`; die Stelle wird als Hinweis gemeldet. Betrifft ORDERS S. 16, MSCONS S. 54 und S. 79. Der Knoten `gemischt` bleibt für ungeklammert gemischte Voraussetzungen (in den gültigen AHB keine).
+
 ## 0.6.0 – 22.12.2026
 
 - **AHB-Leser: Anwendungsfälle** (Schema `bdew-reader/ahb/2`).

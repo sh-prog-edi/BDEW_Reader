@@ -10,6 +10,8 @@ Aufruf:
 
 from __future__ import annotations
 
+import re
+
 import argparse
 import sys
 
@@ -86,7 +88,8 @@ def _ahb(pdfs: list[str], ausgabe: str) -> int:
             print(f"  in Ausdrücken ohne Text: {', '.join(f'[{n}]' for n in p['ausdruck_ohne_text'])}")
         arten: dict[str, list] = {}
         for b in p["status_befunde"]:
-            arten.setdefault(b["befund"].split(":")[0].split(" (")[0], []).append(b)
+            art = re.sub(r"\[\d+\](?:/\[\d+\])*", "[n]", b["befund"].split(":")[0].split(" (")[0])
+            arten.setdefault(art, []).append(b)
         for art, liste in arten.items():
             stellen = ", ".join(sorted({f"S. {b['seite']}" for b in liste}, key=lambda s: int(s[3:]))[:8])
             vorsatz = "nicht lesbar" if art.startswith("nicht lesbar") else "Befund"

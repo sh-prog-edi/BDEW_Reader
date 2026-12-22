@@ -11,6 +11,9 @@ Regeln nach den Allgemeinen Festlegungen (Kap. 6.4.6, 6.9):
   festgelegt; bei unterschiedlichen Operatoren ist die Gewichtung durch runde
   Klammern vorgegeben. Ketten mit gemischten Operatoren ohne Klammern werden
   daher nicht aufgelöst, sondern als Knoten ``gemischt`` mit Befund geliefert.
+  Ausnahme: Ist das ungeklammerte Glied ein Hinweis (500–899), gilt er für den
+  ganzen übrigen Ausdruck (Lesart A); der Hinweis ist nicht Teil der
+  Voraussetzung (AF 6.4.6), die Voraussetzung bleibt also eindeutig.
 - Zwischen Formatbedingungen und nachfolgenden Voraussetzungen steht **kein**
   Operator („[931] ∧ [932] [490]“). Solche Folgen werden als Knoten ``folge``
   abgebildet; die Auslegung (Format gilt, wenn die Voraussetzung erfüllt ist)
@@ -104,8 +107,38 @@ class _Parser:
             return teile[0]
         if len(set(ops)) == 1:
             return {OPERATOREN[ops[0]]: _flach(OPERATOREN[ops[0]], teile)}
+        aufgeloest = self._hinweise_lesart_a(teile, ops)
+        if aufgeloest is not None:
+            return aufgeloest
         self.befunde.append("unterschiedliche Operatoren ohne Klammern: " + " ".join(ops))
         return {"gemischt": teile, "operatoren": ops}
+
+    def _hinweise_lesart_a(self, teile: list[dict], ops: list[str]) -> dict | None:
+        """Hinweis mit ∧ ohne Klammer in einer Kette mit ⊻/∨ (z. B. „[522] ∧ ([2] ∧ [18]) ⊻ [19]“).
+
+        Ein Hinweis ist nicht Teil der Voraussetzung (AF 6.4.6); seine Zuordnung ist nach
+        Festlegung (Lesart A, 22.12.2026) der ganze übrige Ausdruck:
+        ``{"und": [Hinweis, Rest]}``. Bleiben danach gemischte Operatoren, ist nichts aufgelöst.
+        """
+        teile, ops = list(teile), list(ops)
+        hinweise: list[tuple[int, dict]] = []
+        i = 0
+        while i < len(teile) and len(teile) > 1:
+            links = ops[i - 1] if i > 0 else None
+            rechts = ops[i] if i < len(ops) else None
+            if _nur_hinweise(teile[i]) and "∧" in (links, rechts):
+                hinweise.append((i, teile.pop(i)))
+                ops.pop(i - 1 if links == "∧" else i)
+                continue
+            i += 1
+        if not hinweise or len(set(ops)) > 1:
+            return None
+        rest = teile[0] if not ops else {OPERATOREN[ops[0]]: _flach(OPERATOREN[ops[0]], teile)}
+        vorne = [h for k, h in hinweise if k == 0]
+        hinten = [h for k, h in hinweise if k != 0]
+        nummern = ", ".join(_hinweistext(h) for _, h in hinweise)
+        self.befunde.append(f"Hinweis {nummern} ohne Klammer – Lesart A: gilt für den ganzen Ausdruck")
+        return {"und": _flach("und", vorne + [rest] + hinten)}
 
     def atom(self) -> dict:
         n = self._naechstes()
@@ -123,6 +156,20 @@ class _Parser:
             raise Ausdrucksfehler(f"unerwartetes Zeichen „{n}“")
         self.i += 1
         return op
+
+
+def _ist_hinweis(knoten: dict) -> bool:
+    return 500 <= knoten.get("bedingung", -1) <= 899
+
+
+def _nur_hinweise(knoten: dict) -> bool:
+    """Bedingung 500–899 oder ein Ausdruck, der nur aus solchen besteht."""
+    ops = list(operanden(knoten))
+    return bool(ops) and all(_ist_hinweis(o) for o in ops)
+
+
+def _hinweistext(knoten: dict) -> str:
+    return "/".join(f"[{o['bedingung']}]" for o in operanden(knoten))
 
 
 def _flach(art: str, teile: list[dict]) -> list[dict]:
