@@ -47,7 +47,7 @@ Das Cockpit liest ein Manifest, das festlegt, welche Dokumente und Fassungen zus
 ## Reihenfolge
 
 1. Kern + MIG-Leser, geprüft an allen gültigen MIG. **Erledigt (0.2.0).**
-2. AHB-Leser; Verknüpfung mit dem MIG über die Nr im Cockpit.
+2. AHB-Leser: zuerst Bedingungs- und Paketkatalog (0.5.0), dann die Anwendungsfälle mit Ausdrucksbäumen; Verknüpfung mit dem MIG über die Nr und mit `[UBn]` der Allgemeinen Festlegungen im Cockpit.
 3. Codelisten und EBD, danach Allgemeine Festlegungen.
 4. Dokumentübergreifende Prüfungen; Umstellung des EdifactGenerators auf das JSON-Format.
 

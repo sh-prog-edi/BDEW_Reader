@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.5.0 – 22.12.2026
+
+- **AHB-Leser, erster Schritt: Kataloge** (`lies_ahb()`, Schema `bdew-reader/ahb/1`, Cockpit-Kommando `ahb`).
+  - **Bedingungskatalog** je AHB aus der Spalte „Bedingung“: Nummer, Art nach Nummernkreis (1–499 Voraussetzung, 500–899 Hinweis, 900–999 Format, 2000–2499 Wiederholbarkeit), häufigste Fassung, alle Fundseiten, abweichende Fassungen als `varianten` (Ort: Tabelle oder Paketübersicht).
+  - **Paketkatalog** aus der „Übersicht der Pakete“: Voraussetzung als Ausdruck, beteiligte Bedingungen, Hinweis.
+  - Verwendete Bedingungen, Pakete und `[UBn]` aus den Prüfi-Spalten; `[UBn]` als `verweise_allgemeine_festlegungen` (Definition in den AF, Verknüpfung später im Cockpit).
+  - Prüfidentifikatoren je AHB.
+  - Leseregeln: Tabellenkopf bis 13 Zeilen; Spalte „Bedingung“ ohne Überschrift (Kante aus dem Inhalt); Fortsetzungsseiten ohne wiederholten Kopf; Zellen über den Seitenumbruch; Kapitelüberschriften schließen Zellen und beenden die Paketübersicht; Verweise im Text (Verweiswörter, Operatoren) beginnen keinen Eintrag; Silbentrennung am Zeilenende.
+  - `pruefung`: Zählungen je Art, verwendet ohne Text, Text ohne Verwendung, Varianten, Pakete ohne Eintrag/ohne Verwendung/doppelt, Seiten ohne Spaltenüberschrift, Fortsetzungsseiten.
+- Geprüft an allen 18 gültigen AHB: alle in Ordnung, keine Varianten; Prüfis u. a. UTILMD Strom 189, UTILMD Gas 89.
+- Die Ausdrücke der Anwendungsfälle (Zeilen je Prüfi) folgen im nächsten Schritt.
+
 ## 0.4.1 – 21.12.2026
 
 - Umschlag: Abweichungen MIG/AF als Objekte `{text, begruendung}`. Nennt die AF-Bemerkung zum abweichenden Datenelement die Nachricht selbst, wird der Absatz als Begründung mitgegeben (MSCONS UNB DE0026: „In der Nachricht MSCONS ist eine Angabe erforderlich.“ → BDEW-Status R im MSCONS-MIG, sonst D laut AF).

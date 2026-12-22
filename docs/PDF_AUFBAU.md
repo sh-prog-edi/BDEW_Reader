@@ -192,7 +192,9 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
   - APERAK: keine Prüfi-Zeile (Spalten „Fehlermeldung“, „Anerkennungsmeldung“)
   - CONTRL: Zeile „Prüfidentifikator“ vorhanden, aber leer (3 Spalten)
   - → Spalten dort über die Anwendungsfall-Namen bestimmen.
-- Der Kopf wiederholt sich auf jeder Folgeseite der Tabelle.
+- Der Kopf wiederholt sich **meist** auf jeder Folgeseite – aber nicht immer: 55 Fortsetzungsseiten ohne Kopf (UTILMD Strom 51, MSCONS 2, APERAK 1, PRICAT 1). Ebenso kann der Anfang einer Seite die Tabelle der Vorseite fortsetzen, bevor weiter unten ein neuer Kopf steht.
+- Der Kopf ist bis zu **13 Zeilen** hoch (lange Anwendungsfall-Namen).
+- In einzelnen Tabellen **fehlt die Überschrift „Bedingung“**, obwohl die Spalte gefüllt ist (UTILMD Strom 41 Seiten, UTILMD Gas 5 Seiten, z. B. Gas S. 117–119, Prüfi 44175/44176). Tabellen ganz ohne Bedingungen haben gar keine Spalte.
 
 **b) Zeilenarten**
 
@@ -217,9 +219,22 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 - Bedingungstexte stehen neben der Zeile, an der sie zuerst gebraucht werden: `[494] Das hier genannte Datum muss …`, `[931] Format: ZZZ = +00`.
 - Mehrere Bedingungen untereinander, je mit Nummer.
 - **Wiederholen sich** in jeder Tabelle, in der sie gebraucht werden → einsammeln, je Nummer entdoppeln, abweichende Texte melden.
+- Ein Eintrag beginnt mit `[n]` an der Spaltenkante **oder mitten in der Zeile** („… anzugeben ist [541] Hinweis: …“).
+- `[n]` ist dagegen ein **Verweis im Text**, wenn davor ein Verweiswort („gemäß“, „siehe“, „Bedingung(en)“ …) oder ein Operator steht – auch über den Zeilenwechsel: „… die Bedingungen [266] ∧“ / „[479] an der Segmentgruppe erfüllt ist“ (UTILMD Strom S. 299).
+- Zellen laufen über den Seitenumbruch weiter (Fortsetzung oben auf der nächsten Seite, vor dem ersten `[n]`).
+- Kapitelüberschriften (12 pt) stehen auch mitten auf Tabellenseiten; Tabellentext ist 8–9 pt.
 
 **e) Umbrüche in schmalen Spalten**
 - Codes und Namen brechen mitten im Wort um: „MSCON|S“, „Nachrichtenbeschreibun|g“, „Transaktionsgrundergän|zung“.
+- Silbentrennung mit Strich am Zeilenende („vor-|handen“); daneben echte Bindestriche („Ad-|hoc-Steuerkanal“, „Markt-|Lokation“) und Ergänzungsstriche („Ein-| und Auszug“).
+
+**f) Übersicht der Pakete**
+- Spalten Paket | Paketvoraussetzung(en) | Bedingungen; „--“ = keine Voraussetzung, Text ohne Nummer = Hinweis (Standardpaket `[1P]`).
+- Endet teils mitten auf der Seite; danach folgt Fließtext (REMADV S. 5).
+- Voraussetzungen können Operatoren und sonstige Zeichen enthalten (UTILTS `[9P]`: „X [50] ∧ [528]“).
+
+**g) Übergreifende Bedingungen**
+- `[UB1]`–`[UB3]` werden im AHB nur verwendet; definiert sind sie in den Allgemeinen Festlegungen („Übergreifende Bedingungen für Zeitpunktangaben“).
 
 ### 3.4 Besonderheiten einzelner Dokumente
 - **INVOIC 1.0b:** weißer, unsichtbarer Text „Konsultationsfassung Stand: 23.06.2025“ auf Seite 1.
@@ -227,8 +242,14 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 - **MSCONS 3.2 FK:** rote und blaue Schrift auf Seite 91 gehört zu einer Grafik (Export/Import).
 - **Querformatseiten** innerhalb der Tabellen: UTILMD Strom 121 von 949, INVOIC 25 von 83, UTILMD Gas 14 von 296 → Seitenausrichtung beim Lesen berücksichtigen (noch genauer zu untersuchen).
 
-### 3.5 Lesereihenfolge (Konzept)
-1. Tabellen über den Kopf „EDIFACT Struktur … Bedingung“ finden.
+### 3.5 Befunde in den gültigen AHB (Stand 22.12.2026)
+- Bedingungen mit Text, aber ohne Verwendung: REQOTE `[59]`.
+- Pakete ohne Verwendung: REMADV `[2P]`, `[3P]`; UTILMD Strom `[8P]`.
+- Wörtlich so im PDF: QUOTES `[521]` endet auf „kann..“, `[522]` „(Nachrichtendatum) im DE2380 ≥202703312200?+00.“ ohne schließende Klammer.
+- Abweichende Fassungen derselben Nummer innerhalb eines AHB: keine (nach Korrektur der Leseregeln).
+
+### 3.6 Lesereihenfolge (Konzept)
+1. Tabellen über den Kopf „EDIFACT Struktur …“ finden; Seiten ohne Kopf direkt nach einer Tabellenseite als Fortsetzung lesen (bis zur ersten Kapitelüberschrift).
 2. Spaltengrenzen **je Tabelle** aus der Lage der Prüfi-Zahlen (bzw. der Anwendungsfall-Namen) ableiten.
 3. Physische Zeilen zu logischen Zeilen zusammenfügen; Anker ist die Spalte EDIFACT Struktur.
 4. Statusausdrücke je Prüfi und Bedingungstexte einsammeln; Bedingungen je Nummer entdoppeln.
