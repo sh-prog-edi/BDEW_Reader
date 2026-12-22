@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.10.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. **Codelisten-Leser:** Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes u. a. – Tabellen, Fußnoten, Codes. **EBD-Leser:** Prüfschritte mit Ergebnissen, Antwortcodes und Folgeschritten, Codelisten der Antwortcodes; Abgleich mit den Verweisen der AHB.
+> **Stand 0.11.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. **Codelisten-Leser:** Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes u. a. – Tabellen, Fußnoten, Codes. **EBD-Leser:** Prüfschritte mit Ergebnissen, Antwortcodes und Folgeschritten, Codelisten der Antwortcodes; Abgleich mit den Verweisen der AHB. **Cockpit:** Verweise der AHB-Bedingungen auf Codelisten in die betroffenen Codes aufgelöst.
 
 ## Aufbau
 
@@ -110,6 +110,14 @@ python -m bdew_reader.cockpit codeliste quellen\codelisten\*.pdf --ausgabe ausga
 ```
 
 Die JSON enthält `dokument` (Titel, Version, Stand), `kapitel` mit Fließtext, `tabellen` (Spaltennamen, Zeilen mit Werten je Spalte und Fußnotenverweisen), `fussnoten`, `codes` (erste Spalte, Leerzeichen entfernt) und `pruefung`.
+
+Verweise der AHB-Bedingungen auf die Codelisten auflösen (vorher `ahb` und `codeliste` in eigene Ordner schreiben):
+
+```powershell
+python -m bdew_reader.cockpit verweise ausgabe\ahb ausgabe\codelisten --ausgabe ausgabe\verweise
+```
+
+`AHB_Codelisten.json` enthält je AHB und Bedingung die Codeliste, Kapitel, Spalten, Filter und die betroffenen `codes`. `bedeutung` unterscheidet Einschränkungen (`erlaubte_codes`) von Voraussetzungen (`bezug`). Steht etwas unter `offen`, wurde ein Teil der Bedingung nicht ausgewertet (z. B. Prüfidentifikator, anderes Segment, Erläuterungstext) – die Codes sind dann nur die Obermenge.
 
 EBD lesen und gegen die Verweise der AHB prüfen (vorher `ahb` in einen eigenen Ordner schreiben):
 

@@ -8,9 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.cockpit.ebd_ahb import pruefe_ahb_gegen_ebd  # noqa: E402
 from bdew_reader.ebd.leser import (  # noqa: E402
-    _abschnitt, _eigene_zeile, _ergebnis, _schritte, _teile_zeile, _ueberschrift, _SCHLUESSEL,
+    _abschnitt, _eigene_zeile, _ergebnis, _schritte, _teile_zeile, _SCHLUESSEL,
 )
 from bdew_reader.kern import Seite, Wort  # noqa: E402
+from bdew_reader.kern.gliederung import ueberschrift  # noqa: E402
 from bdew_reader.kern.raster import raster_der_seite  # noqa: E402
 from bdew_reader.kern.seite import Flaeche  # noqa: E402
 from bdew_reader.kern.tabelle import Tabelle, datenzeilen, echte_kopfzellen, spaltennamen  # noqa: E402
@@ -102,7 +103,7 @@ class TestSchritte(unittest.TestCase):
 class TestUeberschriften(unittest.TestCase):
     def test_ebd_und_abschnitt(self):
         z = [wort("6.2.1", 69, 103, True), wort("E_0614_Kündigung", 113, 103, True), wort("prüfen", 251, 103, True)]
-        nummer, titel = _ueberschrift(z)
+        nummer, titel = ueberschrift(z)
         self.assertEqual(nummer, "6.2.1")
         self.assertEqual(_SCHLUESSEL.match(titel).group("code"), "E_0614")
         self.assertEqual(_abschnitt([wort("AD:", 113, 75, True), wort("Kündigung", 134, 75, True)]), "AD: Kündigung")

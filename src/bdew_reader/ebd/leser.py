@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import Wort, lies_seiten, zeilen
+from bdew_reader.kern.gliederung import Inhaltsverzeichnis, mit_fortsetzung, ueberschrift
 from bdew_reader.kern.raster import Raster, in_zelle, raster_der_seite
 from bdew_reader.kern.tabelle import (
     Tabelle, fuege_raster_an, fussnoten, grundgroesse, ist_marke, marken_verbinden, text_mit_verweisen,
@@ -47,15 +48,6 @@ _KOMMENTAR = re.compile(r"^Kommentar aus (?P<quelle>AD|SD):\s*(?P<text>.*)$")
 
 # --- Überschriften --------------------------------------------------------------
 
-def _ueberschrift(z: list[Wort]) -> tuple[str, str] | None:
-    """(Nummer, Titel) einer nummerierten fetten Überschrift; Inhaltsverzeichnis ausgenommen."""
-    if len(z) < 2 or not all(w.fett for w in z) or not _NUMMER.match(z[0].text) or z[0].x0 > 80:
-        return None
-    if any("..." in w.text for w in z):
-        return None
-    return z[0].text, " ".join(w.text for w in z[1:])
-
-
 def _abschnitt(z: list[Wort]) -> str | None:
     """Abschnitt je Aktivitäts-/Sequenzdiagramm: fett, eingerückt, ohne Nummer („AD: Kündigung“)."""
     if not z or not all(w.fett for w in z) or _NUMMER.match(z[0].text) or not 100 < z[0].x0 < 130:
@@ -64,19 +56,6 @@ def _abschnitt(z: list[Wort]) -> str | None:
     if _ROLLE.match(text) or text.startswith(("Code ", "Nr. ")):
         return None
     return text
-
-
-def _zeilen_mit_fortsetzung(z_liste: list[list[Wort]]) -> list[list[Wort]]:
-    """Überschriften über zwei Zeilen: folgende fette Zeile, eingerückt bis zum Titel, direkt darunter."""
-    ergebnis: list[list[Wort]] = []
-    for z in z_liste:
-        if (ergebnis and _ueberschrift(ergebnis[-1]) and all(w.fett for w in z) and len(z) >= 1
-                and not _NUMMER.match(z[0].text) and abs(z[0].x0 - ergebnis[-1][1].x0) < 3
-                and 0 < z[0].oben - ergebnis[-1][0].oben < 20):
-            ergebnis[-1] = ergebnis[-1] + z
-            continue
-        ergebnis.append(z)
-    return ergebnis
 
 
 # --- EBD-Tabelle -------------------------------------------------------------------
@@ -265,10 +244,13 @@ def lies_ebd(pfad: str | Path) -> dict:
             e["name"] = name[:b.start()].strip()
         return e
 
+    inhalt = Inhaltsverzeichnis()
     for seite in lies_seiten(pfad):
         seitenzahl += 1
         if seite.nummer == 1:
             dokument = titelblatt(seite)
+            continue
+        if inhalt.nimm(seite.woerter):
             continue
         woerter = [w for w in seite.woerter
                    if not (w.oben < KOPF_BEREICH or (w.groesse <= FUSS_SCHRIFT and w.oben > seite.hoehe - FUSS_BEREICH))]
@@ -284,8 +266,8 @@ def lies_ebd(pfad: str | Path) -> dict:
 
         ereignisse: list[tuple[float, str, object]] = [(r.oben, "tabelle", r) for r in raster]
         fuss: list[list[Wort]] = []
-        for z in _zeilen_mit_fortsetzung(marken_verbinden(zeilen(frei))):
-            if u := _ueberschrift(z):
+        for z in mit_fortsetzung(marken_verbinden(zeilen(frei))):
+            if u := ueberschrift(z):
                 ereignisse.append((z[0].oben, "ueberschrift", u))
                 continue
             if a := _abschnitt(z):
@@ -382,6 +364,12 @@ def lies_ebd(pfad: str | Path) -> dict:
     for e in ergebnis["ebd"] + ergebnis["codelisten"]:
         e.pop("art", None)
     ergebnis["pruefung"] = _pruefe(ergebnis, befunde)
+    gefunden: dict[str, int] = {k["nummer"]: k["seite"] for k in kapitel}
+    for e in eintraege:
+        gefunden.setdefault(e["nummer"], e["seiten"][0])
+    ergebnis["pruefung"].update(inhalt.pruefe(gefunden))
+    if ergebnis["pruefung"]["kapitel_fehlt"]:
+        ergebnis["pruefung"]["in_ordnung"] = False
     return ergebnis
 
 

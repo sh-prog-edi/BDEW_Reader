@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import Wort, lies_seiten, zeilen
+from bdew_reader.kern.gliederung import Inhaltsverzeichnis, mit_fortsetzung, ueberschrift
 from bdew_reader.kern.raster import Raster, in_zelle, raster_der_seite
 from bdew_reader.kern.tabelle import (
     Tabelle, fuege_raster_an, fussnoten, grundgroesse, ist_marke, marken_verbinden, zeilen_bereinigen,
@@ -31,18 +32,7 @@ KOPF_BEREICH = 60.0   # pt: Seitenkopf (Titel des Dokuments)
 FUSS_BEREICH = 80.0   # pt über dem unteren Seitenrand: Fußzeile
 FUSS_SCHRIFT = 7.5    # pt: Fußzeile „Version: … Seite n von m“
 
-_KAPITEL = re.compile(r"^\d+(?:\.\d+)*$")
 _CODE = re.compile(r"^\d[\d ]*\d$")
-
-
-def _ueberschrift(z: list[Wort]) -> tuple[str, str] | None:
-    if not z or not all(w.fett for w in z) or len(z) < 2:
-        return None
-    if not _KAPITEL.match(z[0].text) or z[0].x0 > 80:
-        return None
-    if any("..." in w.text for w in z):
-        return None                       # Inhaltsverzeichnis
-    return z[0].text, " ".join(w.text for w in z[1:])
 
 
 def lies_codeliste(pfad: str | Path) -> dict:
@@ -54,11 +44,14 @@ def lies_codeliste(pfad: str | Path) -> dict:
     tabellen: list[Tabelle] = []
     noten: dict[str, dict] = {}
     fussnoten_doppelt: list[str] = []
+    inhalt = Inhaltsverzeichnis()
 
     for seite in lies_seiten(pfad):
         seitenzahl += 1
         if seite.nummer == 1:
             dokument = titelblatt(seite)
+            continue
+        if inhalt.nimm(seite.woerter):
             continue
         raster = raster_der_seite(seite)
         # Seitenkopf (Titel) und Fußzeile („Version: … Seite n von m“, 7 pt) weglassen;
@@ -74,8 +67,8 @@ def lies_codeliste(pfad: str | Path) -> dict:
         # freier Text: Überschriften, Absätze, Fußnoten (Ereignisse nach Lage sortiert)
         ereignisse: list[tuple[float, str, object]] = [(r.oben, "tabelle", r) for r in raster]
         fuss: list[list[Wort]] = []
-        for z in marken_verbinden(zeilen(frei)):
-            u = _ueberschrift(z)
+        for z in mit_fortsetzung(marken_verbinden(zeilen(frei))):
+            u = ueberschrift(z)
             if u:
                 ereignisse.append((z[0].oben, "kapitel", u))
                 continue
@@ -122,6 +115,9 @@ def lies_codeliste(pfad: str | Path) -> dict:
     ergebnis["codes"] = _codes(ergebnis["tabellen"])
     ergebnis["pruefung"] = _pruefe(ergebnis, fussnoten_doppelt)
     ergebnis["pruefung"]["fussnoten_ohne_trennung"] = zusammen
+    ergebnis["pruefung"].update(inhalt.pruefe({k["nummer"]: k["seite"] for k in kapitel}))
+    if ergebnis["pruefung"]["kapitel_fehlt"]:
+        ergebnis["pruefung"]["in_ordnung"] = False
     return ergebnis
 
 

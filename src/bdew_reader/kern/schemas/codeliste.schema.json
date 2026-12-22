@@ -89,6 +89,8 @@
       "type": "object",
       "required": ["in_ordnung"],
       "properties": {
+        "kapitel_fehlt": {"type": "array", "description": "im Inhaltsverzeichnis genannt, im Rumpf nicht gefunden"},
+        "kapitel_seite_abweichend": {"type": "array", "description": "Hinweis: andere Seite als im Inhaltsverzeichnis"},
         "fussnote_ohne_text": {"type": "array"},
         "fussnote_unbenutzt": {"type": "array", "description": "Hinweis: Verweise im Fließtext werden nicht gezählt"},
         "fussnote_doppelt": {"type": "array"},
