@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/codeliste/1",
+  "title": "BDEW-Codeliste (Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes …)",
+  "type": "object",
+  "required": ["schema", "dokument", "kapitel", "tabellen", "fussnoten", "codes", "pruefung"],
+  "$defs": {
+    "texte": {"type": "array", "items": {"type": "string"}},
+    "verweise": {
+      "description": "Fußnotenverweise (Hochzahlen) je Spalte",
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    }
+  },
+  "properties": {
+    "schema": {"const": "bdew-reader/codeliste/1"},
+    "dokument": {
+      "type": "object",
+      "required": ["datei", "titel", "version", "stand", "seiten"],
+      "properties": {
+        "datei": {"type": "string"},
+        "titel": {"type": "string"},
+        "version": {"type": "string"},
+        "stand": {"type": "string", "description": "„Stand:“ des Titelblatts, sonst Publikationsdatum"},
+        "publikationsdatum": {"type": "string"},
+        "seiten": {"type": "integer"}
+      }
+    },
+    "kapitel": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nummer", "titel", "seite", "text"],
+        "properties": {
+          "nummer": {"type": "string"}, "titel": {"type": "string"}, "seite": {"type": "integer"},
+          "text": {"$ref": "#/$defs/texte", "description": "Absätze außerhalb der Tabellen"}
+        }
+      }
+    },
+    "tabellen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kapitel", "titel", "seiten", "spalten", "kopf_fussnoten", "zeilen"],
+        "properties": {
+          "kapitel": {"type": "string"},
+          "titel": {"type": "string"},
+          "seiten": {"type": "array", "items": {"type": "integer"}},
+          "spalten": {"$ref": "#/$defs/texte", "description": "Name je Spalte aus den Kopfzellen, mehrzeilige Köpfe mit „ / “"},
+          "kopf_fussnoten": {"$ref": "#/$defs/verweise"},
+          "zeilen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["werte", "seite"],
+              "properties": {
+                "werte": {"type": "object", "additionalProperties": {"type": "string"}},
+                "seite": {"type": "integer"},
+                "seiten_folge": {"type": "array", "items": {"type": "integer"},
+                                 "description": "Folgeseiten einer über den Seitenwechsel geteilten Zeile"},
+                "fussnoten": {"$ref": "#/$defs/verweise"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "fussnoten": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nr", "text", "seite"],
+        "properties": {"nr": {"type": "string"}, "text": {"type": "string"}, "seite": {"type": "integer"}}
+      }
+    },
+    "codes": {
+      "description": "Codes aus der ersten Spalte von Tabellen, deren erste Spalte „Code“ heißt (Leerzeichen entfernt)",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "darstellung", "kapitel", "tabelle", "seite"],
+        "properties": {
+          "code": {"type": "string"}, "darstellung": {"type": "string"}, "kapitel": {"type": "string"},
+          "tabelle": {"type": "integer"}, "seite": {"type": "integer"}
+        }
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "required": ["in_ordnung"],
+      "properties": {
+        "fussnote_ohne_text": {"type": "array"},
+        "fussnote_unbenutzt": {"type": "array", "description": "Hinweis: Verweise im Fließtext werden nicht gezählt"},
+        "fussnote_doppelt": {"type": "array"},
+        "fussnoten_ohne_trennung": {"type": "array", "description": "„2829“ gelesen als 28, 29"},
+        "code_doppelt": {"type": "array", "description": "Hinweis: derselbe Code in mehreren Tabellen"},
+        "pruefziffer_falsch": {"type": "array", "description": "Hinweis: 13-stellige Codes, Prüfziffer nach Modulo 10 (2-1)"},
+        "in_ordnung": {"type": "boolean"}
+      }
+    }
+  }
+}

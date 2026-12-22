@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.9.0 – 22.12.2026
+
+- **Codelisten-Leser** (`bdew_reader.codelisten`, Schema `bdew-reader/codeliste/1`): Konfigurationen, Verwendungszwecke, Artikelnummern und Artikel-ID, OBIS-Kennzahlen und Medien, Ländercodes, Lokationsbündelstrukturen, Temperaturanbieter, Zeitreihentypen.
+  - Titelblatt (Titel, Version, Stand, Publikationsdatum), Kapitel mit Fließtext, Tabellen mit Spaltennamen aus mehrzeiligen, verbundenen Köpfen, Zeilen als Werte je Spalte, Fußnoten mit Text und Verweisen je Zelle, Codes der ersten Spalte.
+  - Tabellen über mehrere Seiten (wiederholter Kopf), Zeilen über den Seitenwechsel, über mehrere Zeilen verbundene Zellen, Unterzellen, Datenzeilen ohne senkrechte Rahmen, senkrechter Text im Kopf.
+  - `pruefung`: Fußnoten ohne Text, unbenutzt, doppelt; Hochzahlen ohne Trennzeichen; Codes in mehreren Tabellen; Prüfziffer der 13-stelligen Codes (Hinweis).
+- **Cockpit:** Kommando `codeliste <pdf>…` mit Auswahl der aktuellsten Fassung je Dokument (Name ohne Datum und Zusätze, Umlaute vereinheitlicht).
+- Kern:
+  - `kern.raster`: Tabellen aus Zellflächen und Rahmenlinien (Gitter, verbundene Zellen, Kopfzellen an der Farbe).
+  - Seiten tragen gefüllte Flächen und Linien; Einzelzeichen mit Schriftgröße.
+  - Senkrecht gesetzter Text wird als eigene Wörter gelesen (bisher Buchstabensalat).
+  - MIG-, AHB- und PID-Ausgabe unverändert.
+- Geprüft gegen die Word-Lesefassungen: alle Tabellenzeilen der Konfigurationen, Verwendungszwecke, Artikelnummern, Lokationsbündelstrukturen und Temperaturanbieter stimmen überein; Abweichungen nur dort, wo Word Fußnotenziffern als normalen Text führt. OBIS: bis auf zwei im PDF fehlende Ligaturen gleich.
+
 ## 0.8.0 – 22.12.2026
 
 - **PID-Leser** (`bdew_reader.pid`, Schema `bdew-reader/pid/1`): Anwendungsübersicht der Prüfidentifikatoren.

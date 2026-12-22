@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.8.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. EBD und Codelisten folgen.
+> **Stand 0.9.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. **Codelisten-Leser:** Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes u. a. – Tabellen, Fußnoten, Codes. EBD folgen.
 
 ## Aufbau
 
@@ -102,6 +102,14 @@ python -m bdew_reader.cockpit verknuepfe ausgabe\ahb ausgabe\mig --ub ausgabe\ub
 ```
 
 Der Bericht je AHB enthält das zugeordnete MIG, die Zahl der geprüften Zeilen, Befunde (fehlende Nr, Datenelemente oder Codes im MIG; Status, der der Vererbung nach den Allgemeinen Festlegungen 6.2 widerspricht), MIG-Segmente ohne Anwendungsfall und die Prüfung der [UBn].
+
+Codelisten lesen (je Dokument die aktuellste Fassung):
+
+```powershell
+python -m bdew_reader.cockpit codeliste quellen\codelisten\*.pdf --ausgabe ausgabe\codelisten
+```
+
+Die JSON enthält `dokument` (Titel, Version, Stand), `kapitel` mit Fließtext, `tabellen` (Spaltennamen, Zeilen mit Werten je Spalte und Fußnotenverweisen), `fussnoten`, `codes` (erste Spalte, Leerzeichen entfernt) und `pruefung`.
 
 PID-Übersicht lesen und mit den AHB abgleichen (vorher `ahb` in einen eigenen Ordner schreiben):
 

@@ -290,7 +290,50 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 
 ## 4. Codelisten
 
-*folgt*
+Gemessen an den gültigen Fassungen (Stand 22.12.2026): Konfigurationen 1.4 FK 19.11.2026 (61 S.), Verwendungszwecke 1.0 FK 29.06.2026, Artikelnummern und Artikel-ID 5.6 FK 19.11.2026 (69 S.), OBIS-Kennzahlen und Medien 2.5c, europäische Ländercodes 1.0 FK 30.03.2023; dazu Lokationsbündelstrukturen 1.0 FK, Temperaturanbieter 1.0i, Zeitreihentypen 1.1d (Lesefassung).
+
+### 4.1 Titelblatt, Kopf, Fuß
+
+- Titel in der größten Schrift (30 pt, teils zweizeilig mit Trennstrich), darunter „Version:“, „Publikationsdatum:“ bzw. „Ursprüngliches Publikationsdatum:“, bei Fehlerkorrekturen „Konsolidierte Lesefassung mit Fehlerkorrekturen“ und „Stand:“. Ältere Dokumente: „Herausgabedatum:“, „Stand: 22. Mai 2015“.
+- Seitenkopf: Titel in 7 pt (oberste 60 pt); Fußzeile „Version: … Datum … Seite n von m“ in 7 pt.
+- Seiten hoch und quer gemischt (Tabellen meist quer).
+
+### 4.2 Tabellen
+
+- **Word-Tabellen**, auf zwei Arten gezeichnet, oft gemischt: jede Zelle als gefülltes Rechteck (Kopf blaugrau 0,847/0,875/0,894, Daten weiß) mit einem kleineren Rechteck für den Textbereich (Innenabstand ca. 4 pt) – oder Zellrahmen als Linien (0,48 pt) bzw. schmale Rechtecke (0,8 pt) ohne Füllung.
+- **Datenzeilen ohne senkrechte Rahmen** (Konfigurationen S. 12: nur nach der ersten Spalte) → Spaltenkanten kommen aus dem Kopf.
+- **Unterzellen** in einer Spalte (Code | Text, untereinander; Konfigurationen Kap. 6) gehören zur Spalte; je Unterzelle lesen, dann verbinden.
+- **Verbundene Zellen**: im Kopf über mehrere Spalten („Messprodukt gegenüber MSB von Marktrolle bestellbar“ über NB | LF | MSB → Spaltennamen mit „ / “); in den Daten über mehrere Zeilen („Masse [kg]“ für ungestört | gestört | gesamt, OBIS) → Wert gilt für jede Zeile.
+- Kopf und Daten setzen nicht immer auf derselben Höhe an (Konfigurationen S. 7: Kopf links bis 267,8 pt, Daten rechts ab 263,6 pt) → Zeilenbänder unter 6 pt zählen zur nächsten Zeile.
+- Text beginnt teils 1–2 pt links der Spaltenkante → 3 pt Toleranz.
+- **Kopf auf Folgeseiten wiederholt**, teils ohne Unterzeile oder mit anders verbundenen Zellen → gleiche Spaltenzahl und überwiegend gleiche Namen = Fortsetzung.
+- **Zeile über den Seitenwechsel**: auf der Folgeseite ohne Wert in der ersten Spalte. Rest der Zeile anhängen – außer die erste Spalte war auf der Vorseite über mehrere Zeilen verbunden („Masse [kg]“, OBIS S. 32/33): dann neue Zeile mit dem Wert der ersten Spalte.
+- **Letzte Zeile ohne unteren Rahmen** (Artikelnummern S. 9): die senkrechten Rahmen reichen tiefer als die letzte waagerechte Linie und begrenzen die Tabelle.
+- **Senkrechter Text** im Kopf (Artikelnummern Kap. 2: „GPKE“, „Kapazität“, „auslaufend“): Zeichen mit Matrix b = ±1, von unten nach oben; pdfplumber meldet als „size“ die Laufweite, die Schriftgröße ist die Breite.
+- Hyperlinks unterstrichen (Linie im Zelltext) – keine Zeilengrenze.
+
+### 4.3 Fußnoten
+
+- Hochzahlen in Kopf und Zellen: ca. 2/3 der Schrift (6 zu 9 pt, 8 zu 10 pt), 0,2–3 pt höher. Am Code („9991 00000 008 6³ ⁴“), an Wörtern („Marktlokation²“), an Kapitelangaben („4.7.2²⁰“).
+- Zwei Hochzahlen ohne Trennzeichen: „2829“ (Konfigurationen S. 60) = 28 und 29.
+- Fußnotentext unten auf der Seite: Ziffer (8 pt) und Text (12 pt bzw. 9–10 pt); die Ziffer steht teils 1–3 pt höher und bildet eine eigene Zeile. Nummerierung fortlaufend über das Dokument.
+- Eine Zeile ganz in kleinerer Schrift ist keine Hochzahl („(energetisch DE6063 = 47)“ im Kopf, 8 zu 10 pt).
+
+### 4.4 Codes
+
+- 13-stellige Codes „9991 00000 004 4“ (Konfigurationen, OBIS) bzw. „9992 …“ (Lokationsbündelstrukturen); die Leerzeichen dienen nur der Lesbarkeit (Fußnote 1).
+- Prüfziffer: Modulo 10 mit Gewichten 2, 1, 2, … von rechts, Produkte ohne Quersumme – aus den Codes ermittelt (135 von 136 Codes der Konfigurationen), keine veröffentlichte Festlegung. Abweichung: **9991 00000 018 8** (Konfigurationen 2.3.1 und OBIS; gerechnet: 5).
+- Artikelnummern 7+5+1-stellig („9990001 00005 3“), Artikel-ID „1-01-8-001“.
+
+### 4.5 Befunde in den gültigen Codelisten
+
+- Konfigurationen 1.4: Prüfziffer 9991 00000 018 8 (s. o.); „2829“ ohne Trennzeichen (S. 60); Messprodukt-Position-Codes in mehreren Tabellen 4.7.x (gewollt).
+- OBIS 2.5c: im PDF fehlen Zeichen ohne Unicode-Zuordnung (Ligaturen): „Übermi lung“ (S. 27), „Aussp sung“ (S. 36) – im Textbestand des PDF nicht vorhanden, nur gezeichnet.
+- Artikelnummern 5.6: Fußnote 14 wird nur im Fließtext verwendet.
+
+### 4.6 Ältere Dokumente
+
+- SLP-Codelisten Gas (2015): andere Vorlage, Tabellen ohne farbigen Kopf, mehrzeilige Zellen ohne Rahmen – gelesen, aber nicht geprüft. Die „Konsolidierte Lesefassung mit Fehlerkorrekturen“ (Stand 22.05.2015) hat einen anderen Titel als die Fassung vom 01.04.2015 und wird deshalb nicht als deren Nachfolger erkannt.
 
 ## 5. Entscheidungsbaum-Diagramme (EBD)
 
