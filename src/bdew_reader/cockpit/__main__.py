@@ -237,6 +237,13 @@ def _verweise(ahb_ordner: str, codelisten_ordner: str, ausgabe: str) -> int:
               f"mit Codes, davon {sum(bool(b['codes']) and not b['offen'] for b in bezuege)} ohne offene Punkte")
     print(f"  Bezüge {n['bezuege']}, zugeordnet {n['zugeordnet']}, mit Codes {n['mit_codes']} "
           f"(ohne offene Punkte {n['mit_codes_ohne_offene_punkte']}), Fundstellen in Tabellenzeilen {n['zeilen']}")
+    for a in ergebnis["ahb"]:
+        for c in a["bedingungen"]:
+            for b in c["bezuege"]:
+                if je := b.get("codes_je_pruefi"):
+                    zusatz = f", dazu {len(b['codes_ohne_pruefi'])} für alle" if b["codes_ohne_pruefi"] else ""
+                    print(f"  je Prüfidentifikator {a['datei'].split('_AHB')[0]} [{c['nr']}]: "
+                          + ", ".join(f"{p} {len(codes)}" for p, codes in je.items()) + zusatz)
     for x in ergebnis["befunde"]:
         print(f"  Befund {x['ahb']} [{x.get('bedingung', '–')}]: {x['text']}")
     for x in ergebnis["hinweise"]:

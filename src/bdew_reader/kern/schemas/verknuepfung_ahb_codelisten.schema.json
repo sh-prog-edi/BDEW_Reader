@@ -11,7 +11,7 @@
       "required": ["art", "ahb", "text"],
       "properties": {
         "art": {"enum": ["codeliste_unbekannt", "kapitel_fehlt", "spalte_fehlt", "wert_fehlt",
-                         "kapitel_titel_abweichend", "kapitel_ohne_tabelle"]},
+                         "kapitel_titel_abweichend", "kapitel_ohne_tabelle", "pruefi_ohne_code"]},
         "ahb": {"type": "string"},
         "bedingung": {"type": "integer"},
         "zeile": {"type": "object"},
@@ -36,6 +36,18 @@
           "spalte": {"type": "string"}, "art": {"enum": ["wert", "befuellt"]}, "wert": {"type": "string"}}}},
         "codes": {"type": ["array", "null"], "items": {"type": "string"},
                   "description": "Codes der Zeilen, die alle Filter erfüllen; null: nicht als Codes auflösbar"},
+        "codes_je_pruefi": {
+          "description": "nur bei Bedingungen mit „entsprechendem Prüfidentifikator“: Codes je Anwendungsfall, der die Bedingung verwendet",
+          "type": "object", "additionalProperties": {"$ref": "#/$defs/texte"}},
+        "codes_ohne_pruefi": {"$ref": "#/$defs/texte", "description": "zusätzlich in allen Anwendungsfällen („… oder Artikel-ID aus der Codeliste“)"},
+        "einschraenkungen": {
+          "type": "array",
+          "items": {"type": "object", "required": ["pruefidentifikator", "codes", "art", "text"], "properties": {
+            "pruefidentifikator": {"type": "string"},
+            "codes": {"$ref": "#/$defs/texte"},
+            "art": {"enum": ["zusatz", "fussnote", "spalte", "auslaufend", "hinweis"],
+                    "description": "zusatz: Text hinter dem Prüfidentifikator; spalte: nur ein Teil der Spalten des Prüfidentifikators ist angekreuzt"},
+            "text": {"type": "string"}}}},
         "offen": {
           "description": "nicht ausgewertete Teile der Bedingung; die Codes sind dann nur die Obermenge",
           "type": "array",
