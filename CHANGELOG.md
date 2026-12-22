@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.11.0 – 22.12.2026
+
+- **Cockpit:** Kommando `verweise <ahb-json-ordner> <codelisten-json-ordner>` (Bericht `bdew-reader/verknuepfung-ahb-codelisten/1`): löst die Verweise der AHB-Bedingungen auf Codelisten auf.
+  - Je Bedingung: Codeliste, Kapitel, Spalten, Filter, betroffene Codes und die Prüfidentifikatoren, die die Bedingung verwenden (auch über Pakete).
+  - Was die Bedingung darüber hinaus verlangt, steht unter `offen`; die Codes sind dann nur die Obermenge.
+  - Befunde: Codeliste, Kapitel, Spalte oder Wert nicht vorhanden. Hinweise: Kapiteltitel weicht ab, Kapitel ohne Tabelle.
+- **Fehler behoben (Codelisten-Leser, seit 0.9.0):** Überschriften auf Querformatseiten (Rand 85 statt 69 pt) und mit angeklebter Nummer („4.10Summenmessung“) wurden übersehen; die Tabellen hingen am vorherigen Kapitel. Betroffen: Konfigurationen Kap. 7, OBIS 4.4 und 4.5, Lokationsbündelstrukturen Kap. 3 und 4.10–4.15. Tabellenzeilen und Codes waren richtig, nur `kapitel` und `titel` falsch.
+- Codelisten- und EBD-Leser: zweizeilige Kapiteltitel vollständig, ohne Silbentrennung; das Inhaltsverzeichnis zählt nicht mehr zum Rumpf (EBD: zwei falsche Kapitel entfallen).
+- Neue Prüfung in beiden Lesern: Kapitel gegen das Inhaltsverzeichnis (`kapitel_fehlt`, `kapitel_seite_abweichend`); ein fehlendes Kapitel ergibt PRÜFEN.
+- Kern: neu `kern.gliederung` (Überschriften, Inhaltsverzeichnis).
+
 ## 0.10.0 – 22.12.2026
 
 - **EBD-Leser** (`bdew_reader.ebd`, Schema `bdew-reader/ebd/1`): „Entscheidungsbaum-Diagramme und Codelisten“.
@@ -29,7 +40,6 @@
   - Seiten tragen gefüllte Flächen und Linien; Einzelzeichen mit Schriftgröße.
   - Senkrecht gesetzter Text wird als eigene Wörter gelesen (bisher Buchstabensalat).
   - MIG-, AHB- und PID-Ausgabe unverändert.
-- Geprüft gegen die Word-Lesefassungen: alle Tabellenzeilen der Konfigurationen, Verwendungszwecke, Artikelnummern, Lokationsbündelstrukturen und Temperaturanbieter stimmen überein; Abweichungen nur dort, wo Word Fußnotenziffern als normalen Text führt. OBIS: bis auf zwei im PDF fehlende Ligaturen gleich.
 
 ## 0.8.0 – 22.12.2026
 

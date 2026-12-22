@@ -60,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
     p_cl.add_argument("--alle-fassungen", action="store_true",
                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
 
+    p_vw = unter.add_parser("verweise", help="Verweise der AHB-Bedingungen auf Codelisten auflösen und prüfen")
+    p_vw.add_argument("ahb", help="Ordner mit AHB-JSON (Kommando ahb)")
+    p_vw.add_argument("codelisten", help="Ordner mit Codelisten-JSON (Kommando codeliste)")
+    p_vw.add_argument("--ausgabe", default="ausgabe", help="Zielordner für den Bericht (Standard: ausgabe)")
+
     p_ebd = unter.add_parser("ebd", help="EBD und Codelisten der Antwortcodes lesen")
     p_ebd.add_argument("pdf", nargs="+", help="Pfad zum PDF „Entscheidungsbaum-Diagramme und Codelisten …“")
     p_ebd.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Verweise auf EBD und Codelisten prüfen")
@@ -95,6 +100,8 @@ def main(argv: list[str] | None = None) -> int:
         return _ub(args.pdf, args.ausgabe)
     if args.kommando == "codeliste":
         return _codelisten(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ausgabe)
+    if args.kommando == "verweise":
+        return _verweise(args.ahb, args.codelisten, args.ausgabe)
     if args.kommando == "ebd":
         return _ebd(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ahb, args.ausgabe)
     if args.kommando == "pid":
@@ -170,12 +177,63 @@ def _codelisten(pdfs: list[str], ausgabe: str) -> int:
                                  ("code_doppelt", "Hinweis: Code in mehreren Tabellen")):
             if p.get(schluessel):
                 print(f"  {text}: {', '.join(map(str, p[schluessel]))}")
+        _kapitelpruefung(p)
         for b in p.get("fussnoten_ohne_trennung", []):
             print(f"  Hinweis: Hochzahlen ohne Trennung S. {b.get('seite', '')} {b['spalte']}: "
                   f"{'/'.join(b['gedruckt'])} gelesen als {', '.join(b['gelesen'])}")
         print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
         fehler += 0 if p["in_ordnung"] else 1
     return 1 if fehler else 0
+
+
+def _kapitelpruefung(p: dict) -> None:
+    """Abweichungen zwischen Inhaltsverzeichnis und gefundenen Kapiteln ausgeben."""
+    for k in p.get("kapitel_fehlt", []):
+        print(f"  Kapitel des Inhaltsverzeichnisses nicht gefunden: {k['nummer']} {k['titel']} (S. {k['seite']})")
+    for k in p.get("kapitel_seite_abweichend", []):
+        print(f"  Hinweis: Kapitel {k['nummer']} steht auf S. {k['gefunden']}, "
+              f"laut Inhaltsverzeichnis auf S. {k['inhalt']}")
+
+
+def _lies_json(ordner: str, schema: str) -> list[dict]:
+    """Alle JSON-Dateien eines Ordners mit dem Schema (z. B. „bdew-reader/ahb/“)."""
+    import json
+    from pathlib import Path
+
+    alle = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ordner).glob("*.json"))]
+    return [d for d in alle if isinstance(d, dict) and str(d.get("schema", "")).startswith(schema)]
+
+
+def _verweise(ahb_ordner: str, codelisten_ordner: str, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from .ahb_codelisten import verknuepfe_ahb_codelisten
+
+    ahbs = _lies_json(ahb_ordner, "bdew-reader/ahb/")
+    codelisten = _lies_json(codelisten_ordner, "bdew-reader/codeliste/")
+    if not ahbs or not codelisten:
+        print(f"keine Eingaben: {len(ahbs)} AHB in {ahb_ordner}, {len(codelisten)} Codelisten in {codelisten_ordner}")
+        return 2
+    ergebnis = verknuepfe_ahb_codelisten(ahbs, codelisten)
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    datei = ziel / "AHB_Codelisten.json"
+    datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    n = ergebnis["anzahl"]
+    print(f"{len(codelisten)} Codelisten, {n['ahb']} AHB, davon {n['ahb_mit_verweis']} mit Verweis auf eine Codeliste")
+    for a in ergebnis["ahb"]:
+        bezuege = [b for c in a["bedingungen"] for b in c["bezuege"]]
+        print(f"  {a['datei']}: {len(a['bedingungen'])} Bedingungen, {sum(bool(b['codes']) for b in bezuege)} Bezüge "
+              f"mit Codes, davon {sum(bool(b['codes']) and not b['offen'] for b in bezuege)} ohne offene Punkte")
+    print(f"  Bezüge {n['bezuege']}, zugeordnet {n['zugeordnet']}, mit Codes {n['mit_codes']} "
+          f"(ohne offene Punkte {n['mit_codes_ohne_offene_punkte']}), Fundstellen in Tabellenzeilen {n['zeilen']}")
+    for x in ergebnis["befunde"]:
+        print(f"  Befund {x['ahb']} [{x.get('bedingung', '–')}]: {x['text']}")
+    for x in ergebnis["hinweise"]:
+        print(f"  Hinweis {x['ahb']} [{x['bedingung']}]: {x['text']}")
+    print(f"  Ergebnis: {'in Ordnung' if ergebnis['in_ordnung'] else 'PRÜFEN'} → {datei}")
+    return 0 if ergebnis["in_ordnung"] else 1
 
 
 def _ebd(pdfs: list[str], ahb_ordner: str | None, ausgabe: str) -> int:
@@ -214,6 +272,7 @@ def _ebd(pdfs: list[str], ahb_ordner: str | None, ausgabe: str) -> int:
         for x in p["codeliste_mehrfach"]:
             print(f"  Hinweis: Codeliste {x['codeliste']} mehrfach ({', '.join(x['nummern'])}), "
                   f"{'gleich' if x['gleich'] else 'UNTERSCHIEDLICH'}")
+        _kapitelpruefung(p)
         ok = p["in_ordnung"]
         print(f"  Ergebnis: {'in Ordnung' if ok else 'PRÜFEN'} → {datei}")
         if ahb_ordner:

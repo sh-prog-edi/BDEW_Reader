@@ -298,6 +298,9 @@ Gemessen an den gültigen Fassungen (Stand 22.12.2026): Konfigurationen 1.4 FK 1
 - Seitenkopf: Titel in 7 pt (oberste 60 pt); Fußzeile „Version: … Datum … Seite n von m“ in 7 pt.
 - Seiten hoch und quer gemischt (Tabellen meist quer).
 
+- **Überschriften**: fett, 12 pt, Beginn bei 69,5 pt; auf manchen Querformatseiten bei **85,1 pt** (Konfigurationen Kap. 7 S. 60, OBIS 4.4/4.5 S. 34, Lokationsbündelstrukturen Kap. 3 S. 16) → Grenze 90 pt. Nummer teils ohne Abstand am Titel („4.10Summenmessung“, Lokationsbündelstrukturen S. 36 ff.). Titel über zwei Zeilen mit Silbentrennung.
+- **Inhaltsverzeichnis als Gegenprobe**: Jedes dort genannte Kapitel muss im Rumpf gefunden werden. Ein übersehenes Kapitel fällt sonst nicht auf – seine Tabellen hängen dann am vorherigen.
+
 ### 4.2 Tabellen
 
 - **Word-Tabellen**, auf zwei Arten gezeichnet, oft gemischt: jede Zelle als gefülltes Rechteck (Kopf blaugrau 0,847/0,875/0,894, Daten weiß) mit einem kleineren Rechteck für den Textbereich (Innenabstand ca. 4 pt) – oder Zellrahmen als Linien (0,48 pt) bzw. schmale Rechtecke (0,8 pt) ohne Füllung.
@@ -335,13 +338,24 @@ Gemessen an den gültigen Fassungen (Stand 22.12.2026): Konfigurationen 1.4 FK 1
 
 - SLP-Codelisten Gas (2015): andere Vorlage, Tabellen ohne farbigen Kopf, mehrzeilige Zellen ohne Rahmen – gelesen, aber nicht geprüft. Die „Konsolidierte Lesefassung mit Fehlerkorrekturen“ (Stand 22.05.2015) hat einen anderen Titel als die Fassung vom 01.04.2015 und wird deshalb nicht als deren Nachfolger erkannt.
 
+### 4.7 Verweise aus den AHB
+
+Zehn der 18 gültigen AHB verweisen in 138 Bedingungen (142 Bezüge) auf eine Codeliste. Formen:
+
+- Kapitel nach der Codeliste („Codeliste der Konfigurationen im Kapitel 4.1 „…““) oder davor („Kapitel 2.1 "…" der Codeliste der Konfigurationen“, „Kap. 5.1 des Dokumentes "Codeliste …"“); teils nur der Titel ohne Nummer (PRICAT [45], [46], [60]).
+- Der Name meint manchmal ein Kapitel: „Codeliste der Gruppenartikel-ID und Artikel-ID“ = Artikelnummern Kap. 3, „Codeliste der Standard-Messprodukte Gas“ = Konfigurationen Kap. 3. Namen weichen leicht ab („Artikelnummer“, „OBIS Kennzahlen“, „… für den deutschen Energiemarkt“, „Codeliste OBIS“).
+- Einschränkung über eine Spalte: „in der Spalte "Ebene" mit dem Wert "Messlokation"“, „in der Spalte MaBiS ein X haben“, „ein "X" in der Spalte "…"“, „sowohl in der Spalte … als auch in der Spalte … jeweils ein "X"“, Spaltengruppe und Unterspalte („"Produkt … bestellbar" mit einem "X" in der Spalte "NB"“), „mit einem Code befüllt“.
+- Nicht aus der Codeliste allein entscheidbar: Bezug auf den Prüfidentifikator, auf ein anderes Segment („in derselben Zeile wie der Produkt-Code“), auf den Text der Spalte Erläuterung.
+- OBIS-Kennzahlen enthalten Platzhalter (b = Kanal, e = Tarif), Artikel-ID teils Bildungsvorschriften („1-08-1-AGS-KG“, „Messprodukt-Code-01“).
+- Befunde in den gültigen Fassungen: Kapitel 4.5 der Konfigurationen ist leer („Derzeit sind keine Messprodukte …“) – ORDERS [128], QUOTES [62], REQOTE [32] erlauben damit keinen Code; QUOTES [78] nennt Kapitel 4.6.2 „… aus SMWG“ statt „SMGW“.
+
 ## 5. Entscheidungsbaum-Diagramme (EBD)
 
 Gemessen an „Entscheidungsbaum-Diagramme und Codelisten“ 4.3 FK 19.11.2026 (834 S., quer). Ein Dokument für alle Prozesse: 362 EBD, davon 240 mit Prüfschritt-Tabelle, 53 nur mit Text, 66 nur mit Codelisten; 2316 Prüfschritte; 123 Codelisten (99 verschiedene) mit 407 Einträgen.
 
 ### 5.1 Gliederung
 
-- Kapitel nach Prozessen („6 GPKE“, „13 Abrechnung …“), fett, nummeriert, x0 ≤ 80 pt. Die Inhaltsverzeichniszeilen (mit Punktreihe und Seitenzahl) sind keine Überschriften.
+- Kapitel nach Prozessen („6 GPKE“, „13 Abrechnung …“), fett, nummeriert, am linken Rand. Die Seiten des Inhaltsverzeichnisses zählen nicht zum Rumpf; alle 396 Einträge werden im Rumpf gefunden. Falsche Seitenzahl im Verzeichnis von 4.3: 6.8.2 (93 statt 92) und 14.4.1 (779 statt 777).
 - EBD-Überschrift „6.2.1 E_0614_Kündigung prüfen“: Schlüssel `E_nnnn` (bei Codelisten `G_nnnn`, `S_nnnn`, `GS_nnnn`), meist mit „_“ vor dem Namen, teils mit Leerzeichen; lange Titel brechen in eine zweite Zeile um.
 - Abschnitt zum Diagramm, fett, eingerückt (x0 ≈ 113 pt), ohne Nummer: „AD: Kündigung“, „SD: …“.
 - Vor der Tabelle: Zellen „Prüfende Rolle: NB“ und teils „Kommentar aus AD: …“ (eigene kleine Tabellen über der EBD-Tabelle).
@@ -353,7 +367,7 @@ Gemessen an „Entscheidungsbaum-Diagramme und Codelisten“ 4.3 FK 19.11.2026 (
 
 - Spalten: Nr. | Prüfschritt | Prüfergebnis | Code | Hinweis. Kopf blaugrau wie in den Codelisten.
 - Ein Prüfschritt hat meist zwei Zeilen (ja/nein), die Zellen Nr. und Prüfschritt sind über beide verbunden.
-- Prüfergebnis: „ja → 20“, „nein“ (mit Code A01 … und Hinweis „Cluster: Ablehnung …“), „→ 110“ (ohne Bedingung), „ja → Ende“, „--“ mit Code. Der Pfeil ist im PDF „→“, in der Word-Fassung teils ein Symbolzeichen (Wingdings „à“, U+F0E0).
+- Prüfergebnis: „ja → 20“, „nein“ (mit Code A01 … und Hinweis „Cluster: Ablehnung …“), „→ 110“ (ohne Bedingung), „ja → Ende“, „--“ mit Code.
 - **Mehrere Ergebnisse in einer Zelle ohne Rahmen dazwischen** („ja → 150“ über „nein“): nach der Höhe der Textzeilen teilen; Code und Hinweis der gleichen Höhe zuordnen.
 - **Gleiche Nummer, eigene Prüfschritte** („7*“ in E_0047 u. a.): eigene Zelle im Prüfschritt auf derselben Seite → eigener Schritt.
 - **Seitenwechsel** mitten im Prüfschritt: auf der Folgeseite ohne Nr.; die Frage wird teils wiederholt (länger als auf der Vorseite) → ersetzt den Anfang. Steht auf der Folgeseite ein ja/nein, ist es ein eigenes Ergebnis; sonst setzt die Zeile den Hinweis fort.
@@ -371,7 +385,6 @@ Gemessen an „Entscheidungsbaum-Diagramme und Codelisten“ 4.3 FK 19.11.2026 (
 
 ### 5.4 Abgleich
 
-- Word-Fassung: 4945 von 4947 Ergebniszeilen gleich; die beiden anderen sind Fehler der Word-Fassung („ja à23“ ohne Leerzeichen).
 - Alle 239 EBD und 96 Codelisten, auf die die 18 gültigen AHB verweisen, sind im Dokument vorhanden.
 
 ## 6. Weitere Dokumente

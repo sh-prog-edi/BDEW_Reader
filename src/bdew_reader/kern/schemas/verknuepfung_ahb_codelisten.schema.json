@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/verknuepfung-ahb-codelisten/1",
+  "title": "Verweise der AHB-Bedingungen auf Codelisten, aufgelöst",
+  "type": "object",
+  "required": ["schema", "codelisten", "ahb", "anzahl", "befunde", "hinweise", "in_ordnung"],
+  "$defs": {
+    "texte": {"type": "array", "items": {"type": "string"}},
+    "befund": {
+      "type": "object",
+      "required": ["art", "ahb", "text"],
+      "properties": {
+        "art": {"enum": ["codeliste_unbekannt", "kapitel_fehlt", "spalte_fehlt", "wert_fehlt",
+                         "kapitel_titel_abweichend", "kapitel_ohne_tabelle"]},
+        "ahb": {"type": "string"},
+        "bedingung": {"type": "integer"},
+        "zeile": {"type": "object"},
+        "text": {"type": "string"}
+      }
+    },
+    "bezug": {
+      "type": "object",
+      "required": ["name", "codeliste", "kapitel", "spalten", "filter", "codes", "offen"],
+      "properties": {
+        "name": {"type": "string", "description": "wie im AHB genannt"},
+        "codeliste": {"type": ["string", "null"], "description": "Datei der zugeordneten Codeliste"},
+        "kapitel": {
+          "type": "array", "description": "leer: ganze Codeliste",
+          "items": {"type": "object", "required": ["nummer", "titel"], "properties": {
+            "nummer": {"type": "string"}, "titel": {"type": "string"},
+            "titel_im_ahb": {"type": "string", "description": "nur bei Abweichung"}}}
+        },
+        "spalten": {"type": "array", "items": {"type": "object", "properties": {
+          "im_ahb": {"type": "string"}, "spalten": {"$ref": "#/$defs/texte"}}}},
+        "filter": {"type": "array", "items": {"type": "object", "required": ["spalte", "art"], "properties": {
+          "spalte": {"type": "string"}, "art": {"enum": ["wert", "befuellt"]}, "wert": {"type": "string"}}}},
+        "codes": {"type": ["array", "null"], "items": {"type": "string"},
+                  "description": "Codes der Zeilen, die alle Filter erfüllen; null: nicht als Codes auflösbar"},
+        "offen": {
+          "description": "nicht ausgewertete Teile der Bedingung; die Codes sind dann nur die Obermenge",
+          "type": "array",
+          "items": {"enum": ["pruefidentifikator", "bezug_auf_anderes_segment", "weitere_bedingung",
+                             "bildungsvorschrift", "mindestumfang", "marktrolle", "erlaeuterung",
+                             "spalte_nicht_ausgewertet", "spalte", "obis_platzhalter"]}
+        }
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": "bdew-reader/verknuepfung-ahb-codelisten/1"},
+    "codelisten": {"type": "array", "items": {"type": "object"}},
+    "ahb": {"type": "array", "items": {
+      "type": "object", "required": ["datei", "bedingungen", "zeilen"],
+      "properties": {
+        "datei": {"type": "string"},
+        "bedingungen": {"type": "array", "items": {
+          "type": "object", "required": ["nr", "text", "bedeutung", "pruefidentifikatoren", "bezuege"],
+          "properties": {
+            "nr": {"type": "integer"}, "text": {"type": "string"},
+            "bedeutung": {"enum": ["erlaubte_codes", "bezug"],
+                          "description": "erlaubte_codes: schränkt die Codes ein; bezug: „Wenn … ein Code aus …“"},
+            "pruefidentifikatoren": {"$ref": "#/$defs/texte"},
+            "bezuege": {"type": "array", "items": {"$ref": "#/$defs/bezug"}}
+          }}},
+        "zeilen": {"type": "array", "description": "Codelisten, die in Tabellenzeilen genannt sind"}
+      }}},
+    "anzahl": {"type": "object"},
+    "befunde": {"type": "array", "items": {"$ref": "#/$defs/befund"}},
+    "hinweise": {"type": "array", "items": {"$ref": "#/$defs/befund"}},
+    "in_ordnung": {"type": "boolean"}
+  }
+}
