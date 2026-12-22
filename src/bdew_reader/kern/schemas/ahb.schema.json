@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/ahb/1",
+  "title": "AHB – Ausgabe des BDEW_AHB_PDF_READER",
+  "description": "Stand 0.5.0: Bedingungs- und Paketkatalog eines Anwendungshandbuchs. Die Anwendungsfälle (Zeilen mit Statusausdrücken je Prüfidentifikator) folgen.",
+  "type": "object",
+  "required": [
+    "schema",
+    "dokument",
+    "pruefidentifikatoren",
+    "bedingungen",
+    "pakete",
+    "verweise_allgemeine_festlegungen",
+    "pruefung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/ahb/1"
+    },
+    "dokument": {
+      "type": "object",
+      "required": [
+        "datei",
+        "format",
+        "version",
+        "stand",
+        "stand_mig",
+        "seiten"
+      ],
+      "properties": {
+        "datei": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "stand": {
+          "type": "string"
+        },
+        "stand_mig": {
+          "type": "string",
+          "description": "„Stand MIG“ laut Titelblatt (leer, wenn nicht angegeben)"
+        },
+        "seiten": {
+          "type": "integer"
+        }
+      }
+    },
+    "pruefidentifikatoren": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{5}$"
+      }
+    },
+    "bedingungen": {
+      "type": "array",
+      "description": "Bedingungskatalog, ein Eintrag je Nummer",
+      "items": {
+        "$ref": "#/$defs/bedingung"
+      }
+    },
+    "pakete": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/paket"
+      }
+    },
+    "verweise_allgemeine_festlegungen": {
+      "type": "array",
+      "description": "Verwendete übergreifende Bedingungen ([UB1] …), definiert in den Allgemeinen Festlegungen",
+      "items": {
+        "type": "object",
+        "required": [
+          "nr",
+          "seiten"
+        ],
+        "properties": {
+          "nr": {
+            "type": "string",
+            "pattern": "^UB\\d+$"
+          },
+          "seiten": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "properties": {
+        "tabellenseiten": {
+          "type": "integer"
+        },
+        "paketseiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "bedingungen": {
+          "type": "integer"
+        },
+        "bedingungen_je_art": {
+          "type": "object"
+        },
+        "pakete": {
+          "type": "integer"
+        },
+        "verwendet_ohne_text": {
+          "type": "array",
+          "description": "In Prüfi-Spalten oder Paketvoraussetzungen verwendet, aber kein Text gefunden"
+        },
+        "text_ohne_verwendung": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Text vorhanden, aber nirgends verwendet (Befund im Dokument)"
+        },
+        "mit_varianten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Nummern mit abweichenden Fassungen (Befund im Dokument)"
+        },
+        "pakete_ohne_eintrag": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "pakete_unbenutzt": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "seiten_ohne_spaltenueberschrift": {
+     "type": "array",
+     "items": {"type": "integer"},
+     "description": "Befund im Dokument: Spalte „Bedingung“ gefüllt, Überschrift fehlt; Kante aus dem Inhalt erschlossen"
+    },
+    "pakete_doppelt": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "variante": {
+      "type": "object",
+      "required": [
+        "text",
+        "seiten",
+        "orte"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "seiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "orte": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "tabelle",
+              "paketuebersicht"
+            ]
+          }
+        }
+      }
+    },
+    "bedingung": {
+      "type": "object",
+      "required": [
+        "nr",
+        "art",
+        "text",
+        "seiten",
+        "varianten"
+      ],
+      "properties": {
+        "nr": {
+          "type": "integer"
+        },
+        "art": {
+          "enum": [
+            "voraussetzung",
+            "hinweis",
+            "format",
+            "wiederholbarkeit",
+            "sonstige"
+          ],
+          "description": "nach Nummernkreis: 1–499 Voraussetzung, 500–899 Hinweis, 900–999 Format, 2000–2499 Wiederholbarkeit"
+        },
+        "text": {
+          "type": "string",
+          "description": "häufigste Fassung"
+        },
+        "seiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "varianten": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variante"
+          },
+          "description": "nur bei abweichenden Fassungen, sonst leer"
+        }
+      }
+    },
+    "paket": {
+      "type": "object",
+      "required": [
+        "nr",
+        "voraussetzung",
+        "bedingungen",
+        "hinweis",
+        "seite"
+      ],
+      "properties": {
+        "nr": {
+          "type": "string",
+          "pattern": "^\\d+P$"
+        },
+        "voraussetzung": {
+          "type": "string",
+          "description": "Ausdruck, z. B. [301] ⊻ [315]"
+        },
+        "bedingungen": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "hinweis": {
+          "type": "string"
+        },
+        "seite": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

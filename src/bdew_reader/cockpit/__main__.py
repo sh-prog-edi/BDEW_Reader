@@ -4,7 +4,8 @@ Aufruf:
     python -m bdew_reader.cockpit seiten <pdf> [<pdf> ...]
     python -m bdew_reader.cockpit mig <pdf> [<pdf> ...] --ausgabe <ordner> [--af <allgemeine-festlegungen.pdf>]
     python -m bdew_reader.cockpit service <allgemeine-festlegungen.pdf> --ausgabe <ordner>
-    bdew-reader seiten|mig|service …
+    python -m bdew_reader.cockpit ahb <pdf> [<pdf> ...] --ausgabe <ordner>
+    bdew-reader seiten|mig|service|ahb …
 """
 
 from __future__ import annotations
@@ -32,6 +33,10 @@ def main(argv: list[str] | None = None) -> int:
     p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
     p_service.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Datei (Standard: ausgabe)")
 
+    p_ahb = unter.add_parser("ahb", help="AHB-PDF lesen (Bedingungs- und Paketkatalog) und als JSON schreiben")
+    p_ahb.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren AHB-PDF")
+    p_ahb.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+
     args = parser.parse_args(argv)
 
     if args.kommando == "seiten":
@@ -47,7 +52,51 @@ def main(argv: list[str] | None = None) -> int:
         return _mig(args.pdf, args.ausgabe, args.af)
     if args.kommando == "service":
         return _service(args.pdf, args.ausgabe)
+    if args.kommando == "ahb":
+        return _ahb(args.pdf, args.ausgabe)
     return 2
+
+
+def _ahb(pdfs: list[str], ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.ahb import lies_ahb
+
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    fehler = 0
+    for pfad in pdfs:
+        ergebnis = lies_ahb(pfad)
+        p = ergebnis["pruefung"]
+        datei = ziel / (Path(pfad).stem + ".json")
+        datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+        d = ergebnis["dokument"]
+        print(f"{Path(pfad).name}")
+        print(f"  Version {d['version']}, Stand {d['stand']}, Stand MIG: {d['stand_mig'] or '-'}")
+        print(f"  Tabellenseiten: {p['tabellenseiten']}, Prüfidentifikatoren: {len(ergebnis['pruefidentifikatoren'])}, "
+              f"Bedingungen: {p['bedingungen']} {p['bedingungen_je_art']}, Pakete: {p['pakete']}")
+        ub = [u["nr"] for u in ergebnis["verweise_allgemeine_festlegungen"]]
+        if ub:
+            print(f"  Verweise auf die Allgemeinen Festlegungen: {', '.join(ub)}")
+        for nr in p["verwendet_ohne_text"]:
+            print(f"  verwendet ohne Text: [{nr['nr']}] (S. {', '.join(str(s) for s in nr['seiten'])})")
+        if p["pakete_ohne_eintrag"]:
+            print(f"  Pakete ohne Eintrag in der Übersicht: {p['pakete_ohne_eintrag']}")
+        if p["pakete_doppelt"]:
+            print(f"  Pakete doppelt: {p['pakete_doppelt']}")
+        if p["mit_varianten"]:
+            print(f"  Befund – abweichende Fassungen: {', '.join(f'[{n}]' for n in p['mit_varianten'])}")
+        if p["text_ohne_verwendung"]:
+            print(f"  Befund – Text ohne Verwendung: {', '.join(f'[{n}]' for n in p['text_ohne_verwendung'])}")
+        if p.get("seiten_ohne_spaltenueberschrift"):
+            s = p["seiten_ohne_spaltenueberschrift"]
+            print(f"  Befund – Spalte „Bedingung“ ohne Überschrift auf {len(s)} Seite(n): {', '.join(map(str, s))}")
+        if p["pakete_unbenutzt"]:
+            print(f"  Befund – Pakete ohne Verwendung: {', '.join(f'[{n}P]' for n in p['pakete_unbenutzt'])}")
+        print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
+        fehler += 0 if p["in_ordnung"] else 1
+    return 1 if fehler else 0
 
 
 def _service(pdf: str, ausgabe: str) -> int:

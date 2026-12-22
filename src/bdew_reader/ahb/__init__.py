@@ -1,4 +1,8 @@
 """BDEW_AHB_PDF_READER: Anwendungshandbuch (PDF) → JSON.
 
-Noch nicht umgesetzt. Darf nur ``bdew_reader.kern`` importieren.
+Darf nur ``bdew_reader.kern`` importieren.
 """
+
+from .leser import SCHEMA, lies_ahb
+
+__all__ = ["SCHEMA", "lies_ahb"]

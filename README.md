@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.4.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. AHB, EBD und Codelisten folgen.
+> **Stand 0.5.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, geprüft an allen 18 gültigen AHB; die Anwendungsfälle folgen. EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -67,6 +67,21 @@ Die MIG-JSON-Datei enthält:
 - `segmente`: Segmentlayout je Nr – Kopf, Kennung (z. B. `NAD+MS`), Gruppenpfad, Datenelementgruppen und Datenelemente mit Stelle, Status und Format (Standard und BDEW), Hinweis, Bezügen aus der Bemerkung, Codes mit Name und Beschreibung, Bemerkung, Beispiel, Seiten
 - `pruefung`: Selbstprüfung (Struktur = Layout, Anzahl Datenelemente und Codes, Warnungen)
 - `umschlag` (nur mit `--af`): UNA, UNB (vor) und UNZ (nach) mit Herkunft (MIG oder Allgemeine Festlegungen), Quelle und Abweichungen
+
+AHB lesen (Bedingungs- und Paketkatalog):
+
+```powershell
+python -m bdew_reader.cockpit ahb "UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf" --ausgabe ausgabe
+```
+
+Die AHB-JSON-Datei enthält:
+
+- `dokument`: Datei, Format, Version, Stand, „Stand MIG“ laut Titelblatt, Seitenzahl
+- `pruefidentifikatoren`: alle Prüfis des AHB
+- `bedingungen`: Katalog je Nummer – Art (Voraussetzung, Hinweis, Format, Wiederholbarkeit), Text, Fundseiten, abweichende Fassungen
+- `pakete`: Paketkatalog – Voraussetzung, Bedingungen, Hinweis
+- `verweise_allgemeine_festlegungen`: verwendete übergreifende Bedingungen `[UBn]`
+- `pruefung`: Selbstprüfung (jede verwendete Nummer hat einen Text, Befunde im Dokument)
 
 ## Tests
 
