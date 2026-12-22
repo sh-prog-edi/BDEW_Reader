@@ -1,5 +1,21 @@
 # Änderungen
 
+## 0.8.0 – 22.12.2026
+
+- **PID-Leser** (`bdew_reader.pid`, Schema `bdew-reader/pid/1`): Anwendungsübersicht der Prüfidentifikatoren.
+  - Tabelle 1 „Prüfidentifikator zu Prozessschritt“ mit allen 23 Spalten je Lfd. Nr.; Sparten als Wahrheitswert; „--“ als leer; EBD-Code und Codelisten aus der Spalte Code getrennt.
+  - Tupel-Übersicht, Objekteigenschaften, Erweiterte Zuordnungslogik (Voraussetzungen als Liste) und deren Legende.
+  - Verdichtung je Prüfidentifikator (AHB, Beschreibung, Sparten, Übertragungswege, Lfd. Nr.).
+  - `pruefung`: doppelte Lfd. Nr., Prüfi nicht fünfstellig, verwendete Tupel/Objekteigenschaften/Erweiterte Zuordnungen ohne Eintrag (Befund im Dokument), überdruckte Zellen.
+- **Cockpit:** Kommando `pid <pdf> [--ahb <ahb-json-ordner>]`; mit `--ahb` Abgleich der Prüfis PID ↔ AHB in beiden Richtungen und des Formats (Bericht `bdew-reader/abgleich-pid-ahb/1`).
+- Kern:
+  - Wörter tragen ihre Einzelzeichen; `teile_an_kanten()` trennt Wörter, die über eine Spaltenkante hinweg zusammengefügt wurden.
+  - `verbinde_woerter()` für aneinanderstoßende Wörter (mit Zeichendaten).
+- PID-Leser: Innerhalb einer Zelle werden aneinanderstoßende Wörter auch dann zusammengefügt, wenn sie in der Zeichenreihenfolge auseinanderliegen (wechselnde Teilschrift im Wort, „Überfü“ + „hrungszeitreihe“). Im Kern bleibt es bei direkten Nachbarn: dort würden sonst aneinanderstoßende Spaltenköpfe verschmelzen (UTILMD Gas S. 141, zweimal „Abhängigkeit|en“).
+  - Umbruch ohne Trennstrich: Hilfsfunktionen nach `kern/umbruch.py` verlegt (bisher AHB-Leser); Pfade brechen auch vor „/“ um.
+  - MIG-Ausgabe aller 18 MIG und AHB-Ausgabe aller 18 AHB unverändert.
+- Geprüft: PID 4.0 – 1.351 Prozessschritte, 483 Prüfis, 69 Tupel, 11 Objekteigenschaften, 10 Erweiterte Zuordnungen; alle 481 Prüfis der 18 AHB stehen in der PID-Übersicht.
+
 ## 0.7.1 – 22.12.2026
 
 - Cockpit: **je Dokument nur die aktuellste Fassung.** Die BDEW-Pakete enthalten neben der zum Umstellungstermin gültigen Fassung Fehlerkorrekturen bzw. außerordentliche Fassungen. `mig` und `ahb` wählen aus den übergebenen PDF je Format, Dokumentart, Sparte und Version die Fassung mit dem jüngsten Datum im Dateinamen und melden die übergangenen (`--alle-fassungen` schaltet das ab). `verknuepfe` verfährt mit den JSON ebenso und nimmt bei mehreren MIG derselben Version das aktuellste.

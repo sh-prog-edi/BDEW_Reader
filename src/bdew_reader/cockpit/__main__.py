@@ -54,6 +54,11 @@ def main(argv: list[str] | None = None) -> int:
     p_vk.add_argument("--ub", help="UB-JSON (Kommando ub): prüft, dass jede verwendete [UBn] definiert ist")
     p_vk.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die Berichte (Standard: ausgabe)")
 
+    p_pid = unter.add_parser("pid", help="PID-Übersicht (Prüfidentifikatoren zu Prozessschritten) lesen")
+    p_pid.add_argument("pdf", help="Pfad zum PDF der Anwendungsübersicht der Prüfidentifikatoren")
+    p_pid.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Prüfis in beiden Richtungen abgleichen")
+    p_pid.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+
     args = parser.parse_args(argv)
 
     if args.kommando == "seiten":
@@ -73,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         return _ahb(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "ub":
         return _ub(args.pdf, args.ausgabe)
+    if args.kommando == "pid":
+        return _pid(args.pdf, args.ahb, args.ausgabe)
     if args.kommando == "verknuepfe":
         return _verknuepfe(args.ahb, args.mig, args.ub, args.ausgabe)
     return 2
@@ -90,6 +97,55 @@ def _fassungen(pdfs: list[str], alle: bool) -> list[str]:
     if uebergangen:
         print()
     return gewaehlt
+
+
+def _pid(pdf: str, ahb_ordner: str | None, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.pid import lies_pid
+
+    ergebnis = lies_pid(pdf)
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    datei = ziel / (Path(pdf).stem + ".json")
+    datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    d, p = ergebnis["dokument"], ergebnis["pruefung"]
+    print(f"{Path(pdf).name}: Version {d['version']}, Stand {d['stand']}, {d['seiten']} Seiten")
+    print(f"  Prozessschritte {p['prozessschritte']}, Prüfidentifikatoren {p['pruefidentifikatoren']}, "
+          f"Tupel {p['tupel']}, Objekteigenschaften {p['objekteigenschaften']}, "
+          f"Erweiterte Zuordnungslogik {p['erweiterte_zuordnungslogik']}")
+    for schluessel, text in (("lfd_nr_doppelt", "Lfd. Nr. doppelt"),
+                             ("pruefi_nicht_fuenfstellig", "Prüfi nicht fünfstellig"),
+                             ("tupel_ohne_eintrag", "Befund: Tupel ohne Eintrag in der Tupel-Übersicht"),
+                             ("objekteigenschaft_ohne_eintrag", "Befund: Objekteigenschaft ohne Eintrag"),
+                             ("erweiterte_zuordnung_ohne_eintrag", "Befund: Erweiterte Zuordnung ohne Eintrag")):
+        if p[schluessel]:
+            print(f"  {text}: {', '.join(map(str, p[schluessel]))}")
+    for b in p["ueberdruckt"]:
+        print(f"  Befund: Lfd. Nr. {b['lfd_nr']} S. {b['seite']} Spalte {b['feld']} überdruckt: "
+              f"{' / '.join(b['texte'])}")
+    ok = p["in_ordnung"]
+    print(f"  Ergebnis: {'in Ordnung' if ok else 'PRÜFEN'} → {datei}")
+
+    if ahb_ordner:
+        from .pid_ahb import pruefe_pid_gegen_ahb
+        ahbs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ahb_ordner).glob("*.json"))]
+        ahbs = [a for a in ahbs if str(a.get("schema", "")).startswith("bdew-reader/ahb/")]
+        abgleich = pruefe_pid_gegen_ahb(ergebnis, ahbs)
+        datei_ab = ziel / (Path(pdf).stem + "_abgleich_AHB.json")
+        datei_ab.write_text(json.dumps(abgleich, ensure_ascii=False, indent=1), encoding="utf-8")
+        n = abgleich["anzahl"]
+        print(f"  Abgleich mit {len(ahbs)} AHB: PID {n['pid']}, AHB {n['ahb']}, gemeinsam {n['gemeinsam']}")
+        for e in abgleich["nur_pid"]:
+            print(f"    nur PID: {e['pruefi']} ({', '.join(e['ahb'])})")
+        for e in abgleich["nur_ahb"]:
+            print(f"    nur AHB: {e['pruefi']} ({', '.join(x['datei'] for x in e['ahb'])})")
+        for e in abgleich["ahb_abweichend"]:
+            print(f"    AHB abweichend: {e['pruefi']} PID {e['pid']} / AHB {e['ahb']}")
+        print(f"  Abgleich: {'in Ordnung' if abgleich['in_ordnung'] else 'PRÜFEN'} → {datei_ab}")
+        ok = ok and abgleich["in_ordnung"]
+    return 0 if ok else 1
 
 
 def _ub(pdf: str, ausgabe: str) -> int:

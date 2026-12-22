@@ -24,6 +24,8 @@ class Wort:
     schrift: str = ""
     groesse: float = 0.0
     farbe: tuple = ()
+    # Einzelzeichen (Text, x0, x1, Oberkante) – nur aus dem PDF gelesen, für Trennungen an Spaltenkanten
+    zeichen: tuple = field(default=(), compare=False, repr=False)
 
     @property
     def fett(self) -> bool:
@@ -151,11 +153,39 @@ def verschmelze_beruehrende(woerter: list[Wort]) -> list[Wort]:
             abstand = w.x0 - v.x1
             if (abs(w.oben - v.oben) < 1.0 and -1.0 < abstand < BERUEHRUNG
                     and ("Bold" in v.schrift) == ("Bold" in w.schrift)):
-                ergebnis[-1] = Wort(text=v.text + w.text, x0=v.x0, x1=max(v.x1, w.x1), oben=v.oben,
-                                    unten=max(v.unten, w.unten), schrift=v.schrift, groesse=v.groesse, farbe=v.farbe)
+                ergebnis[-1] = verbinde_woerter(v, w)
                 continue
         ergebnis.append(w)
     return ergebnis
+
+
+def verbinde_woerter(links: Wort, rechts: Wort) -> Wort:
+    """Fügt zwei aneinanderstoßende Wörter zu einem zusammen (Zeichendaten inklusive)."""
+    return Wort(text=links.text + rechts.text, x0=links.x0, x1=max(links.x1, rechts.x1), oben=links.oben,
+                unten=max(links.unten, rechts.unten), schrift=links.schrift, groesse=links.groesse,
+                farbe=links.farbe, zeichen=links.zeichen + rechts.zeichen)
+
+
+def teile_an_kanten(w: Wort, kanten: Iterable[float], toleranz: float = 0.5) -> list[Wort]:
+    """Trennt ein Wort an Spaltenkanten, wenn es über eine Kante hinweg zusammengefügt wurde
+    (Zellen ohne Abstand: „Aktivierung“ + „BIKO“ in benachbarten Spalten, PID).
+    Getrennt wird vor einem Zeichen, das an oder rechts einer Kante beginnt, deren
+    Vorgängerzeichen links davon liegt. Ohne Zeichendaten bleibt das Wort unverändert."""
+    if not w.zeichen:
+        return [w]
+    schnitte = [i for i in range(1, len(w.zeichen))
+                if any(w.zeichen[i - 1][1] < k - toleranz <= w.zeichen[i][1] for k in kanten)]
+    if not schnitte:
+        return [w]
+    teile, start = [], 0
+    for ende in schnitte + [len(w.zeichen)]:
+        z = w.zeichen[start:ende]
+        text = normalisiere("".join(c[0] for c in z))
+        if text:
+            teile.append(Wort(text=text, x0=z[0][1], x1=z[-1][2], oben=w.oben, unten=w.unten, schrift=w.schrift,
+                              groesse=w.groesse, farbe=w.farbe, zeichen=z))
+        start = ende
+    return teile
 
 
 # Abstand Oberkante → Grundlinie im Verhältnis zur Schriftgröße (Calibri, Fließ- und Tabellentext)
@@ -180,6 +210,7 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                 extra_attrs=["fontname", "size", "non_stroking_color"],
                 keep_blank_chars=False,
                 use_text_flow=False,
+                return_chars=True,
             )
             # Mathe-Schriften (CambriaMath: ∧ ∨ ⊻) haben sehr große Ober-/Unterlängen;
             # pdfplumber setzt ihre Oberkante dadurch ca. 2 Schriftgrößen zu tief.
@@ -207,6 +238,7 @@ def lies_seiten(pfad: str | Path, seiten: Iterable[int] | None = None) -> Iterat
                     schrift=schriftname(r.get("fontname", "")),
                     groesse=float(r.get("size") or 0.0),
                     farbe=tuple(farbe) if isinstance(farbe, (list, tuple)) else ((farbe,) if farbe is not None else ()),
+                    zeichen=tuple((c["text"], float(c["x0"]), float(c["x1"]), float(c["top"])) for c in r.get("chars", ())),
                 ))
             p.flush_cache()
             yield Seite(nummer=index, breite=float(p.width), hoehe=float(p.height),
