@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.12.0 – 22.12.2026
+
+- **Cockpit, `verweise`:** Bedingungen mit „entsprechendem Prüfidentifikator“ werden je Anwendungsfall aufgelöst (INVOIC [40] und [67], MSCONS [501], QUOTES [31], UTILMD Strom [292]).
+  - `codes_je_pruefi`: Codes je Prüfidentifikator, der die Bedingung verwendet; `codes_ohne_pruefi`: zusätzlich in allen Fällen („… oder Artikel-ID aus der Codeliste“).
+  - `einschraenkungen`: Zusatz hinter dem Prüfidentifikator, Fußnote der Zelle, nur ein Teil der Spalten (GPKE/GeLi Gas), auslaufend, Hinweis.
+  - `codes` enthält bei diesen Bedingungen nur noch die Codes der verwendeten Prüfidentifikatoren statt der ganzen Codeliste.
+  - Hinweis `pruefi_ohne_code`, wenn ein AHB einen Prüfidentifikator verwendet, zu dem die Codeliste nichts nennt.
+- **Codelisten-Leser:** eine fett beginnende Legende unter den Fußnoten (Artikelnummern S. 10, „X: für die Nutzung …“) zählt zum Kapiteltext und nicht mehr zur letzten Fußnote.
+
 ## 0.11.1 – 22.12.2026
 
 - **Cockpit:** `verweise`, `ebd --ahb` und `pid --ahb` verwenden aus den JSON-Ordnern je Dokument nur noch die aktuellste Fassung, wie bisher schon `verknuepfe`. JSON älterer Fassungen aus früheren Läufen werden mit „übergangen“ gemeldet und verfälschen das Ergebnis nicht mehr.

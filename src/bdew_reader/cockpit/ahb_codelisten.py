@@ -5,8 +5,11 @@ Konfigurationen im Kapitel 7 "…" die in der Spalte "Ebene" mit dem Wert "Messl
 vorhanden sind.“ werden zerlegt in Codeliste, Kapitel, Spalte und Wert, gegen die
 gelesenen Codelisten geprüft und in die betroffenen Codes aufgelöst.
 
+Verlangt die Bedingung den „entsprechenden Prüfidentifikator“, nennt ``codes_je_pruefi`` die Codes je
+Anwendungsfall (siehe ``codeliste_pruefi``).
+
 Was die Bedingung darüber hinaus verlangt und hier nicht entschieden werden kann
-(Prüfidentifikator, Bezug auf ein anderes Segment, Erläuterungstext …), steht unter
+(Bezug auf ein anderes Segment, Erläuterungstext …), steht unter
 ``offen``; die Codes sind dann nur die Obermenge.
 
 Eingaben sind die JSON-Ausgaben der Leser (``ahb`` und ``codeliste``).
@@ -17,6 +20,8 @@ from __future__ import annotations
 import re
 
 from bdew_reader.ahb.verweise import finde_verweise
+
+from .codeliste_pruefi import PruefiSpalten, codes_der_zeile
 
 SCHEMA = "bdew-reader/verknuepfung-ahb-codelisten/1"
 
@@ -44,6 +49,7 @@ _OFFEN = (
     ("mindestumfang", re.compile(r"Mindestumfang")),
     ("marktrolle", re.compile(r"jeweilige\s+Marktrolle")),
 )
+_PLATZHALTER = re.compile(r"[A-Za-z]{2,}-|-[A-Za-z]{2,}")   # „Messprodukt-Code-01“, „1-08-1-AGS-KG“
 _FUELLWOERTER = {"der", "des", "die", "und", "für", "den", "deutschen", "energiemarkt", "codeliste", "codelisten",
                  "edi", "energy", "bdew", "zu", "von"}
 
@@ -207,7 +213,46 @@ def zerlege_bedingung(text: str) -> list[dict]:
 
 # --- Auflösung ---------------------------------------------------------------------
 
-def _loese_auf(b: dict, text: str, listen: Codelisten, melde) -> dict:
+def _je_pruefi(liste: dict, tabellen: list[dict], codespalten: list[str | None], text: str,
+               verwendet: list[str]) -> dict | None:
+    """Codes je Prüfidentifikator, beschränkt auf die Anwendungsfälle, die die Bedingung verwenden;
+    None, wenn die Tabellen keine Prüfidentifikatoren nennen."""
+    texte = {k["nummer"]: k["text"] for k in liste["kapitel"]}
+    noten = {f["nr"]: f["text"] for f in liste.get("fussnoten", [])}
+    je: dict[str, list[str]] = {p: [] for p in verwendet}
+    einschraenkungen: list[dict] = []
+    ohne: list[str] = []
+    frei: set[tuple[str, str]] = set()        # (Prüfi, Code) in einer Zeile ohne Einschränkung
+    gefunden = False
+    # INVOIC [40]: „… mit dem entsprechenden Prüfidentifikator versehen sind oder Artikel-ID aus der Codeliste …“
+    auch_artikel_id = re.search(r"oder\s+Artikel-ID\s+aus\s+der\s+Codeliste", text)
+    for t, cs in zip(tabellen, codespalten):
+        ps = PruefiSpalten(t, texte.get(t["kapitel"], []), noten)
+        for z in t["zeilen"]:
+            codes = codes_der_zeile(z, cs)
+            if not ps.vorhanden:
+                if auch_artikel_id and cs == "ID":
+                    ohne.extend(c for c in codes if c not in ohne)
+                continue
+            gefunden = True
+            pruefis, grenzen = ps.zeile(z)
+            for p in pruefis:
+                if p in je:
+                    je[p].extend(c for c in codes if c not in je[p])
+            begrenzt = {p for g in grenzen for p in g["pruefidentifikatoren"]}
+            frei |= {(p, c) for p in pruefis if p not in begrenzt for c in codes}
+            for g in grenzen:
+                einschraenkungen.extend({"pruefidentifikator": p, "codes": codes, "art": g["art"], "text": g["text"]}
+                                        for p in g["pruefidentifikatoren"] if p in je)
+    if not gefunden:
+        return None
+    for g in einschraenkungen:
+        g["codes"] = [c for c in g["codes"] if (g["pruefidentifikator"], c) not in frei]
+    einschraenkungen = [g for g in einschraenkungen if g["codes"]]
+    return {"codes_je_pruefi": je, "codes_ohne_pruefi": ohne, "einschraenkungen": einschraenkungen}
+
+
+def _loese_auf(b: dict, text: str, listen: Codelisten, melde, verwendet: list[str]) -> dict:
     liste, kapitel_name = listen.finde(b["name"])
     e: dict = {"name": b["name"], "codeliste": None, "kapitel": [], "spalten": [], "filter": b["filter"],
                "codes": None, "offen": []}
@@ -265,6 +310,18 @@ def _loese_auf(b: dict, text: str, listen: Codelisten, melde) -> dict:
     # „in derselben Zeile wie der Produkt-Code“: gesucht ist nicht der Code der Zeile
     if "mindestumfang" in e["offen"] or re.search(r"derselben\s+Zeile\s+wie", text):
         return e
+    if "pruefidentifikator" in e["offen"] and (je := _je_pruefi(liste, tabellen, codespalten, text, verwendet)):
+        e["offen"].remove("pruefidentifikator")
+        e.update(je)
+        for p, codes in je["codes_je_pruefi"].items():
+            if not codes and not je["codes_ohne_pruefi"]:
+                melde("pruefi_ohne_code", f"{p} verwendet die Bedingung, {e['codeliste']} nennt dafür keinen Code")
+        if "OBIS" not in b["name"]:
+            e["codes"] = list(dict.fromkeys(
+                c for codes in [*je["codes_je_pruefi"].values(), je["codes_ohne_pruefi"]] for c in codes))
+            if any(_PLATZHALTER.search(c) for c in e["codes"]):
+                e["offen"].append("bildungsvorschrift")
+            return e
     # Codes: Zeilen der Tabellen, die alle Filter erfüllen. OBIS-Kennzahlen enthalten Platzhalter
     # (b = Kanal, e = Tarif) und werden nicht als Codes aufgelöst.
     if "OBIS" in b["name"]:
@@ -273,7 +330,6 @@ def _loese_auf(b: dict, text: str, listen: Codelisten, melde) -> dict:
     if "spalte" in e["offen"]:
         return e
     codes: list[str] = []
-    platzhalter = False
     getroffen = [False] * len(b["filter"])
     for t, cs in zip(tabellen, codespalten):
         zuordnung = [_spalten(t, f["spalte"]) for f in b["filter"]]
@@ -282,17 +338,13 @@ def _loese_auf(b: dict, text: str, listen: Codelisten, melde) -> dict:
         for z in t["zeilen"]:
             ok = [any(_passt(z["werte"].get(s, ""), f) for s in sp) for f, sp in zip(b["filter"], zuordnung)]
             getroffen = [a or c for a, c in zip(getroffen, ok)]
-            if all(ok) and cs and re.search(r"\w", code := z["werte"].get(cs, "")):
-                code = code.replace(" ", "") if re.fullmatch(r"[\d ]+", code) else code
-                if re.search(r"[A-Za-z]{2,}-|-[A-Za-z]{2,}", code):   # „Messprodukt-Code-01“, „1-08-1-AGS-KG“
-                    platzhalter = True
-                if code not in codes:
-                    codes.append(code)
+            if all(ok) and cs:
+                codes.extend(c for c in codes_der_zeile(z, cs) if c not in codes)
     for f, treffer in zip(b["filter"], getroffen):
         if tabellen and not treffer:
             melde("wert_fehlt", f"Spalte „{f['spalte']}“ enthält nirgends „{f.get('wert', 'einen Code')}“ "
                                 f"({e['codeliste']}, Kapitel {', '.join(nummern) or '–'})")
-    if platzhalter:
+    if any(_PLATZHALTER.search(c) for c in codes):
         e["offen"].append("bildungsvorschrift")
     e["codes"] = codes
     return e
@@ -324,7 +376,7 @@ def _verwendung(ahb: dict) -> dict[int, list[str]]:
     return {n: sorted(p) for n, p in ergebnis.items()}
 
 
-HINWEISE = {"kapitel_titel_abweichend", "kapitel_ohne_tabelle"}
+HINWEISE = {"kapitel_titel_abweichend", "kapitel_ohne_tabelle", "pruefi_ohne_code"}
 
 
 def verknuepfe_ahb_codelisten(ahbs: list[dict], codelisten: list[dict]) -> dict:
@@ -346,7 +398,8 @@ def verknuepfe_ahb_codelisten(ahbs: list[dict], codelisten: list[dict]) -> dict:
                 "nr": bed["nr"], "text": bed["text"],
                 "bedeutung": "erlaubte_codes" if _ERLAUBT.match(bed["text"]) else "bezug",
                 "pruefidentifikatoren": verwendung.get(bed["nr"], []),
-                "bezuege": [_loese_auf(b, bed["text"], listen, melde) for b in bezuege],
+                "bezuege": [_loese_auf(b, bed["text"], listen, melde, verwendung.get(bed["nr"], []))
+                            for b in bezuege],
             })
         zeilen = []
         for v in a.get("verweise", {}).get("codeliste", []):
@@ -374,6 +427,7 @@ def verknuepfe_ahb_codelisten(ahbs: list[dict], codelisten: list[dict]) -> dict:
             "bezuege": len(alle), "zugeordnet": sum(b["codeliste"] is not None for b in alle),
             "mit_codes": sum(bool(b["codes"]) for b in alle),
             "mit_codes_ohne_offene_punkte": sum(bool(b["codes"]) and not b["offen"] for b in alle),
+            "je_pruefi_aufgeloest": sum("codes_je_pruefi" in b for b in alle),
             "zeilen": sum(len(z["fundstellen"]) for a in ergebnis_ahb for z in a["zeilen"]),
         },
         "befunde": fehler,

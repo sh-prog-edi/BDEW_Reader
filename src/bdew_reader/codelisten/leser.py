@@ -67,6 +67,7 @@ def lies_codeliste(pfad: str | Path) -> dict:
         # freier Text: Überschriften, Absätze, Fußnoten (Ereignisse nach Lage sortiert)
         ereignisse: list[tuple[float, str, object]] = [(r.oben, "tabelle", r) for r in raster]
         fuss: list[list[Wort]] = []
+        legende = False        # fett beginnender Absatz unter den Fußnoten („X: für die Nutzung …“): Text
         for z in mit_fortsetzung(marken_verbinden(zeilen(frei))):
             u = ueberschrift(z)
             if u:
@@ -74,7 +75,8 @@ def lies_codeliste(pfad: str | Path) -> dict:
                 continue
             erstes = z[0]
             ist_fuss = erstes.x0 < links + 20 and ist_marke(z, grundgroesse(z))
-            if (ist_fuss or fuss) and z[0].oben > unter_letzter:
+            legende = not ist_fuss and (legende or bool(fuss) and erstes.fett)
+            if (ist_fuss or fuss and not legende) and z[0].oben > unter_letzter:
                 fuss.append(z)
             else:
                 ereignisse.append((z[0].oben, "absatz", z))
