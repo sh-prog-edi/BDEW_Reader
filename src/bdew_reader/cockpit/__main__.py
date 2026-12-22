@@ -195,13 +195,22 @@ def _kapitelpruefung(p: dict) -> None:
               f"laut Inhaltsverzeichnis auf S. {k['inhalt']}")
 
 
-def _lies_json(ordner: str, schema: str) -> list[dict]:
-    """Alle JSON-Dateien eines Ordners mit dem Schema (z. B. „bdew-reader/ahb/“)."""
+def _lies_json(ordner: str, schema: str) -> list[tuple]:
+    """(Pfad, Inhalt) der JSON-Dateien eines Ordners mit dem Schema (z. B. „bdew-reader/ahb/“).
+
+    Liegen dort noch Ausgaben älterer Fassungen (frühere Läufe), gilt je Dokument nur die aktuellste.
+    """
     import json
     from pathlib import Path
 
-    alle = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ordner).glob("*.json"))]
-    return [d for d in alle if isinstance(d, dict) and str(d.get("schema", "")).startswith(schema)]
+    from .fassungen import nur_aktuellste
+
+    alle = [(f, json.loads(f.read_text(encoding="utf-8"))) for f in sorted(Path(ordner).glob("*.json"))]
+    passend = [(f, d) for f, d in alle if isinstance(d, dict) and str(d.get("schema", "")).startswith(schema)]
+    gewaehlt, uebergangen = nur_aktuellste([d["dokument"]["datei"] for _, d in passend])
+    for name, grund in uebergangen:
+        print(f"übergangen: {name} – {grund}")
+    return [(f, d) for f, d in passend if d["dokument"]["datei"] in gewaehlt]
 
 
 def _verweise(ahb_ordner: str, codelisten_ordner: str, ausgabe: str) -> int:
@@ -210,8 +219,8 @@ def _verweise(ahb_ordner: str, codelisten_ordner: str, ausgabe: str) -> int:
 
     from .ahb_codelisten import verknuepfe_ahb_codelisten
 
-    ahbs = _lies_json(ahb_ordner, "bdew-reader/ahb/")
-    codelisten = _lies_json(codelisten_ordner, "bdew-reader/codeliste/")
+    ahbs = [d for _, d in _lies_json(ahb_ordner, "bdew-reader/ahb/")]
+    codelisten = [d for _, d in _lies_json(codelisten_ordner, "bdew-reader/codeliste/")]
     if not ahbs or not codelisten:
         print(f"keine Eingaben: {len(ahbs)} AHB in {ahb_ordner}, {len(codelisten)} Codelisten in {codelisten_ordner}")
         return 2
@@ -277,8 +286,7 @@ def _ebd(pdfs: list[str], ahb_ordner: str | None, ausgabe: str) -> int:
         print(f"  Ergebnis: {'in Ordnung' if ok else 'PRÜFEN'} → {datei}")
         if ahb_ordner:
             from .ebd_ahb import pruefe_ahb_gegen_ebd
-            ahbs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ahb_ordner).glob("*.json"))]
-            ahbs = [a for a in ahbs if str(a.get("schema", "")).startswith("bdew-reader/ahb/")]
+            ahbs = [d for _, d in _lies_json(ahb_ordner, "bdew-reader/ahb/")]
             ab = pruefe_ahb_gegen_ebd(ergebnis, ahbs)
             datei_ab = ziel / (Path(pdf).stem + "_abgleich_AHB.json")
             datei_ab.write_text(json.dumps(ab, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -325,8 +333,7 @@ def _pid(pdf: str, ahb_ordner: str | None, ausgabe: str) -> int:
 
     if ahb_ordner:
         from .pid_ahb import pruefe_pid_gegen_ahb
-        ahbs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ahb_ordner).glob("*.json"))]
-        ahbs = [a for a in ahbs if str(a.get("schema", "")).startswith("bdew-reader/ahb/")]
+        ahbs = [d for _, d in _lies_json(ahb_ordner, "bdew-reader/ahb/")]
         abgleich = pruefe_pid_gegen_ahb(ergebnis, ahbs)
         datei_ab = ziel / (Path(pdf).stem + "_abgleich_AHB.json")
         datei_ab.write_text(json.dumps(abgleich, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -373,27 +380,8 @@ def _verknuepfe(ahb_ordner: str, mig_ordner: str, ub_datei: str | None, ausgabe:
 
     from .verknuepfung import ordne_mig_zu, pruefe_ub, verknuepfe
 
-    def lade(ordner: str, praefix: str) -> list[tuple[Path, dict]]:
-        ergebnis = []
-        for f in sorted(Path(ordner).glob("*.json")):
-            d = json.loads(f.read_text(encoding="utf-8"))
-            if str(d.get("schema", "")).startswith(praefix):
-                ergebnis.append((f, d))
-        return ergebnis
-
-    from .fassungen import waehle_aktuellste
-
-    def aktuellste(liste: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
-        namen = [d["dokument"]["datei"] for _, d in liste]
-        gewaehlt, uebergangen = waehle_aktuellste(namen)
-        for n, grund in uebergangen:
-            if "nicht als" not in grund:
-                print(f"übergangen: {n} – {grund}")
-        erkannt = set(gewaehlt) | {n for n, g in uebergangen if "nicht als" in g}
-        return [(f, d) for f, d in liste if d["dokument"]["datei"] in erkannt]
-
-    ahbs = aktuellste(lade(ahb_ordner, "bdew-reader/ahb/"))
-    migs = [d for _, d in aktuellste(lade(mig_ordner, "bdew-reader/mig/"))]
+    ahbs = _lies_json(ahb_ordner, "bdew-reader/ahb/")
+    migs = [d for _, d in _lies_json(mig_ordner, "bdew-reader/mig/")]
     ub = json.loads(Path(ub_datei).read_text(encoding="utf-8")) if ub_datei else None
     ziel = Path(ausgabe)
     ziel.mkdir(parents=True, exist_ok=True)

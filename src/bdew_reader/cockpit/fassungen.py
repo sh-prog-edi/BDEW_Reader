@@ -103,3 +103,13 @@ def waehle_aktuellste_dokumente(namen: list[str]) -> tuple[list[str], list[tuple
             uebergangen.append((n, f"ältere Fassung ({datum}), aktuell: {Path(liste[-1][0]).name}"))
     reihenfolge = {n: i for i, n in enumerate(namen)}
     return sorted(gewaehlt, key=reihenfolge.get), uebergangen
+
+
+def nur_aktuellste(namen: list[str]) -> tuple[set[str], list[tuple[str, str]]]:
+    """Auswahl unter schon gelesenen Dokumenten: ältere Fassungen entfallen, Namen ohne
+    erkennbares Muster bleiben erhalten. MIG/AHB nach ihrem Namensmuster, alle übrigen wie Codelisten."""
+    mig_ahb = [n for n in namen if erkenne(n)]
+    andere = [n for n in namen if not erkenne(n)]
+    uebergangen = [x for liste in (waehle_aktuellste(mig_ahb)[1], waehle_aktuellste_dokumente(andere)[1])
+                   for x in liste if x[1].startswith("ältere Fassung")]
+    return set(namen) - {n for n, _ in uebergangen}, uebergangen
