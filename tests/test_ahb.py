@@ -171,6 +171,9 @@ class TestKatalog(unittest.TestCase):
         self.assertEqual(verbinde_zeile("nicht vor-", "handen ist"), "nicht vorhanden ist")
         self.assertEqual(verbinde_zeile("Ein-", "und Auszug"), "Ein- und Auszug")
         self.assertEqual(verbinde_zeile("Produkt Ad-", "hoc-Steuerkanal)"), "Produkt Ad-hoc-Steuerkanal)")
+        self.assertEqual(verbinde_zeile("ausfall-arbeits-", "summen-zeitreihe"), "ausfall-arbeits-summen-zeitreihe")
+        self.assertEqual(verbinde_zeile("gibt es nur bei", "- Marktlokationen"), "gibt es nur bei - Marktlokationen")
+        self.assertEqual(verbinde_zeile("Syntaxfehler", "-meldung"), "Syntaxfehler-meldung")
         self.assertEqual(verbinde_zeile("NAD+MR (Markt-", "Lokation)"), "NAD+MR (Markt-Lokation)")
 
     def test_art(self):

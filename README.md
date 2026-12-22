@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.5.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, geprüft an allen 18 gültigen AHB; die Anwendungsfälle folgen. EBD und Codelisten folgen.
+> **Stand 0.6.1:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. EBD und Codelisten folgen.
 
 ## Aufbau
 
@@ -68,7 +68,7 @@ Die MIG-JSON-Datei enthält:
 - `pruefung`: Selbstprüfung (Struktur = Layout, Anzahl Datenelemente und Codes, Warnungen)
 - `umschlag` (nur mit `--af`): UNA, UNB (vor) und UNZ (nach) mit Herkunft (MIG oder Allgemeine Festlegungen), Quelle und Abweichungen
 
-AHB lesen (Bedingungs- und Paketkatalog):
+AHB lesen (Kataloge, Anwendungsfälle, Verweise):
 
 ```powershell
 python -m bdew_reader.cockpit ahb "UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf" --ausgabe ausgabe
@@ -80,8 +80,11 @@ Die AHB-JSON-Datei enthält:
 - `pruefidentifikatoren`: alle Prüfis des AHB
 - `bedingungen`: Katalog je Nummer – Art (Voraussetzung, Hinweis, Format, Wiederholbarkeit), Text, Fundseiten, abweichende Fassungen
 - `pakete`: Paketkatalog – Voraussetzung, Bedingungen, Hinweis
+- `anwendungsfaelle`: je Prüfi Name, Kommunikation, Seiten und Zeilen (Abschnitt, Segmentgruppe, Segment, Datenelement, Code mit Nr, DE, Code, Beschreibung) mit Status als Text und Baum, z. B.
+  `"Muss [2061] ∧ ([479] ⊻ [480])"` → `{"und": [{"bedingung": 2061}, {"xoder": [{"bedingung": 479}, {"bedingung": 480}]}]}`
+- `verweise`: EBD (`E_nnnn`), Codelisten mit Nummer (`G_nnnn`, `S_nnnn`) und benannte Codelisten, jeweils mit Fundstellen
 - `verweise_allgemeine_festlegungen`: verwendete übergreifende Bedingungen `[UBn]`
-- `pruefung`: Selbstprüfung (jede verwendete Nummer hat einen Text, Befunde im Dokument)
+- `pruefung`: Selbstprüfung (jede verwendete Nummer hat einen Text, jeder Prüfi einen Anwendungsfall, Befunde im Dokument)
 
 ## Tests
 

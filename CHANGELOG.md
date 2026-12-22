@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.6.1 – 22.12.2026
+
+- Statusausdrücke: Ein **Hinweis** (500–899), der mit ∧ ohne Klammer neben ⊻/∨ steht, gilt für den ganzen übrigen Ausdruck (**Lesart A**, Festlegung 22.12.2026) → eindeutiger Baum `{"und": [Hinweis, Rest]}` statt `gemischt`; die Stelle wird als Hinweis gemeldet. Betrifft ORDERS S. 16, MSCONS S. 54 und S. 79. Der Knoten `gemischt` bleibt für ungeklammert gemischte Voraussetzungen (in den gültigen AHB keine).
+
+## 0.6.0 – 22.12.2026
+
+- **AHB-Leser: Anwendungsfälle** (Schema `bdew-reader/ahb/2`).
+  - Je Prüfi (APERAK, CONTRL: je Anwendungsfall-Name) Name, „Kommunikation von“, Seiten und alle Zeilen mit Eintrag in dieser Spalte: Abschnitt, Segmentgruppe, Segment, Datenelement, Code. Jede Zeile trägt ihren Kontext (Gruppe, Segment, **Nr** als Schlüssel zum MIG, DE).
+  - **Statusausdrücke als Baum** nach den Allgemeinen Festlegungen 6.4.6/6.9: AHB-Status Muss/Soll/Kann, Operanden X/M/S/K, mehrere Status je Zelle, Operatoren ∧ ∨ ⊻ ohne Rangfolge (gemischte Ketten ohne Klammern → Befund), Folge ohne Operator (Formatbedingung + Voraussetzung) als Knoten `folge`, Pakete `[nPx..y]`, `[UBn]`.
+  - **Verweise** wörtlich mit Fundstelle: EBD (`E_nnnn`), Codelisten mit Nummer (`G_nnnn`, `S_nnnn`), benannte Codelisten mit Kapitel – als Inventar für die nächsten Leser; verknüpft wird im Cockpit.
+  - Leseregeln: Spalten je Prüfi aus der Prüfi-Zeile bzw. den Namen; Zellen als Wortgruppen (ungleich breite Spalten, Ausdrücke über die Spaltengrenze); mehrere Tabellen je Seite; umbrochene Codes; doppelt gedruckte Zeichen; Umbruch ohne Trennstrich über den Wortschatz des Dokuments.
+  - `pruefung`: Anwendungsfälle, Zeilen je Art, Prüfis ohne Spalte, Bedingungen/Pakete in Ausdrücken ohne Katalogeintrag, Befunde der Statusausdrücke.
+- Kern: Lage der Operatoren in **CambriaMath** aus der Grundlinie (sonst rutschen ∧ ∨ ⊻ in die nächste Zeile); fett und normal werden nicht mehr verschmolzen („QUOTES“ + „Angebot“). MIG-Ausgabe aller 18 MIG unverändert.
+- Geprüft an allen 18 gültigen AHB.
+
 ## 0.5.0 – 22.12.2026
 
 - **AHB-Leser, erster Schritt: Kataloge** (`lies_ahb()`, Schema `bdew-reader/ahb/1`, Cockpit-Kommando `ahb`).

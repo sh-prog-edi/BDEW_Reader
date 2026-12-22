@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from bdew_reader.kern import Seite, Wort, normalisiere, verbinde, zeilen
 
@@ -106,6 +106,21 @@ class Paket:
 
 
 @dataclass
+class Spalte:
+    """Eine Anwendungsfall-Spalte (Prüfi) der Tabelle."""
+    schluessel: str               # Prüfidentifikator; ohne Prüfi (APERAK, CONTRL) der Name
+    links: float
+    rechts: float
+    name: str = ""                # Bezeichnung des Anwendungsfalls aus dem Kopf
+    kommunikation: str = ""       # „Kommunikation von“, z. B. „LF an NB“
+    pruefi: str = ""
+
+    def enthaelt(self, w: Wort) -> bool:
+        mitte = (w.x0 + w.x1) / 2
+        return self.links <= mitte < self.rechts
+
+
+@dataclass
 class Tabellenkopf:
     oben: float                   # Oberkante der Kopfzeile
     koerper_ab: float             # erste Zeile des Tabelleninhalts
@@ -115,6 +130,9 @@ class Tabellenkopf:
     bedingung_erschlossen: bool = False   # Überschrift „Bedingung“ fehlt im Dokument
     bis: float = math.inf                  # Ende des Tabellenbereichs auf der Seite
     fortsetzung: bool = False              # Kopf der Vorseite übernommen (kein eigener Kopf)
+    links: float = 0.0                     # linke Kante „EDIFACT Struktur“
+    beschreibung_x: float = 0.0            # linke Kante „Beschreibung“
+    spalten: list[Spalte] = field(default_factory=list)
 
 
 def _ist_fusszeile(seite: Seite, zeile: list[Wort]) -> bool:
@@ -128,10 +146,20 @@ def finde_tabellenkopf(seite: Seite) -> Tabellenkopf | None:
     gefüllt ist; ihre Kante wird dann aus dem Inhalt erschlossen
     (``bedingung_erschlossen``). Ohne Inhalt liegt sie am rechten Seitenrand.
     """
+    koepfe = finde_tabellenkoepfe(seite)
+    return koepfe[0] if koepfe else None
+
+
+def finde_tabellenkoepfe(seite: Seite) -> list[Tabellenkopf]:
+    """Alle Tabellenköpfe einer Seite (eine Seite kann zwei Tabellen enthalten,
+    z. B. PARTIN S. 43); jeder Bereich endet am nächsten Kopf (``bis``)."""
     zs = zeilen(seite.woerter)
+    koepfe: list[Tabellenkopf] = []
     for i, z in enumerate(zs):
         texte = [w.text for w in z]
         if texte[:2] != ["EDIFACT", "Struktur"]:
+            continue
+        if koepfe and z[0].oben < koepfe[-1].koerper_ab:
             continue
         beschreibung = next((w for w in z if w.text == "Beschreibung"), None)
         # Verweise in den Prüfi-Spalten: Ausdrücke beginnen teils weit links der
@@ -140,7 +168,9 @@ def finde_tabellenkopf(seite: Seite) -> Tabellenkopf | None:
         pruefi_x = beschreibung.x0 if beschreibung is not None else z[0].x0
         koerper_ab = z[0].unten
         pruefis: list[str] = []
+        nummern: list[Wort] = []
         pruefi_rechts = z[-1].x1
+        kopfzeilen = [z]
         for z2 in zs[i + 1:i + KOPF_ZEILEN_MAX]:
             t2 = [w.text for w in z2]
             if t2 and t2[0] == "Prüfidentifikator":
@@ -150,23 +180,112 @@ def finde_tabellenkopf(seite: Seite) -> Tabellenkopf | None:
                     pruefi_rechts = nummern[-1].x1
                 koerper_ab = z2[0].unten
                 break
+            kopfzeilen.append(z2)
         else:
+            kopfzeilen = [z]
             # ohne Prüfi-Zeile (APERAK) bzw. leere Zeile (CONTRL): Kopf endet vor der ersten
             # Zeile, die in der Spalte „EDIFACT Struktur“ beginnt
+            # (bzw. vor einer Zeile mit Inhalt in der Spalte „Beschreibung“, z. B. ein Code)
             grenze = beschreibung.x0 if beschreibung else z[0].x0 + 50
             for z2 in zs[i + 1:i + 10]:
-                if z2[0].x0 < grenze - 5:
+                if z2[0].x0 < grenze - 5 or any(
+                        w.x0 < grenze + NAME_ABSTAND and w.text not in _KOPF_BESCHREIBUNG for w in z2):
                     break
                 koerper_ab = z2[0].unten
+                kopfzeilen.append(z2)
         if "Bedingung" in texte:
-            return Tabellenkopf(oben=z[0].oben, koerper_ab=koerper_ab, bedingung_x=z[texte.index("Bedingung")].x0,
-                                pruefi_x=pruefi_x, pruefis=pruefis)
-        rumpf = [w for z2 in zs if z2[0].oben > koerper_ab and not _ist_fusszeile(seite, z2) for w in z2]
-        kante = _erschliesse_spalte(rumpf, pruefi_rechts)
-        return Tabellenkopf(oben=z[0].oben, koerper_ab=koerper_ab,
-                            bedingung_x=kante if kante is not None else seite.breite,
-                            pruefi_x=pruefi_x, pruefis=pruefis, bedingung_erschlossen=kante is not None)
-    return None
+            bedingung_x, erschlossen = z[texte.index("Bedingung")].x0, False
+        else:
+            rumpf = [w for z2 in zs if z2[0].oben > koerper_ab and not _ist_fusszeile(seite, z2) for w in z2]
+            kante = _erschliesse_spalte(rumpf, pruefi_rechts)
+            if kante is None and len(nummern) > 1:
+                # zu wenig Text für die häufigste Kante (UTILMD Strom S. 924): rechte Kante der
+                # letzten Prüfi-Spalte aus dem Abstand der Nummern, wenn rechts davon Text steht
+                mitten = [(w.x0 + w.x1) / 2 for w in nummern]
+                rechnerisch = mitten[-1] + (mitten[1] - mitten[0]) / 2
+                if any(w.x0 >= rechnerisch - 2 for w in rumpf):
+                    kante = rechnerisch
+            bedingung_x = kante if kante is not None else seite.breite
+            erschlossen = kante is not None
+        besch_x = beschreibung.x0 if beschreibung is not None else z[0].x0 + 80
+        spalten = _bestimme_spalten(kopfzeilen, nummern, besch_x, bedingung_x)
+        if koepfe:
+            koepfe[-1].bis = z[0].oben
+        koepfe.append(Tabellenkopf(oben=z[0].oben, koerper_ab=koerper_ab, bedingung_x=bedingung_x,
+                                   pruefi_x=pruefi_x, pruefis=pruefis, bedingung_erschlossen=erschlossen,
+                                   links=z[0].x0, beschreibung_x=besch_x, spalten=spalten))
+    return koepfe
+
+
+_KOPF_FEST = {"EDIFACT", "Struktur", "Beschreibung", "Bedingung"}
+_KOPF_BESCHREIBUNG = {"Kommunikation", "von", "Prüfidentifikator"}
+# Namen der Anwendungsfälle beginnen deutlich rechts der Spalte „Beschreibung“
+NAME_ABSTAND = 90.0
+
+
+def _bestimme_spalten(kopfzeilen: list[list[Wort]], nummern: list[Wort], besch_x: float,
+                      bedingung_x: float) -> list[Spalte]:
+    """Spalten je Anwendungsfall.
+
+    Mit Prüfi-Zeile: Mitte je Prüfi-Nummer, Breite = Abstand der Nummern (eine Spalte:
+    doppelter Abstand zur Spalte „Bedingung“). Ohne Prüfi (APERAK, CONTRL): Gruppen der
+    Kopfwörter, die sich waagerecht überlappen.
+    """
+    rechts_max = bedingung_x - SPALTE_TOLERANZ
+    if nummern:
+        mitten = [(w.x0 + w.x1) / 2 for w in nummern]
+        breite = mitten[1] - mitten[0] if len(mitten) > 1 else 2 * (rechts_max - mitten[0])
+        breite = min(breite, 120.0)
+        spalten = [Spalte(schluessel=w.text, pruefi=w.text, links=m - breite / 2, rechts=min(m + breite / 2, rechts_max))
+                   for w, m in zip(nummern, mitten)]
+        spalten[-1].rechts = max(spalten[-1].rechts, min(rechts_max, mitten[-1] + breite / 2))
+    else:
+        gruppen: list[list[float]] = []
+        for z in kopfzeilen:
+            for w in z:
+                if w.text in _KOPF_FEST or w.x0 < besch_x + NAME_ABSTAND or w.x0 >= rechts_max:
+                    continue
+                gruppen.append([w.x0, w.x1])
+        gruppen.sort()
+        verbunden: list[list[float]] = []
+        for g in gruppen:
+            if verbunden and g[0] <= verbunden[-1][1] + 0.5:
+                verbunden[-1][1] = max(verbunden[-1][1], g[1])
+            else:
+                verbunden.append(list(g))
+        if not verbunden:
+            return []
+        grenzen = [verbunden[0][0] - 8]
+        grenzen += [(a[1] + b[0]) / 2 for a, b in zip(verbunden, verbunden[1:])]
+        grenzen.append(rechts_max)
+        spalten = [Spalte(schluessel="", links=grenzen[k], rechts=grenzen[k + 1]) for k in range(len(verbunden))]
+    # Namen und „Kommunikation von“ aus den Kopfzeilen
+    kommunikation = False
+    rand: dict[int, float] = {}          # rechte Kante des letzten Wortes je Spalte
+    for z in kopfzeilen:
+        if z and z[0].text == "Kommunikation":
+            kommunikation = True
+            rand = {}
+        for k, s in enumerate(spalten):
+            ws = [w for w in z if w.text not in _KOPF_FEST and w.x0 >= besch_x + NAME_ABSTAND - 30 and s.enthaelt(w)]
+            if not ws:
+                continue
+            teil = " ".join(w.text for w in ws)
+            alt = s.kommunikation if kommunikation else s.name
+            # Umbruch ohne Trennstrich in der schmalen Spalte („normierte|r“)
+            if _umbruch_ohne_strich(alt, rand.get(k, 0), s.rechts, teil):
+                neu = alt + UMBRUCH + teil
+            else:
+                neu = verbinde_zeile(alt, teil)
+            rand[k] = ws[-1].x1
+            if kommunikation:
+                s.kommunikation = neu
+            else:
+                s.name = neu
+    for s in spalten:
+        if not s.schluessel:
+            s.schluessel = s.name
+    return spalten
 
 
 def _erschliesse_spalte(woerter: list[Wort], rechts_von: float) -> float | None:
@@ -227,8 +346,8 @@ def fortsetzung(seite: Seite, vorher: Tabellenkopf, eigener: Tabellenkopf | None
             break
     if erste is None:
         return None
-    return Tabellenkopf(oben=oben, koerper_ab=oben, bedingung_x=vorher.bedingung_x, pruefi_x=vorher.pruefi_x,
-                        pruefis=[], bedingung_erschlossen=False, bis=ende, fortsetzung=True)
+    return replace(vorher, oben=oben, koerper_ab=oben, pruefis=[], bedingung_erschlossen=False,
+                   bis=ende, fortsetzung=True)
 
 
 # Vor einer Nummer in der Zeile: Verweis im Text, kein neuer Eintrag
@@ -243,14 +362,78 @@ _TRENNUNG = re.compile(r"[a-zäöüß]-$")
 _ERGAENZUNG = {"und", "oder", "bzw.", "sowie", "bis"}
 
 
+# In schmalen Spalten brechen lange Wörter ohne Trennstrich um („normierte|r“,
+# „Nachrichtenbeschreibun|g“). Erkennung: das letzte Wort reicht bis an den
+# Spaltenrand, ist lang, endet auf einen Kleinbuchstaben, und die Folgezeile
+# beginnt klein.
+UMBRUCH_RAND = 6.0
+# Vorläufige Marke für eine solche Stelle; aufgelöst wird am Ende mit dem
+# Wortschatz des ganzen Dokuments (``loese_umbrueche``)
+UMBRUCH = "\u200b"
+_KURZE_WOERTER = {"zu", "in", "an", "um", "ab", "ob", "im", "am", "da", "so", "es", "er", "ja"}
+UMBRUCH_WORTLAENGE = 8
+
+
+def _umbruch_ohne_strich(vorher: str, letztes_x1: float, rand: float, danach: str) -> bool:
+    if not vorher or not danach:
+        return False
+    letztes = vorher.rsplit(" ", 1)[-1]
+    return (letztes_x1 >= rand - UMBRUCH_RAND and len(letztes) >= UMBRUCH_WORTLAENGE
+            and letztes[-1].islower() and danach[:1].islower())
+
+
+def _wortkern(text: str) -> str:
+    return text.strip(".,;:()[]„“\"'/")
+
+
+def loese_umbrueche(text: str, wortschatz: set[str], mitten: set[str] | None = None) -> str:
+    """Löst Marken für Umbrüche ohne Trennstrich auf. Zusammengezogen wird, wenn
+    das ganze Wort sonst im Dokument vorkommt, das Bruchstück nur 1–2 Buchstaben
+    hat oder das Bruchstück nirgends mitten in einer Zeile steht (also nur als
+    Rest eines umbrochenen Wortes vorkommt, z. B. „rmeldung“); sonst Leerzeichen
+    („Nachrichtenaussteller| bzw.“)."""
+    if UMBRUCH not in text:
+        return text
+    teile = text.split(UMBRUCH)
+    ergebnis = teile[0]
+    for teil in teile[1:]:
+        links = ergebnis.rsplit(" ", 1)[-1]
+        rechts = teil.split(" ", 1)[0]
+        kern_rechts = _wortkern(rechts)
+        zusammen = _wortkern(links + rechts)
+        nur_rest = mitten is not None and kern_rechts not in mitten
+        if zusammen in wortschatz or nur_rest or (len(kern_rechts) <= 2 and kern_rechts not in _KURZE_WOERTER):
+            ergebnis += teil
+        else:
+            ergebnis += " " + teil
+    return ergebnis
+
+
+def wortschatz_der_seite(seite: Seite) -> tuple[set[str], set[str]]:
+    """(alle Wörter, Wörter mitten in einer Zeile) der Seite."""
+    alle, mitten = set(), set()
+    for z in zeilen(seite.woerter):
+        for i, w in enumerate(z):
+            k = _wortkern(w.text)
+            alle.add(k)
+            if i > 0:
+                mitten.add(k)
+    return alle, mitten
+
+
 def verbinde_zeile(vorher: str, danach: str) -> str:
     """Verbindet Zeilen einer Zelle; hebt die Silbentrennung zwischen Kleinbuchstaben auf."""
     erstes = danach.split(" ", 1)[0] if danach else ""
-    # Folgewort mit eigenem Bindestrich: Kette wie „Ad-hoc-Steuerkanal“, Strich bleibt
-    if _TRENNUNG.search(vorher) and erstes[:1].islower() and erstes not in _ERGAENZUNG and "-" not in erstes:
+    # Folgewort mit eigenem Bindestrich im Wort: Kette wie „Ad-|hoc-Steuerkanal“,
+    # „Lieferanten-ausfall-arbeits-|summen-zeitreihe“, Strich bleibt
+    kette = re.search(r"-[A-Za-zÄÖÜäöüß0-9]", erstes) is not None
+    if _TRENNUNG.search(vorher) and erstes[:1].islower() and erstes not in _ERGAENZUNG and not kette:
         return vorher[:-1] + danach
     if vorher.endswith("-") and erstes in _ERGAENZUNG:
         return vorher + " " + danach
+    # „Syntaxfehler|-meldung“ (nicht bei einem Aufzählungsstrich „- Marktlokationen“)
+    if vorher and danach.startswith("-") and danach[1:2].isalpha() and vorher[-1].isalpha():
+        return vorher + danach
     return verbinde(vorher, danach)
 
 

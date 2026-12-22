@@ -208,12 +208,30 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 | Freitextzeile | `MP-ID Absender  X` | Beschreibung ohne Code |
 
 - Die **Nr** in Segmentzeilen ist der Schlüssel zum MIG (gleiche Nr im MIG der Version „Stand MIG“).
+- Erkennung (Leser 0.6.0):
+  - Spalte „EDIFACT Struktur“ enthält nur Kennungen (`SGn`, Segment, fünfstellige Nr, DE `nnnn`) → Segmentgruppe, Segment (+ Nr) bzw. Datenelement; sonstiger Text dort → **Abschnittszeile** (Name der Gruppe/des Segments).
+  - **Code**: fett, linksbündig an der Kante „Beschreibung“; der Name folgt ca. 30 pt rechts. Steht der erste Code in der Zeile des Datenelements, gehört er zu diesem.
+  - Alles andere setzt die laufende Zeile fort (umbrochene Beschreibung, umbrochene Ausdrücke).
+  - Segment- und DE-Nummern sowie Codes sind **fett**, Segmentkennungen in Segmentzeilen fett.
+- Zeilenarten im Verhältnis: je Segment genau eine Abschnittszeile davor (alle 18 AHB).
 
 **c) Statusausdrücke**
 - Beispiele: `Muss`, `Soll [1] ∧ [538]`, `Kann`, `X`, `X [918]`, `X ([67] ∧ ([529] ∨ [553]))`, `Muss [2061] ∧ ([479] ⊻ [480])`, `Soll [9P0..1]`, `S [155]`
 - Operatoren ∧ ∨ ⊻ in Schrift CambriaMath.
 - Pakete `[nPx..y]`, Wiederholbarkeiten `[2000]–[2499]`.
 - **Umbruch über mehrere Zeilen** in der schmalen Prüfi-Spalte → Zeilen wieder zusammenfügen.
+- **AHB-Status** (Segmentgruppe, Segment): Muss, Soll, Kann. **Operanden** (Datenelement, Code; AF 6.3): X sowie M, S, K = Muss, Soll, Kann, wenn die Nutzung vom Status des Segments abweicht (z. B. INVOIC „S [22]“, „M [23]“, CONTRL „S [1]“).
+- Eine Zelle kann **mehrere Status** enthalten („Muss [2]“ / „Soll [3]“ untereinander, AF 6.2.2).
+- **Keine Rangfolge** der Operatoren (AF 6.4.6): bei unterschiedlichen Operatoren geben Klammern die Gewichtung vor. Zwischen Formatbedingung und Voraussetzung steht **kein Operator** („[931] ∧ [932] [490]“).
+- Die Operatoren sind in **CambriaMath** gesetzt; deren Schriftmetrik liefert eine um rund 2 Schriftgrößen zu tiefe Oberkante → Lage aus der **Grundlinie** bestimmen, sonst landen ∧ ∨ ⊻ in der nächsten Zeile.
+- Einzelne Zeichen sind **doppelt gedruckt** (CONTRL S. 27: „∧ ∧“ an derselben Stelle).
+- **Spaltenbreite**: Die Prüfi-Spalten sind nicht immer gleich breit; Ausdrücke ragen über die rechnerische Spaltengrenze (INSRPT S. 11) oder beginnen schon im Bereich der Beschreibung (ORDERS S. 71, einzige Spalte 314–418 pt, „Muss“ bei 298 pt). Zellen benachbarter Spalten stehen in engen Tabellen fast lückenlos (MSCONS S. 40). Zuordnung daher über **Wortgruppen**: dicht stehende Wörter (< 6 pt Abstand) bilden eine Zelle, ein neuer Status beginnt eine neue, eine Gruppe breiter als eine Spalte wird an der größten Lücke geteilt.
+- Befunde in den gültigen AHB (im PDF so):
+  - Buchstabe **„V“ statt ∨** (INVOIC S. 52; Festlegung: „V“ = ODER), kleines **„x“ statt X** (PARTIN S. 80, UTILMD Gas S. 222, UTILMD Strom S. 88; Festlegung: = X);
+  - **Ausdruck ohne Status** (UTILTS S. 37/39: „[9P0..1]“, „[10P0..1]“ ohne X);
+  - **Hinweis ohne Klammer** neben ⊻ (ORDERS S. 16 „[951] [522] ∧ ([2] ∧ [18]) ⊻ [19]“, MSCONS S. 54 „[151] ⊻ [152] ∧ (([523] ∨ [525]))“, MSCONS S. 79 „([35] ∧ [36]) ⊻ ([32] ∧ [42]) ∧ [510]“). Die Voraussetzungen sind vollständig geklammert; offen ist nur, wem der Hinweis gilt. **Festlegung (22.12.2026, Lesart A):** Der Hinweis gilt für den ganzen übrigen Ausdruck. Ungeklammert gemischte *Voraussetzungen* kommen in den gültigen AHB nicht vor;
+  - **weiterer Status in der Spalte „Beschreibung“** statt in der Prüfi-Spalte (INVOIC S. 27/28: „Soll [19] ∧ [1]“ bei 178 pt; UTILMD Strom S. 869) – bei nur einer Prüfi-Spalte eindeutig, wird als Status gelesen und gemeldet;
+  - Pakete mit offener Obergrenze „[2P0..n]“ (UTILMD Strom).
 
 **d) Spalte Bedingung**
 - Bedingungstexte stehen neben der Zeile, an der sie zuerst gebraucht werden: `[494] Das hier genannte Datum muss …`, `[931] Format: ZZZ = +00`.
@@ -227,13 +245,23 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 **e) Umbrüche in schmalen Spalten**
 - Codes und Namen brechen mitten im Wort um: „MSCON|S“, „Nachrichtenbeschreibun|g“, „Transaktionsgrundergän|zung“.
 - Silbentrennung mit Strich am Zeilenende („vor-|handen“); daneben echte Bindestriche („Ad-|hoc-Steuerkanal“, „Markt-|Lokation“) und Ergänzungsstriche („Ein-| und Auszug“).
+- Umbruch **ohne Trennstrich** („Anwendungssystemfehle|rmeldung“, „normierte|r“) ist an der Lage allein nicht von einem normalen Zeilenwechsel zu unterscheiden („Nachrichtenaussteller| bzw.“). Entscheidung über den Wortschatz des Dokuments: zusammenziehen, wenn das ganze Wort sonst vorkommt, das Bruchstück nur 1–2 Buchstaben hat oder nirgends mitten in einer Zeile steht.
+- **Codes brechen um** („ORDER|S“) und ein fetter Code grenzt teils ohne Abstand an seinen Namen („QUOTES“ + „Angebot“) → Fett und normal nicht verschmelzen.
 
 **f) Übersicht der Pakete**
 - Spalten Paket | Paketvoraussetzung(en) | Bedingungen; „--“ = keine Voraussetzung, Text ohne Nummer = Hinweis (Standardpaket `[1P]`).
 - Endet teils mitten auf der Seite; danach folgt Fließtext (REMADV S. 5).
 - Voraussetzungen können Operatoren und sonstige Zeichen enthalten (UTILTS `[9P]`: „X [50] ∧ [528]“).
 
-**g) Übergreifende Bedingungen**
+**g) Mehrere Tabellen je Seite**
+- Eine Seite kann zwei Anwendungsübersichten enthalten (PARTIN S. 43: Kapitelüberschrift und neuer Kopf mitten auf der Seite).
+
+**h) Verweise auf andere Dokumente**
+- **EBD**: `E_nnnn` als Code („EBD Nr. E_0406“, z. B. in AJT DE4465/DE1082) und in Bedingungen („AJT+A02+E_1008“).
+- **Codelisten mit Nummer**: `G_nnnn` (Gas) und `S_nnnn` (Strom), als Code „Codeliste Gas Nr. G_0049“ und in Bedingungen.
+- **Benannte Codelisten** in Bedingungen und Beschreibungen, teils mit Kapitel: Konfigurationen, Verwendungszwecke, OBIS-Kennzahlen und Medien, Artikelnummern und Artikel-ID, Gruppenartikel- und Artikel-ID, europäische Ländercodes, Standard-Messprodukte Gas. Schreibweisen schwanken („Codeliste der OBIS-Kennzahlen und Medien“ / „… für den deutschen Energiemarkt“).
+
+**i) Übergreifende Bedingungen**
 - `[UB1]`–`[UB3]` werden im AHB nur verwendet; definiert sind sie in den Allgemeinen Festlegungen („Übergreifende Bedingungen für Zeitpunktangaben“).
 
 ### 3.4 Besonderheiten einzelner Dokumente
@@ -252,7 +280,7 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 1. Tabellen über den Kopf „EDIFACT Struktur …“ finden; Seiten ohne Kopf direkt nach einer Tabellenseite als Fortsetzung lesen (bis zur ersten Kapitelüberschrift).
 2. Spaltengrenzen **je Tabelle** aus der Lage der Prüfi-Zahlen (bzw. der Anwendungsfall-Namen) ableiten.
 3. Physische Zeilen zu logischen Zeilen zusammenfügen; Anker ist die Spalte EDIFACT Struktur.
-4. Statusausdrücke je Prüfi und Bedingungstexte einsammeln; Bedingungen je Nummer entdoppeln.
+4. Statusausdrücke je Prüfi (Wortgruppen) und Bedingungstexte einsammeln; Bedingungen je Nummer entdoppeln; Ausdrücke als Baum.
 5. Pakete aus dem Kapitel „Übersicht der Pakete“ lesen.
 6. Jede Segmentzeile über die Nr dem MIG der Version „Stand MIG“ zuordnen (Prüfung: jede Nr existiert dort).
 

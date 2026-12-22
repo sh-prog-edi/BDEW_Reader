@@ -10,6 +10,8 @@ Aufruf:
 
 from __future__ import annotations
 
+import re
+
 import argparse
 import sys
 
@@ -33,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
     p_service.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Datei (Standard: ausgabe)")
 
-    p_ahb = unter.add_parser("ahb", help="AHB-PDF lesen (Bedingungs- und Paketkatalog) und als JSON schreiben")
+    p_ahb = unter.add_parser("ahb", help="AHB-PDF lesen (Kataloge, Anwendungsfälle, Verweise) und als JSON schreiben")
     p_ahb.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren AHB-PDF")
     p_ahb.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
 
@@ -76,6 +78,22 @@ def _ahb(pdfs: list[str], ausgabe: str) -> int:
         print(f"  Version {d['version']}, Stand {d['stand']}, Stand MIG: {d['stand_mig'] or '-'}")
         print(f"  Tabellenseiten: {p['tabellenseiten']}, Prüfidentifikatoren: {len(ergebnis['pruefidentifikatoren'])}, "
               f"Bedingungen: {p['bedingungen']} {p['bedingungen_je_art']}, Pakete: {p['pakete']}")
+        print(f"  Anwendungsfälle: {p['anwendungsfaelle']}, Zeilen: {p['zeilen']} {p['zeilen_je_art']}")
+        v = ergebnis["verweise"]
+        print(f"  Verweise: EBD {len(v['ebd'])}, Codelisten-Nr. {len(v['codeliste_nr'])}, "
+              f"benannte Codelisten {len(v['codeliste'])}")
+        for nr in p["pruefis_ohne_spalte"]:
+            print(f"  Prüfi ohne Anwendungsfall: {nr}")
+        if p["ausdruck_ohne_text"]:
+            print(f"  in Ausdrücken ohne Text: {', '.join(f'[{n}]' for n in p['ausdruck_ohne_text'])}")
+        arten: dict[str, list] = {}
+        for b in p["status_befunde"]:
+            art = re.sub(r"\[\d+\](?:/\[\d+\])*", "[n]", b["befund"].split(":")[0].split(" (")[0])
+            arten.setdefault(art, []).append(b)
+        for art, liste in arten.items():
+            stellen = ", ".join(sorted({f"S. {b['seite']}" for b in liste}, key=lambda s: int(s[3:]))[:8])
+            vorsatz = "nicht lesbar" if art.startswith("nicht lesbar") else "Befund"
+            print(f"  {vorsatz} – {art}: {len(liste)}× ({stellen})")
         ub = [u["nr"] for u in ergebnis["verweise_allgemeine_festlegungen"]]
         if ub:
             print(f"  Verweise auf die Allgemeinen Festlegungen: {', '.join(ub)}")

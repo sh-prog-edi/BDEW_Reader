@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "bdew-reader/ahb/1",
+  "$id": "bdew-reader/ahb/2",
   "title": "AHB – Ausgabe des BDEW_AHB_PDF_READER",
-  "description": "Stand 0.5.0: Bedingungs- und Paketkatalog eines Anwendungshandbuchs. Die Anwendungsfälle (Zeilen mit Statusausdrücken je Prüfidentifikator) folgen.",
+  "description": "Stand 0.6.0: Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfidentifikator mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten.",
   "type": "object",
   "required": [
     "schema",
@@ -11,11 +11,13 @@
     "bedingungen",
     "pakete",
     "verweise_allgemeine_festlegungen",
-    "pruefung"
+    "pruefung",
+    "anwendungsfaelle",
+    "verweise"
   ],
   "properties": {
     "schema": {
-      "const": "bdew-reader/ahb/1"
+      "const": "bdew-reader/ahb/2"
     },
     "dokument": {
       "type": "object",
@@ -144,11 +146,13 @@
           }
         },
         "seiten_ohne_spaltenueberschrift": {
-     "type": "array",
-     "items": {"type": "integer"},
-     "description": "Befund im Dokument: Spalte „Bedingung“ gefüllt, Überschrift fehlt; Kante aus dem Inhalt erschlossen"
-    },
-    "pakete_doppelt": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Befund im Dokument: Spalte „Bedingung“ gefüllt, Überschrift fehlt; Kante aus dem Inhalt erschlossen"
+        },
+        "pakete_doppelt": {
           "type": "array",
           "items": {
             "type": "integer"
@@ -156,6 +160,127 @@
         },
         "in_ordnung": {
           "type": "boolean"
+        },
+        "fortsetzungsseiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Seiten, auf denen eine Tabelle ohne wiederholten Kopf weiterläuft"
+        },
+        "anwendungsfaelle": {
+          "type": "integer"
+        },
+        "zeilen": {
+          "type": "integer"
+        },
+        "zeilen_je_art": {
+          "type": "object"
+        },
+        "pruefis_ohne_spalte": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Prüfis aus der Prüfi-Zeile ohne Anwendungsfall (Lesefehler)"
+        },
+        "ausdruck_ohne_text": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "description": "Bedingungen in Statusausdrücken ohne Text im Katalog"
+        },
+        "ausdruck_paket_ohne_eintrag": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "status_befunde": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "seite": {
+                "type": "integer"
+              },
+              "spalte": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "befund": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Befunde zu Statusausdrücken: gemischte Operatoren ohne Klammern, „V“ statt ∨, Ausdruck ohne Status (im Dokument) bzw. nicht lesbar (Lesefehler)"
+        },
+        "status_unlesbar": {
+          "type": "integer"
+        }
+      }
+    },
+    "anwendungsfaelle": {
+      "type": "array",
+      "description": "Je Spalte (Prüfi) einer Anwendungsübersicht; ohne Prüfi (APERAK, CONTRL) über den Namen",
+      "items": {
+        "$ref": "#/$defs/anwendungsfall"
+      }
+    },
+    "verweise": {
+      "type": "object",
+      "description": "Verweise auf andere Dokumente, wörtlich mit Fundstelle; verknüpft wird im Cockpit",
+      "required": [
+        "ebd",
+        "codeliste_nr",
+        "codeliste"
+      ],
+      "properties": {
+        "ebd": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/verweis_kennung"
+          }
+        },
+        "codeliste_nr": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/verweis_kennung"
+          }
+        },
+        "codeliste": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "fundstellen",
+              "anzahl"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kapitel": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fundstellen": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/fundstelle"
+                }
+              },
+              "anzahl": {
+                "type": "integer"
+              }
+            }
+          }
         }
       }
     }
@@ -259,6 +384,320 @@
           "type": "string"
         },
         "seite": {
+          "type": "integer"
+        }
+      }
+    },
+    "knoten": {
+      "type": "object",
+      "description": "Ausdrucksknoten: {bedingung}, {paket,min?,max?}, {ub}, {und|oder|xoder|folge: [..]}, {gemischt: [..], operatoren}",
+      "oneOf": [
+        {
+          "required": [
+            "bedingung"
+          ],
+          "properties": {
+            "bedingung": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "paket"
+          ],
+          "properties": {
+            "paket": {
+              "type": "integer"
+            },
+            "min": {
+              "type": "integer"
+            },
+            "max": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "const": "n"
+                }
+              ],
+              "description": "„n“ = unbegrenzt"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "ub"
+          ],
+          "properties": {
+            "ub": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "und"
+          ],
+          "properties": {
+            "und": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/knoten"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "oder"
+          ],
+          "properties": {
+            "oder": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/knoten"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "xoder"
+          ],
+          "properties": {
+            "xoder": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/knoten"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "folge"
+          ],
+          "description": "Folge ohne Operator, z. B. Formatbedingung + Voraussetzung (AF 6.4.6)",
+          "properties": {
+            "folge": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/knoten"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": [
+            "gemischt",
+            "operatoren"
+          ],
+          "description": "unterschiedliche Operatoren ohne Klammern zwischen Voraussetzungen (Befund); ein ungeklammerter Hinweis wird nach Lesart A als {und: [Hinweis, Rest]} aufgelöst",
+          "properties": {
+            "gemischt": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/knoten"
+              }
+            },
+            "operatoren": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "∧",
+                  "∨",
+                  "⊻"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "zelle": {
+      "type": "object",
+      "required": [
+        "text",
+        "teile"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Zelleninhalt wie im PDF"
+        },
+        "teile": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "enum": [
+                  "Muss",
+                  "Soll",
+                  "Kann",
+                  "X",
+                  "M",
+                  "S",
+                  "K"
+                ],
+                "description": "AHB-Status (Muss, Soll, Kann) bzw. Operand (X, M, S, K; AF 6.3)"
+              },
+              "ausdruck": {
+                "$ref": "#/$defs/knoten"
+              }
+            }
+          }
+        },
+        "befunde": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "zeile": {
+      "type": "object",
+      "required": [
+        "seite",
+        "art"
+      ],
+      "properties": {
+        "seite": {
+          "type": "integer"
+        },
+        "art": {
+          "enum": [
+            "abschnitt",
+            "segmentgruppe",
+            "segment",
+            "datenelement",
+            "code"
+          ]
+        },
+        "abschnitt": {
+          "type": "string"
+        },
+        "gruppe": {
+          "type": "string"
+        },
+        "segment": {
+          "type": "string"
+        },
+        "nr": {
+          "type": "string",
+          "description": "Nr des Segments (Schlüssel zum MIG), auch an Datenelement- und Codezeilen"
+        },
+        "de": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "beschreibung": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/zelle"
+        }
+      }
+    },
+    "anwendungsfall": {
+      "type": "object",
+      "required": [
+        "name",
+        "seiten",
+        "zeilen"
+      ],
+      "properties": {
+        "pruefi": {
+          "type": "string",
+          "pattern": "^\\d{5}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kommunikation": {
+          "type": "string"
+        },
+        "seiten": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "zeilen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/zeile"
+          }
+        }
+      }
+    },
+    "fundstelle": {
+      "type": "object",
+      "required": [
+        "ort"
+      ],
+      "properties": {
+        "ort": {
+          "enum": [
+            "bedingung",
+            "zeile"
+          ]
+        },
+        "bedingung": {
+          "type": "integer"
+        },
+        "seite": {
+          "type": "integer"
+        },
+        "nr": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "verweis_kennung": {
+      "type": "object",
+      "required": [
+        "kennung",
+        "fundstellen",
+        "anzahl"
+      ],
+      "properties": {
+        "kennung": {
+          "type": "string",
+          "pattern": "^[EGS]_\\d{4}$"
+        },
+        "sparte": {
+          "enum": [
+            "Gas",
+            "Strom"
+          ]
+        },
+        "fundstellen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fundstelle"
+          }
+        },
+        "anzahl": {
           "type": "integer"
         }
       }
