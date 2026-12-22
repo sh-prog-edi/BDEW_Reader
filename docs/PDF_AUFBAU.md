@@ -337,7 +337,42 @@ Gemessen an den gültigen Fassungen (Stand 22.12.2026): Konfigurationen 1.4 FK 1
 
 ## 5. Entscheidungsbaum-Diagramme (EBD)
 
-*folgt*
+Gemessen an „Entscheidungsbaum-Diagramme und Codelisten“ 4.3 FK 19.11.2026 (834 S., quer). Ein Dokument für alle Prozesse: 362 EBD, davon 240 mit Prüfschritt-Tabelle, 53 nur mit Text, 66 nur mit Codelisten; 2316 Prüfschritte; 123 Codelisten (99 verschiedene) mit 407 Einträgen.
+
+### 5.1 Gliederung
+
+- Kapitel nach Prozessen („6 GPKE“, „13 Abrechnung …“), fett, nummeriert, x0 ≤ 80 pt. Die Inhaltsverzeichniszeilen (mit Punktreihe und Seitenzahl) sind keine Überschriften.
+- EBD-Überschrift „6.2.1 E_0614_Kündigung prüfen“: Schlüssel `E_nnnn` (bei Codelisten `G_nnnn`, `S_nnnn`, `GS_nnnn`), meist mit „_“ vor dem Namen, teils mit Leerzeichen; lange Titel brechen in eine zweite Zeile um.
+- Abschnitt zum Diagramm, fett, eingerückt (x0 ≈ 113 pt), ohne Nummer: „AD: Kündigung“, „SD: …“.
+- Vor der Tabelle: Zellen „Prüfende Rolle: NB“ und teils „Kommentar aus AD: …“ (eigene kleine Tabellen über der EBD-Tabelle).
+- „(Basiert auf EBD E_0401 …)“ in der Überschrift oder im Text: Varianten eines EBD.
+- Codelisten stehen unter dem EBD, dessen Nummer sie als Präfix tragen (13.6.1 → 13.6.1.1 „G_0011_…“). Dieselbe Codeliste kommt unter mehreren EBD vor (G_0016 viermal) – in 4.3 inhaltlich gleich bis auf G_0083 (E_2014 mit „Unbekannte Marktlokation, Messlokation“, E_2016 nur „Unbekannte Messlokation“).
+- Ohne Tabelle, Text und Codeliste: E_0452, E_0443, E_3004 (nur Überschrift). G_0088: nur der Satz „Es ist die Codeliste G_0079 zu nutzen.“
+
+### 5.2 Prüfschritt-Tabelle
+
+- Spalten: Nr. | Prüfschritt | Prüfergebnis | Code | Hinweis. Kopf blaugrau wie in den Codelisten.
+- Ein Prüfschritt hat meist zwei Zeilen (ja/nein), die Zellen Nr. und Prüfschritt sind über beide verbunden.
+- Prüfergebnis: „ja → 20“, „nein“ (mit Code A01 … und Hinweis „Cluster: Ablehnung …“), „→ 110“ (ohne Bedingung), „ja → Ende“, „--“ mit Code. Der Pfeil ist im PDF „→“, in der Word-Fassung teils ein Symbolzeichen (Wingdings „à“, U+F0E0).
+- **Mehrere Ergebnisse in einer Zelle ohne Rahmen dazwischen** („ja → 150“ über „nein“): nach der Höhe der Textzeilen teilen; Code und Hinweis der gleichen Höhe zuordnen.
+- **Gleiche Nummer, eigene Prüfschritte** („7*“ in E_0047 u. a.): eigene Zelle im Prüfschritt auf derselben Seite → eigener Schritt.
+- **Seitenwechsel** mitten im Prüfschritt: auf der Folgeseite ohne Nr.; die Frage wird teils wiederholt (länger als auf der Vorseite) → ersetzt den Anfang. Steht auf der Folgeseite ein ja/nein, ist es ein eigenes Ergebnis; sonst setzt die Zeile den Hinweis fort.
+- Kopflose Folgeseite mit anderer Spaltenaufteilung (E_0049): Kanten der eigenen Seite verwenden, wenn die Spaltenzahl stimmt.
+- **Zwischentitel**: farbige Zeile über die ganze Breite („Je Marktlokation …“, E_0594) – gehört nicht zum Kopf.
+- **Farbige Nr.** (E_0406/E_0407 Netznutzungsrechnung, Legende im Text): grau = Kopfebene, grün = Positionsebene, gelb = Summenebene. Farbige Datenzellen sind kein Kopf: Kopf ist nur, was farbig über der ersten weißen Zelle liegt.
+- **Rücksprünge** (Folge kleiner als die eigene Nr.): 58, alle gewollt (Schleife je Position, Zeitraum oder Lokation).
+- **Ende ohne Code**: 87 Ergebnisse ohne Folgeschritt, Code und Verweis – das Ergebnis ist eine Zustimmung ohne Antwortcode oder ein Hinweis („Aufnahme in …“).
+- Verweise auf andere EBD im Hinweis („EBD E_0621_Prüfen, ob …“) – der Unterstrich folgt direkt auf die Nummer.
+- Weitere Tabellen (Beispiele, Legenden) unter einem EBD: getrennt aufbewahren.
+
+### 5.3 Codelisten-Tabellen
+
+- Spalten: Code | Name/Beschreibung | Nutzung (je Codeliste leicht verschieden). Eine Zeile mit Nutzung ist ein eigener Eintrag, auch auf einer Folgeseite ohne Code-Spalte.
+
+### 5.4 Abgleich
+
+- Word-Fassung: 4945 von 4947 Ergebniszeilen gleich; die beiden anderen sind Fehler der Word-Fassung („ja à23“ ohne Leerzeichen).
+- Alle 239 EBD und 96 Codelisten, auf die die 18 gültigen AHB verweisen, sind im Dokument vorhanden.
 
 ## 6. Weitere Dokumente
 

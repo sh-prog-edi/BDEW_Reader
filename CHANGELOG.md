@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.10.0 – 22.12.2026
+
+- **EBD-Leser** (`bdew_reader.ebd`, Schema `bdew-reader/ebd/1`): „Entscheidungsbaum-Diagramme und Codelisten“.
+  - Je EBD: Code, Nummer, Name, Kapitel, Abschnitt (AD/SD), Seiten, Text, „Basiert auf“, Prüfende Rolle, Kommentar aus AD/SD.
+  - Prüfschritte mit Nr., Frage, Hinweis und Ergebnissen (ja/nein/ohne Bedingung, Folgeschritt oder „Ende“, Antwortcode, Hinweis, Verweise auf andere EBD); Zwischentitel; Markierung der Nr. (Kopf-/Positions-/Summenebene).
+  - Mehrere Ergebnisse in einer Zelle, gleiche Nummer mit eigenen Prüfschritten („7*“), Prüfschritte über den Seitenwechsel.
+  - Codelisten (`G_`, `S_`, `GS_`) mit Einträgen, dem übergeordneten EBD zugeordnet; weitere Tabellen getrennt.
+  - `pruefung`: EBD/Codelisten ohne Tabelle, doppelte EBD, mehrfach vorkommende Codelisten (gleich/unterschiedlich), Sprünge ohne Ziel, Rücksprünge, Ende ohne Code, Verweise auf unbekannte EBD.
+- **Cockpit:** Kommando `ebd <pdf> [--ahb <ahb-json-ordner>]`; mit `--ahb` Prüfung, ob alle EBD und Codelisten, auf die die AHB verweisen, im Dokument stehen (Bericht `bdew-reader/abgleich-ahb-ebd/1`).
+- Kern:
+  - Neu `kern.tabelle` (allgemeiner Tabellenleser, bisher im Codelisten-Leser) und `kern.titelblatt`.
+  - Kopf ist nur, was farbig über der ersten weißen Zelle liegt; farbige Datenzellen bleiben Daten (Zeilenfarbe in `farbe`).
+  - Farbige Zeilen über die ganze Breite werden Zwischentitel statt Teil des Spaltennamens.
+  - Kopflose Folgeseite mit gleicher Spaltenzahl nutzt ihre eigenen Spaltenkanten; Fortsetzung nur im selben Kapitel.
+  - Optional Lage der Textzeilen je Zelle; Rückruf für eigene Zeilen auf Folgeseiten.
+  - MIG-, AHB- und PID-Ausgabe unverändert. Codelisten: geprüfte Dokumente unverändert; in den älteren SLP-Listen wird die Änderungshistorie nicht mehr an die vorherige Tabelle gehängt.
+
 ## 0.9.0 – 22.12.2026
 
 - **Codelisten-Leser** (`bdew_reader.codelisten`, Schema `bdew-reader/codeliste/1`): Konfigurationen, Verwendungszwecke, Artikelnummern und Artikel-ID, OBIS-Kennzahlen und Medien, Ländercodes, Lokationsbündelstrukturen, Temperaturanbieter, Zeitreihentypen.

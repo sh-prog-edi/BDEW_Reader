@@ -60,6 +60,13 @@ def main(argv: list[str] | None = None) -> int:
     p_cl.add_argument("--alle-fassungen", action="store_true",
                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
 
+    p_ebd = unter.add_parser("ebd", help="EBD und Codelisten der Antwortcodes lesen")
+    p_ebd.add_argument("pdf", nargs="+", help="Pfad zum PDF „Entscheidungsbaum-Diagramme und Codelisten …“")
+    p_ebd.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Verweise auf EBD und Codelisten prüfen")
+    p_ebd.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+    p_ebd.add_argument("--alle-fassungen", action="store_true",
+                       help="alle übergebenen Fassungen lesen (Standard: nur die aktuellste)")
+
     p_pid = unter.add_parser("pid", help="PID-Übersicht (Prüfidentifikatoren zu Prozessschritten) lesen")
     p_pid.add_argument("pdf", help="Pfad zum PDF der Anwendungsübersicht der Prüfidentifikatoren")
     p_pid.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Prüfis in beiden Richtungen abgleichen")
@@ -88,6 +95,8 @@ def main(argv: list[str] | None = None) -> int:
         return _ub(args.pdf, args.ausgabe)
     if args.kommando == "codeliste":
         return _codelisten(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ausgabe)
+    if args.kommando == "ebd":
+        return _ebd(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ahb, args.ausgabe)
     if args.kommando == "pid":
         return _pid(args.pdf, args.ahb, args.ausgabe)
     if args.kommando == "verknuepfe":
@@ -166,6 +175,63 @@ def _codelisten(pdfs: list[str], ausgabe: str) -> int:
                   f"{'/'.join(b['gedruckt'])} gelesen als {', '.join(b['gelesen'])}")
         print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
         fehler += 0 if p["in_ordnung"] else 1
+    return 1 if fehler else 0
+
+
+def _ebd(pdfs: list[str], ahb_ordner: str | None, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.ebd import lies_ebd
+
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    fehler = 0
+    for pdf in pdfs:
+        ergebnis = lies_ebd(pdf)
+        datei = ziel / (Path(pdf).stem + ".json")
+        datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+        d, p = ergebnis["dokument"], ergebnis["pruefung"]
+        print(f"{Path(pdf).name}: Version {d['version']}, Stand {d['stand']}, {d['seiten']} Seiten")
+        print(f"  EBD {p['ebd']} (mit Tabelle {p['ebd_mit_tabelle']}, nur Text {p['ebd_nur_text']}, "
+              f"nur Codelisten {p['ebd_nur_codelisten']}), Prüfschritte {p['schritte']}, "
+              f"Codelisten {p['codelisten']} mit {p['codelisten_eintraege']} Einträgen")
+        for schluessel, text in (("ebd_ohne_tabelle", "Hinweis: EBD ohne Tabelle, Text und Codeliste"),
+                                 ("codeliste_ohne_tabelle", "Hinweis: Codeliste ohne Tabelle"),
+                                 ("ebd_doppelt", "EBD doppelt")):
+            if p[schluessel]:
+                print(f"  {text}: {', '.join(p[schluessel])}")
+        for x in p["sprung_ohne_ziel"]:
+            print(f"  Sprung ohne Ziel: {x['ebd']} Nr. {x['nr']} → {x['folge']}")
+        for x in p["ebd_verweis_unbekannt"]:
+            print(f"  Verweis auf unbekanntes EBD: {x}")
+        for x in p["befunde"]:
+            print(f"  Befund: {x}")
+        if p["ruecksprung"]:
+            print(f"  Hinweis: {len(p['ruecksprung'])} Rücksprünge (Schleifen je Position/Zeitraum)")
+        if p["ende_ohne_code"]:
+            print(f"  Hinweis: {len(p['ende_ohne_code'])} Ergebnisse ohne Folgeschritt und Code (Ende ohne Antwort)")
+        for x in p["codeliste_mehrfach"]:
+            print(f"  Hinweis: Codeliste {x['codeliste']} mehrfach ({', '.join(x['nummern'])}), "
+                  f"{'gleich' if x['gleich'] else 'UNTERSCHIEDLICH'}")
+        ok = p["in_ordnung"]
+        print(f"  Ergebnis: {'in Ordnung' if ok else 'PRÜFEN'} → {datei}")
+        if ahb_ordner:
+            from .ebd_ahb import pruefe_ahb_gegen_ebd
+            ahbs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(Path(ahb_ordner).glob("*.json"))]
+            ahbs = [a for a in ahbs if str(a.get("schema", "")).startswith("bdew-reader/ahb/")]
+            ab = pruefe_ahb_gegen_ebd(ergebnis, ahbs)
+            datei_ab = ziel / (Path(pdf).stem + "_abgleich_AHB.json")
+            datei_ab.write_text(json.dumps(ab, ensure_ascii=False, indent=1), encoding="utf-8")
+            n = ab["anzahl"]
+            print(f"  Abgleich mit {len(ahbs)} AHB: EBD in AHB {n['ebd_in_ahb']}, Codelisten in AHB {n['codelisten_in_ahb']}")
+            for x in ab["ebd_fehlt"]:
+                print(f"    EBD fehlt im Dokument: {x['ebd']} ({', '.join(x['ahb'])})")
+            for x in ab["codeliste_fehlt"]:
+                print(f"    Codeliste fehlt im Dokument: {x['codeliste']} ({', '.join(x['ahb'])})")
+            print(f"  Abgleich: {'in Ordnung' if ab['in_ordnung'] else 'PRÜFEN'} → {datei_ab}")
+            ok = ok and ab["in_ordnung"]
+        fehler += 0 if ok else 1
     return 1 if fehler else 0
 
 

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/ebd/1",
+  "title": "Entscheidungsbaum-Diagramme (EBD) und Codelisten für die Antwortnachrichten",
+  "type": "object",
+  "required": ["schema", "dokument", "kapitel", "ebd", "codelisten", "fussnoten", "pruefung"],
+  "$defs": {
+    "texte": {"type": "array", "items": {"type": "string"}},
+    "seiten": {"type": "array", "items": {"type": "integer"}},
+    "ergebnis": {
+      "type": "object",
+      "required": ["ergebnis", "folge", "code", "hinweis"],
+      "properties": {
+        "ergebnis": {"enum": ["ja", "nein", ""], "description": "leer: ohne Bedingung („→ 110“) bzw. „--“"},
+        "folge": {"type": ["string", "null"], "description": "Nr. des nächsten Prüfschritts oder „Ende“"},
+        "code": {"type": ["string", "null"], "description": "Antwortcode (A01 …)"},
+        "hinweis": {"type": "string"},
+        "zusatz": {"type": "string", "description": "weiterer Text im Prüfergebnis, z. B. „EBD E_0621_…“"},
+        "ebd_verweise": {"$ref": "#/$defs/texte"}
+      }
+    },
+    "eintrag": {
+      "type": "object",
+      "required": ["code", "nummer", "name", "kapitel", "abschnitt", "seiten", "text"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^(E|S|G|GS)_\\d{3,4}$"},
+        "nummer": {"type": "string"},
+        "name": {"type": "string"},
+        "kapitel": {"type": "string"},
+        "abschnitt": {"type": "string", "description": "Aktivitäts-/Sequenzdiagramm („AD: Kündigung“)"},
+        "seiten": {"$ref": "#/$defs/seiten"},
+        "text": {"$ref": "#/$defs/texte"},
+        "basiert_auf": {"type": "string"},
+        "spalten": {"$ref": "#/$defs/texte"},
+        "weitere_tabellen": {"type": "array"}
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": "bdew-reader/ebd/1"},
+    "dokument": {"type": "object", "required": ["datei", "version", "stand", "seiten"]},
+    "kapitel": {"type": "array"},
+    "ebd": {
+      "type": "array",
+      "items": {
+        "allOf": [{"$ref": "#/$defs/eintrag"}],
+        "properties": {
+          "pruefende_rolle": {"type": "string"},
+          "kommentar": {"type": "object", "properties": {"quelle": {"type": "string"}, "text": {"type": "string"}}},
+          "codelisten": {"$ref": "#/$defs/texte", "description": "Codelisten unter diesem EBD (Nummer als Präfix)"},
+          "schritte": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["nr", "frage", "ergebnisse", "seiten"],
+              "properties": {
+                "nr": {"type": "string", "description": "wie gedruckt, z. B. „7*“"},
+                "nummer": {"type": "string", "description": "Ziffern von nr, wenn nr ein Zeichen anhängt"},
+                "frage": {"type": "string"},
+                "hinweis": {"type": "string"},
+                "zwischentitel": {"type": "string", "description": "Zeile über die ganze Breite davor („Je Marktlokation …“)"},
+                "markierung": {"type": "string", "description": "Farbe der Nr. (E_0406: grau/grün/gelb)"},
+                "ergebnisse": {"type": "array", "items": {"$ref": "#/$defs/ergebnis"}},
+                "seiten": {"$ref": "#/$defs/seiten"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "codelisten": {
+      "type": "array",
+      "items": {
+        "allOf": [{"$ref": "#/$defs/eintrag"}],
+        "properties": {
+          "ebd": {"type": "string", "description": "übergeordnetes EBD"},
+          "eintraege": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    "fussnoten": {"type": "array"},
+    "pruefung": {"type": "object", "required": ["in_ordnung"]}
+  }
+}

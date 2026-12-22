@@ -37,6 +37,7 @@ class Zelle:
     kopf: bool                     # farbig hinterlegt
     von: int = 0                   # erste überdeckte Spalte
     bis: int = 0                   # letzte überdeckte Spalte (einschließlich)
+    farbe: tuple = ()              # Füllfarbe, wenn farbig hinterlegt
 
     @property
     def mitte_y(self) -> float:
@@ -183,7 +184,10 @@ def raster_der_seite(seite: Seite, min_zellen: int = MIN_ELEMENTE) -> list[Raste
             if z.x1 - z.x0 < MIN_ZELLE or z.unten - z.oben < MIN_ZELLE:
                 continue
             mx, my = (z.x0 + z.x1) / 2, z.mitte_y
-            z.kopf = any(f.x0 <= mx <= f.x1 and f.oben <= my <= f.unten for f in farbig)
+            treffer = [f for f in farbig if f.x0 <= mx <= f.x1 and f.oben <= my <= f.unten]
+            z.kopf = bool(treffer)
+            if treffer:
+                z.farbe = treffer[0].farbe
             zellen.append(z)
         if len(zellen) < min_zellen:
             continue
