@@ -71,6 +71,38 @@ class TestUmschlag(unittest.TestCase):
         self.assertEqual(SERVICE["segmente"][0]["name"], "UNA-Segment")
 
 
+class TestJsonOrdner(unittest.TestCase):
+    """Ausgabeordner mit JSON älterer Fassungen aus früheren Läufen."""
+
+    def test_nur_aktuellste_fassung(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+
+        from bdew_reader.cockpit.__main__ import _lies_json
+
+        namen = ["ORDERS_AHB_1_1b_20260401.pdf", "ORDERS_AHB_1_1b_Fehlerkorrektur_20261119.pdf", "Eigenes_AHB.pdf"]
+        with tempfile.TemporaryDirectory() as ordner:
+            for n in namen:
+                Path(ordner, Path(n).stem + ".json").write_text(
+                    json.dumps({"schema": "bdew-reader/ahb/1", "dokument": {"datei": n}}), encoding="utf-8")
+            Path(ordner, "bericht.json").write_text('{"schema": "bdew-reader/abgleich-ahb-ebd/1"}', encoding="utf-8")
+            aus = io.StringIO()
+            with contextlib.redirect_stdout(aus):
+                gelesen = _lies_json(ordner, "bdew-reader/ahb/")
+        self.assertEqual(sorted(d["dokument"]["datei"] for _, d in gelesen), sorted(namen[1:]))
+        self.assertIn("übergangen: ORDERS_AHB_1_1b_20260401.pdf", aus.getvalue())
+
+    def test_codelisten(self):
+        from bdew_reader.cockpit.fassungen import nur_aktuellste
+
+        alt, neu = "Codeliste-Konfigurationen_1_4_20260401.pdf", "Codeliste-Konfigurationen_1_4_Fehlerkorrektur_20261119.pdf"
+        gewaehlt, uebergangen = nur_aktuellste([alt, neu])
+        self.assertEqual(gewaehlt, {neu})
+        self.assertEqual([n for n, _ in uebergangen], [alt])
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -101,6 +101,11 @@ class TestVerknuepfung(unittest.TestCase):
         self.assertEqual([k["nummer"] for k in b["bezuege"][0]["kapitel"]], ["3"])
         self.assertEqual(b["bezuege"][0]["codes"], ["1-01-1-001"])
 
+    def test_name_mit_umbruch(self):
+        # UTILMD Strom 01.04.2026 [381]: Leerzeichen im Wort
+        r, _ = loese("Codes aus der Codeliste der Verwendungszweck e (Kapitel 2)")
+        self.assertTrue(r["in_ordnung"])
+
     def test_spalte_ein_x_haben_ohne_kapitel(self):
         _, b = loese("Es sind nur Werte aus der EDI@Energy Codeliste der Artikelnummern und Artikel-ID erlaubt, die in "
                      "der Spalte MaBiS ein X haben")

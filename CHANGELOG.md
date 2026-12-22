@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.11.1 – 22.12.2026
+
+- **Cockpit:** `verweise`, `ebd --ahb` und `pid --ahb` verwenden aus den JSON-Ordnern je Dokument nur noch die aktuellste Fassung, wie bisher schon `verknuepfe`. JSON älterer Fassungen aus früheren Läufen werden mit „übergangen“ gemeldet und verfälschen das Ergebnis nicht mehr.
+- `verweise`: Codelisten-Namen mit Leerzeichen im Wort („Verwendungszweck e“) werden erkannt.
+
 ## 0.11.0 – 22.12.2026
 
 - **Cockpit:** Kommando `verweise <ahb-json-ordner> <codelisten-json-ordner>` (Bericht `bdew-reader/verknuepfung-ahb-codelisten/1`): löst die Verweise der AHB-Bedingungen auf Codelisten auf.

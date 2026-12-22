@@ -81,7 +81,8 @@ class Codelisten:
         if not gesucht:
             return None, ""
         for d in self.listen:
-            if _woerter(d["dokument"].get("titel", "")) == gesucht:
+            titel = d["dokument"].get("titel", "")
+            if _woerter(titel) == gesucht or _norm(titel) == _norm(name):   # auch „Verwendungszweck e“
                 return d, ""
         for d in self.listen:
             for k in d["kapitel"]:
