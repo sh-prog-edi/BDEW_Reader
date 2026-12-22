@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/ub/1",
+  "title": "Übergreifende Bedingungen [UB1]–[UB3] aus den Allgemeinen Festlegungen (Kap. 3.8)",
+  "type": "object",
+  "required": [
+    "schema",
+    "dokument",
+    "ub_bedingungen",
+    "pruefung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/ub/1"
+    },
+    "dokument": {
+      "type": "object",
+      "properties": {
+        "datei": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "stand": {
+          "type": "string"
+        }
+      }
+    },
+    "ub_bedingungen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "nr",
+          "bezeichnung",
+          "darstellung",
+          "ausdruck",
+          "bedingungen",
+          "uebersetzung",
+          "seiten"
+        ],
+        "properties": {
+          "nr": {
+            "type": "string",
+            "pattern": "^UB\\d+$"
+          },
+          "bezeichnung": {
+            "type": "string"
+          },
+          "darstellung": {
+            "type": "string",
+            "description": "Ausdruck wie im PDF"
+          },
+          "ausdruck": {
+            "description": "Baum wie im AHB-Schema ($defs/knoten von bdew-reader/ahb/2)",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "bedingungen": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "nr",
+                "art",
+                "text"
+              ],
+              "properties": {
+                "nr": {
+                  "type": "integer"
+                },
+                "art": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "uebersetzung": {
+            "type": "string",
+            "description": "„Einfache Übersetzung“ (unverbindlich)"
+          },
+          "seiten": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "properties": {
+        "anzahl": {
+          "type": "integer"
+        },
+        "befunde": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

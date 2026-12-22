@@ -5,14 +5,15 @@ Aufruf:
     python -m bdew_reader.cockpit mig <pdf> [<pdf> ...] --ausgabe <ordner> [--af <allgemeine-festlegungen.pdf>]
     python -m bdew_reader.cockpit service <allgemeine-festlegungen.pdf> --ausgabe <ordner>
     python -m bdew_reader.cockpit ahb <pdf> [<pdf> ...] --ausgabe <ordner>
-    bdew-reader seiten|mig|service|ahb …
+    python -m bdew_reader.cockpit ub <allgemeine-festlegungen.pdf> --ausgabe <ordner>
+    python -m bdew_reader.cockpit verknuepfe <ahb-json-ordner> <mig-json-ordner> [--ub <ub-json>] --ausgabe <ordner>
+    bdew-reader seiten|mig|service|ahb|ub|verknuepfe …
 """
 
 from __future__ import annotations
 
-import re
-
 import argparse
+import re
 import sys
 
 from bdew_reader import __version__
@@ -30,6 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     p_mig.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren MIG-PDF")
     p_mig.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
     p_mig.add_argument("--af", help="PDF der Allgemeinen Festlegungen: ordnet jeder Nachricht UNA, UNB, UNZ zu")
+    p_mig.add_argument("--alle-fassungen", action="store_true",
+                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
 
     p_service = unter.add_parser("service", help="Service-Segmente (UNA, UNB, UNZ) aus den Allgemeinen Festlegungen lesen")
     p_service.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
@@ -38,6 +41,18 @@ def main(argv: list[str] | None = None) -> int:
     p_ahb = unter.add_parser("ahb", help="AHB-PDF lesen (Kataloge, Anwendungsfälle, Verweise) und als JSON schreiben")
     p_ahb.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren AHB-PDF")
     p_ahb.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+    p_ahb.add_argument("--alle-fassungen", action="store_true",
+                       help="alle übergebenen Fassungen lesen (Standard: je Dokument nur die aktuellste)")
+
+    p_ub = unter.add_parser("ub", help="Übergreifende Bedingungen [UB1]–[UB3] aus den Allgemeinen Festlegungen lesen")
+    p_ub.add_argument("pdf", help="Pfad zum PDF der Allgemeinen Festlegungen")
+    p_ub.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Datei (Standard: ausgabe)")
+
+    p_vk = unter.add_parser("verknuepfe", help="AHB mit MIG verknüpfen und prüfen (JSON-Ausgaben der Leser)")
+    p_vk.add_argument("ahb", help="Ordner mit AHB-JSON (Kommando ahb)")
+    p_vk.add_argument("mig", help="Ordner mit MIG-JSON (Kommando mig)")
+    p_vk.add_argument("--ub", help="UB-JSON (Kommando ub): prüft, dass jede verwendete [UBn] definiert ist")
+    p_vk.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die Berichte (Standard: ausgabe)")
 
     args = parser.parse_args(argv)
 
@@ -51,12 +66,115 @@ def main(argv: list[str] | None = None) -> int:
             fehler += 0 if bericht.in_ordnung else 1
         return 1 if fehler else 0
     if args.kommando == "mig":
-        return _mig(args.pdf, args.ausgabe, args.af)
+        return _mig(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe, args.af)
     if args.kommando == "service":
         return _service(args.pdf, args.ausgabe)
     if args.kommando == "ahb":
-        return _ahb(args.pdf, args.ausgabe)
+        return _ahb(_fassungen(args.pdf, args.alle_fassungen), args.ausgabe)
+    if args.kommando == "ub":
+        return _ub(args.pdf, args.ausgabe)
+    if args.kommando == "verknuepfe":
+        return _verknuepfe(args.ahb, args.mig, args.ub, args.ausgabe)
     return 2
+
+
+def _fassungen(pdfs: list[str], alle: bool) -> list[str]:
+    """Je Dokument nur die aktuellste Fassung (Fehlerkorrektur, außerordentliche Fassung …)."""
+    if alle:
+        return pdfs
+    from .fassungen import waehle_aktuellste
+
+    gewaehlt, uebergangen = waehle_aktuellste(pdfs)
+    for pfad, grund in uebergangen:
+        print(f"übergangen: {pfad} – {grund}")
+    if uebergangen:
+        print()
+    return gewaehlt
+
+
+def _ub(pdf: str, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.ahb.ub import lies_ub_bedingungen
+
+    ergebnis = lies_ub_bedingungen(pdf)
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    datei = ziel / (Path(pdf).stem + "_UB.json")
+    datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+    d, p = ergebnis["dokument"], ergebnis["pruefung"]
+    print(f"{Path(pdf).name}: Version {d['version']}, Stand {d['stand']}")
+    for e in ergebnis["ub_bedingungen"]:
+        print(f"  [{e['nr']}] S. {', '.join(map(str, e['seiten']))}: {e['darstellung']}")
+        print(f"        Bedingungen: {', '.join(f'[{b['nr']}]' for b in e['bedingungen'])}")
+    for b in p["befunde"]:
+        print(f"  Befund: {b}")
+    print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
+    return 0 if p["in_ordnung"] else 1
+
+
+def _verknuepfe(ahb_ordner: str, mig_ordner: str, ub_datei: str | None, ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from .verknuepfung import ordne_mig_zu, pruefe_ub, verknuepfe
+
+    def lade(ordner: str, praefix: str) -> list[tuple[Path, dict]]:
+        ergebnis = []
+        for f in sorted(Path(ordner).glob("*.json")):
+            d = json.loads(f.read_text(encoding="utf-8"))
+            if str(d.get("schema", "")).startswith(praefix):
+                ergebnis.append((f, d))
+        return ergebnis
+
+    from .fassungen import waehle_aktuellste
+
+    def aktuellste(liste: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
+        namen = [d["dokument"]["datei"] for _, d in liste]
+        gewaehlt, uebergangen = waehle_aktuellste(namen)
+        for n, grund in uebergangen:
+            if "nicht als" not in grund:
+                print(f"übergangen: {n} – {grund}")
+        erkannt = set(gewaehlt) | {n for n, g in uebergangen if "nicht als" in g}
+        return [(f, d) for f, d in liste if d["dokument"]["datei"] in erkannt]
+
+    ahbs = aktuellste(lade(ahb_ordner, "bdew-reader/ahb/"))
+    migs = [d for _, d in aktuellste(lade(mig_ordner, "bdew-reader/mig/"))]
+    ub = json.loads(Path(ub_datei).read_text(encoding="utf-8")) if ub_datei else None
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    fehler = 0
+    for f, ahb in ahbs:
+        mig, zuordnung = ordne_mig_zu(ahb, migs)
+        print(f"{ahb['dokument']['datei']}")
+        if mig is None:
+            print(f"  kein MIG zugeordnet: {zuordnung}")
+            fehler += 1
+            continue
+        bericht = verknuepfe(ahb, mig)
+        bericht["zuordnung"] = zuordnung
+        if ub is not None:
+            bericht["ub"] = pruefe_ub(ahb, ub)
+        datei = ziel / (f.stem + "__" + Path(mig["dokument"]["datei"]).stem + ".json")
+        datei.write_text(json.dumps(bericht, ensure_ascii=False, indent=1), encoding="utf-8")
+        z = bericht["zaehlung"]
+        print(f"  MIG: {mig['dokument']['datei']} ({zuordnung})")
+        print(f"  geprüft: {z['segmentgruppen']} Segmentgruppen, {z['segmente']} Segmente, "
+              f"{z['datenelemente']} Datenelemente, {z['codes']} Codes")
+        for b in bericht["befunde"]:
+            stelle = " ".join(x for x in (b["nr"], b["segment"], b["de"], b["code"]) if x)
+            faelle = ", ".join(b["anwendungsfaelle"][:5]) + (" …" if len(b["anwendungsfaelle"]) > 5 else "")
+            print(f"  {b['art']}: {stelle} – {b['text']} (S. {', '.join(map(str, b['seiten'][:5]))}; {faelle})")
+        if bericht["mig_segmente_ohne_anwendungsfall"]:
+            print(f"  MIG-Segmente ohne Anwendungsfall: {', '.join(bericht['mig_segmente_ohne_anwendungsfall'])}")
+        if ub is not None:
+            for b in bericht["ub"]["befunde"]:
+                print(f"  UB: {b}")
+        ok = bericht["in_ordnung"] and (ub is None or bericht["ub"]["in_ordnung"])
+        print(f"  Ergebnis: {'in Ordnung' if ok else 'PRÜFEN'} → {datei}")
+        fehler += 0 if ok else 1
+    return 1 if fehler else 0
 
 
 def _ahb(pdfs: list[str], ausgabe: str) -> int:

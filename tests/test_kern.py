@@ -77,6 +77,18 @@ class TestSeite(unittest.TestCase):
         getrennt = [Wort("Beginn", 371, 394, 158, 168), Wort("der", 396, 407, 158, 168)]
         self.assertEqual(len(verschmelze_beruehrende(getrennt)), 2)
 
+    def test_fett_und_normal_nicht_verschmelzen(self):
+        from bdew_reader.kern.seite import verschmelze_beruehrende
+        ws = [Wort("QUOTES", 181, 211.8, 189, 198, schrift="Calibri-Bold"), Wort("Angebot", 212, 244, 189, 198)]
+        self.assertEqual([w.text for w in verschmelze_beruehrende(ws)], ["QUOTES", "Angebot"])
+
+    def test_ueberdeckte_woerter(self):
+        # Titelblatt QUOTES-AHB: „1.4b“ wird von „1.3c“ an derselben Stelle verdeckt
+        from bdew_reader.kern.seite import ohne_ueberdeckte
+        ws = [Wort("Stand", 70, 100, 539.5, 551.5), Wort("1.4b", 254, 275, 539.5, 551.5),
+              Wort("1.3c", 254, 274, 539.5, 551.5)]
+        self.assertEqual([w.text for w in ohne_ueberdeckte(ws)], ["Stand", "1.3c"])
+
     def test_quer(self):
         self.assertTrue(Seite(1, 842, 595).quer)
         self.assertFalse(Seite(1, 595, 842).quer)

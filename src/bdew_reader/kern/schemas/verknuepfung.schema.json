@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/verknuepfung-ahb-mig/1",
+  "title": "Bericht der Verknüpfung AHB ↔ MIG (Cockpit)",
+  "type": "object",
+  "required": [
+    "schema",
+    "ahb",
+    "mig",
+    "zaehlung",
+    "befunde",
+    "mig_segmente_ohne_anwendungsfall",
+    "in_ordnung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/verknuepfung-ahb-mig/1"
+    },
+    "ahb": {
+      "type": "object"
+    },
+    "mig": {
+      "type": "object"
+    },
+    "zuordnung": {
+      "type": "string",
+      "description": "„Stand MIG“ oder „einziges MIG des Formats …“"
+    },
+    "zaehlung": {
+      "type": "object",
+      "properties": {
+        "segmentgruppen": {
+          "type": "integer"
+        },
+        "segmente": {
+          "type": "integer"
+        },
+        "datenelemente": {
+          "type": "integer"
+        },
+        "codes": {
+          "type": "integer"
+        }
+      }
+    },
+    "befunde_je_art": {
+      "type": "object"
+    },
+    "befunde": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "art",
+          "text",
+          "anwendungsfaelle",
+          "seiten"
+        ],
+        "properties": {
+          "art": {
+            "enum": [
+              "gruppe_fehlt_im_mig",
+              "nr_fehlt_im_mig",
+              "segment_anders",
+              "gruppe_anders",
+              "de_fehlt_im_mig",
+              "code_fehlt_im_mig",
+              "status_n_genutzt",
+              "status_unpassend"
+            ]
+          },
+          "nr": {
+            "type": "string"
+          },
+          "segment": {
+            "type": "string"
+          },
+          "gruppe": {
+            "type": "string"
+          },
+          "de": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "mig_status": {
+            "type": "string"
+          },
+          "anwendungsfaelle": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seiten": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "mig_segmente_ohne_anwendungsfall": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Nr der MIG-Segmente (BDEW-Status ≠ N), die in keinem Anwendungsfall vorkommen"
+    },
+    "ub": {
+      "type": "object",
+      "properties": {
+        "verwendet": {
+          "type": "array"
+        },
+        "befunde": {
+          "type": "array"
+        },
+        "formattexte_anders": {
+          "type": "array"
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    },
+    "in_ordnung": {
+      "type": "boolean",
+      "description": "keine Strukturfehler (Nr, Segment, DE, Gruppe); Status- und Code-Befunde sind Hinweise"
+    }
+  }
+}
