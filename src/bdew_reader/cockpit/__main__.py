@@ -65,6 +65,16 @@ def main(argv: list[str] | None = None) -> int:
     p_vw.add_argument("codelisten", help="Ordner mit Codelisten-JSON (Kommando codeliste)")
     p_vw.add_argument("--ausgabe", default="ausgabe", help="Zielordner für den Bericht (Standard: ausgabe)")
 
+    p_eg = unter.add_parser("edigen", help="je Prüfidentifikator eine JSON für den EdifactGenerator schreiben")
+    p_eg.add_argument("ahb", help="Ordner mit AHB-JSON (Kommando ahb)")
+    p_eg.add_argument("mig", help="Ordner mit MIG-JSON (Kommando mig)")
+    p_eg.add_argument("--ub", help="JSON der UB-Bedingungen (Kommando ub)")
+    p_eg.add_argument("--verweise", help="AHB_Codelisten.json (Kommando verweise)")
+    p_eg.add_argument("--ebd", help="JSON des EBD-Dokuments (Kommando ebd)")
+    p_eg.add_argument("--pid", help="JSON der Anwendungsübersicht (Kommando pid)")
+    p_eg.add_argument("--formatstand", required=True, help="Ordnername des Formatstands, z. B. FV2610")
+    p_eg.add_argument("--ausgabe", default="ausgabe/edigen", help="Zielordner (Standard: ausgabe/edigen)")
+
     p_ebd = unter.add_parser("ebd", help="EBD und Codelisten der Antwortcodes lesen")
     p_ebd.add_argument("pdf", nargs="+", help="Pfad zum PDF „Entscheidungsbaum-Diagramme und Codelisten …“")
     p_ebd.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Verweise auf EBD und Codelisten prüfen")
@@ -102,6 +112,8 @@ def main(argv: list[str] | None = None) -> int:
         return _codelisten(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "verweise":
         return _verweise(args.ahb, args.codelisten, args.ausgabe)
+    if args.kommando == "edigen":
+        return _edigen(args)
     if args.kommando == "ebd":
         return _ebd(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ahb, args.ausgabe)
     if args.kommando == "pid":
@@ -250,6 +262,78 @@ def _verweise(ahb_ordner: str, codelisten_ordner: str, ausgabe: str) -> int:
         print(f"  Hinweis {x['ahb']} [{x['bedingung']}]: {x['text']}")
     print(f"  Ergebnis: {'in Ordnung' if ergebnis['in_ordnung'] else 'PRÜFEN'} → {datei}")
     return 0 if ergebnis["in_ordnung"] else 1
+
+
+def _edigen(args) -> int:
+    import json
+    from collections import Counter
+    from pathlib import Path
+
+    from .edigen import Export, formatname, mig_datei
+    from .verknuepfung import ordne_mig_zu
+
+    def datei(pfad: str | None, schema: str) -> dict | None:
+        if not pfad:
+            return None
+        d = json.loads(Path(pfad).read_text(encoding="utf-8"))
+        if not str(d.get("schema", "")).startswith(schema):
+            raise SystemExit(f"{pfad}: erwartet Schema {schema}…, gefunden {d.get('schema')}")
+        return d
+
+    export = Export(ub=datei(args.ub, "bdew-reader/ub/"),
+                    verweise=datei(args.verweise, "bdew-reader/verknuepfung-ahb-codelisten/"),
+                    ebd=datei(args.ebd, "bdew-reader/ebd/"), pid=datei(args.pid, "bdew-reader/pid/"))
+    ahbs = [d for _, d in _lies_json(args.ahb, "bdew-reader/ahb/")]
+    migs = [d for _, d in _lies_json(args.mig, "bdew-reader/mig/")]
+    ziel = Path(args.ausgabe) / args.formatstand
+    ziel_mig = Path(args.ausgabe) / "mig" / args.formatstand
+    ziel.mkdir(parents=True, exist_ok=True)
+    ziel_mig.mkdir(parents=True, exist_ok=True)
+
+    def schreibe(pfad: Path, d: dict) -> None:
+        pfad.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    geschrieben: set[str] = set()
+    fehler = 0
+    befunde: dict[tuple, list[str]] = {}
+    for ahb in ahbs:
+        name = ahb["dokument"]["datei"]
+        faelle = [f for f in ahb["anwendungsfaelle"] if f.get("pruefi")]
+        if not faelle:
+            print(f"{name}: ohne Prüfidentifikatoren, nicht ausgegeben")
+            continue
+        mig, grund = ordne_mig_zu(ahb, migs)
+        if mig is None:
+            print(f"{name}: kein MIG zugeordnet: {grund}")
+            fehler += 1
+            continue
+        zaehler: Counter = Counter()
+        for fall in faelle:
+            d = export.pruefi_datei(ahb, mig, fall)
+            schreibe(ziel / f"{fall['pruefi']}.json", d)
+            geschrieben.add(fall["pruefi"])
+            zaehler["zeilen"] += len(d["lines"])
+            zaehler["erlaubt"] += len(d["erlaubte_codes"])
+            zaehler["antwort"] += len(d["antwortcodes"])
+            zaehler["prozess"] += bool(d["prozessschritte"])
+            for b in d["befunde"]:
+                befunde.setdefault((name, *b.values()), []).append(fall["pruefi"])
+        print(f"{name}: {len(faelle)} Prüfis, {zaehler['zeilen']} Zeilen, {zaehler['erlaubt']} Codelisten-Bezüge, "
+              f"{zaehler['antwort']} EBD/Antwortcodelisten, {zaehler['prozess']} Prüfis mit Prozessschritten")
+    for mig in migs:
+        schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig))
+    for (name, art, *rest), pruefis in befunde.items():
+        zeile = f"{name}: {' '.join(str(x) for x in rest if x)} ({', '.join(pruefis[:6])}{' …' if len(pruefis) > 6 else ''})"
+        if art == "schluessel_nicht_im_ebd_dokument":
+            print(f"  Hinweis: Schlüssel nicht im EBD-Dokument – {zeile}")
+        else:
+            print(f"  Befund {art} – {zeile}")
+            fehler += 1
+    alt = sorted(f.stem for f in ziel.glob("*.json") if f.stem not in geschrieben)
+    if alt:
+        print(f"  Hinweis: im Zielordner liegen Dateien aus früheren Läufen: {', '.join(alt)}")
+    print(f"  Ergebnis: {len(geschrieben)} Prüfis, {len(migs)} MIG, {'in Ordnung' if not fehler else 'PRÜFEN'} → {ziel}")
+    return 1 if fehler else 0
 
 
 def _ebd(pdfs: list[str], ahb_ordner: str | None, ausgabe: str) -> int:

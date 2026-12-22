@@ -129,6 +129,20 @@ class TestZeilen(unittest.TestCase):
         self.assertEqual(befunde, [])
 
 
+class TestAbschnittRest(unittest.TestCase):
+    def test_drei_grossbuchstaben_in_zweiter_zeile(self):
+        # UTILMD Strom S. 160: „ÜT der Lieferanmeldung des | LFN“ – kein Segment
+        s = seite(160, *KOPF,
+                  zeile(133, ("Lieferanmeldung", 60), ("des", 140)),
+                  zeile(144, ("LFN", 60)),
+                  zeile(155, ("DTM", 86, "B"), ("00027", 139), ("Muss", 310), ("Muss", 375)))
+        zl = Zeilenleser()
+        zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        self.assertEqual([(z.art, z.abschnitt or z.segment) for z in zl.tabellen[0].zeilen],
+                         [("abschnitt", "Lieferanmeldung des LFN"), ("segment", "DTM")])
+
+
 class TestStatusInBeschreibung(unittest.TestCase):
     def test_satzfehler(self):
         # INVOIC S. 27: zweiter Status in der Spalte „Beschreibung“, Tabelle mit einer Prüfi-Spalte
@@ -268,6 +282,9 @@ class TestVerweise(unittest.TestCase):
         self.assertEqual(finde_verweise("Wenn in diesem AJT DE1082 = E_0406"), [{"art": "ebd", "kennung": "E_0406"}])
         self.assertEqual(finde_verweise("Codeliste Gas Nr. G_0049"),
                          [{"art": "codeliste_nr", "kennung": "G_0049", "sparte": "Gas"}])
+        self.assertEqual(finde_verweise("Code aus GS_002 bzw. E_0621_Prüfen"),
+                         [{"art": "ebd", "kennung": "E_0621"},
+                          {"art": "codeliste_nr", "kennung": "GS_002", "sparte": "Gas und Strom"}])
         self.assertEqual(finde_verweise('gemäß Codeliste der Konfigurationen im Kapitel 4 "Produkte"'),
                          [{"art": "codeliste", "name": "Codeliste der Konfigurationen", "kapitel": "4"}])
         self.assertEqual(finde_verweise("Codeliste der OBIS-Kennzahlen und Medien Kap.3 anzugeben"),

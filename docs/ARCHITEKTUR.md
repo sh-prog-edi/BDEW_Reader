@@ -52,7 +52,8 @@ Das Cockpit liest ein Manifest, das festlegt, welche Dokumente und Fassungen zus
 3. PID-Übersicht mit Abgleich der Prüfis gegen die AHB (0.8.0).
 4. Codelisten (0.9.0) mit Zellraster im Kern.
 5. EBD und Codelisten der Antwortcodes (0.10.0) mit allgemeinem Tabellenleser im Kern; Abgleich mit den Verweisen der AHB. Verknüpfung der AHB-Verweise mit den Codelisten im Cockpit (0.11.0). Danach Allgemeine Festlegungen.
-6. Dokumentübergreifende Prüfungen; Umstellung des EdifactGenerators auf das JSON-Format.
+6. Ausgabe je Prüfidentifikator für den EdifactGenerator (0.13.0, Kommando `edigen`).
+7. Dokumentübergreifende Prüfungen; Umstellung des EdifactGenerators auf das JSON-Format.
 
 ## Anregungen
 

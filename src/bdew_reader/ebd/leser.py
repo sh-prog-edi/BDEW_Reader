@@ -15,12 +15,13 @@ Aufbau (EBD 4.3, Word-Vorlage des BDEW, Tabellenseiten quer):
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from bdew_reader.kern import Wort, lies_seiten, zeilen
 from bdew_reader.kern.gliederung import Inhaltsverzeichnis, mit_fortsetzung, ueberschrift
-from bdew_reader.kern.raster import Raster, in_zelle, raster_der_seite
+from bdew_reader.kern.raster import Raster, Zelle, in_zelle, raster_der_seite
 from bdew_reader.kern.tabelle import (
     Tabelle, fuege_raster_an, fussnoten, grundgroesse, ist_marke, marken_verbinden, text_mit_verweisen,
     zeilen_bereinigen,
@@ -42,6 +43,8 @@ _ERGEBNIS = re.compile(r"^(?P<ergebnis>ja|nein)\b\s*(?P<rest>.*)$", re.IGNORECAS
 _SPRUNG = re.compile(r"→\s*(\d+|Ende\b)")
 # Markierung der Nr. (Legende in E_0406: Grau Kopf-, Grün Positions-, Gelb Summenebene)
 _FARBEN = {(0.749,): "grau", (0.851,): "grau", (0.0, 1.0, 0.0): "grün", (1.0, 1.0, 0.0): "gelb"}
+# Antwortcode als einzelnes Wort („A01“, „Z19“, „ZB3“) – für die Gegenprobe gegen den Tabellentext
+_CODE = re.compile(r"^(?:[A-Z]\d{2}|[A-Z]{2}\d)$")
 _ROLLE = re.compile(r"^Prüfende Rolle:\s*(?P<rolle>.*)$")
 _KOMMENTAR = re.compile(r"^Kommentar aus (?P<quelle>AD|SD):\s*(?P<text>.*)$")
 
@@ -64,15 +67,26 @@ def _kopf_rolle(r: Raster, woerter: list[Wort]) -> tuple[dict, Raster]:
     """Kopfzellen „Prüfende Rolle: …“ und „Kommentar aus AD: …“ lesen und aus dem Raster nehmen."""
     meta: dict = {}
     bleiben = []
+    rolle: Zelle | None = None
     for z in r.zellen:
         if z.kopf:
             text, _ = text_mit_verweisen([w for w in woerter if in_zelle(w, z)])
             if m := _ROLLE.match(text):
                 meta["pruefende_rolle"] = m.group("rolle").strip()
+                rolle = z
                 continue
             if m := _KOMMENTAR.match(text):
                 meta["kommentar"] = {"quelle": m.group("quelle"), "text": m.group("text").strip()}
                 continue
+            # Zelle neben der Rolle: „entspricht NB der Sparte Strom“ (E_0443, E_3004)
+            if rolle is not None and abs(z.oben - rolle.oben) < 2 and abs(z.unten - rolle.unten) < 2:
+                if text:
+                    meta["pruefende_rolle"] += ", " + text
+                continue
+        # leerer Reststreifen neben der Rolle, wenn die Kopfzeile schmaler ist als die Tabelle (E_0622)
+        if (rolle is not None and not z.kopf and abs(z.oben - rolle.oben) < 2 and abs(z.unten - rolle.unten) < 2
+                and not any(in_zelle(w, z) for w in woerter)):
+            continue
         bleiben.append(z)
     return meta, Raster(x0=r.x0, oben=min((z.oben for z in bleiben), default=r.oben), x1=r.x1, unten=r.unten,
                         kanten=r.kanten, zellen=bleiben)
@@ -245,6 +259,7 @@ def lies_ebd(pfad: str | Path) -> dict:
         return e
 
     inhalt = Inhaltsverzeichnis()
+    codes_im_pdf: dict[int, set[str]] = {}
     for seite in lies_seiten(pfad):
         seitenzahl += 1
         if seite.nummer == 1:
@@ -308,6 +323,7 @@ def lies_ebd(pfad: str | Path) -> dict:
                     continue
                 r: Raster = obj  # type: ignore[assignment]
                 ws = [w for w in in_tabelle if in_zelle(w, r)]
+                codes_im_pdf.setdefault(id(aktuell), set()).update(w.text for w in ws if _CODE.match(w.text))
                 meta, r = _kopf_rolle(r, ws)
                 for k, v in meta.items():
                     aktuell.setdefault(k, v)
@@ -353,6 +369,12 @@ def lies_ebd(pfad: str | Path) -> dict:
                     x.setdefault("codelisten", []).append(e["code"])
 
     zeilen_bereinigen(tabellen)
+    # Gegenprobe: jeder Code, der im PDF in einer Tabelle des Eintrags steht, muss im Ergebnis stehen –
+    # sonst ist eine Tabelle (oder ein Teil davon) nicht gelesen worden
+    for e in eintraege:
+        text = json.dumps(e, ensure_ascii=False)
+        if verloren := sorted(c for c in codes_im_pdf.get(id(e), ()) if not re.search(rf"\b{c}\b", text)):
+            befunde.append({"art": "code_nicht_gelesen", "eintrag": e["code"], "nummer": e["nummer"], "codes": verloren})
     ergebnis: dict = {
         "schema": SCHEMA,
         "dokument": {"datei": pfad.name, **dokument, "seiten": seitenzahl},

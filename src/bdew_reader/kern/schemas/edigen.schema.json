@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/edigen/1",
+  "title": "Anwendungsfall für den EdifactGenerator (ahbdaten/<FV>/<Prüfi>.json)",
+  "type": "object",
+  "required": ["schema", "meta", "bedingungen", "pakete", "lines", "quellen", "erlaubte_codes", "antwortcodes", "prozessschritte", "befunde"],
+  "properties": {
+    "schema": {"const": "bdew-reader/edigen/1"},
+    "meta": {
+      "type": "object",
+      "required": ["pruefidentifikator", "description", "direction", "quelle", "vorrang", "layout"],
+      "properties": {
+        "pruefidentifikator": {"type": "string", "pattern": "^\\d{5}$"},
+        "description": {"type": "string"},
+        "direction": {"type": "string", "description": "„LF an NB“; leer, wenn das AHB keine Kommunikation nennt (MSCONS)"},
+        "quelle": {"type": "string", "description": "„ORDERS AHB 1.1b Fehlerkorrektur Stand 19.11.2026“"},
+        "vorrang": {"type": "boolean"},
+        "layout": {"const": "pdf"}
+      }
+    },
+    "bedingungen": {"type": "object", "additionalProperties": {"type": "string"}, "description": "alle Bedingungen des AHB"},
+    "pakete": {"type": "object", "additionalProperties": {"type": "string"}},
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "ahb_expression", "conditions", "data_element", "value_pool_entry", "name", "section_name",
+                     "segment_code", "segment_group_key", "segment_id", "seite"],
+        "properties": {
+          "index": {"type": "integer"},
+          "ahb_expression": {"type": "string"},
+          "conditions": {"type": "string", "description": "Texte der Bedingungen im Ausdruck, je Zeile „[n] …“"},
+          "data_element": {"type": ["string", "null"]},
+          "value_pool_entry": {"type": ["string", "null"], "description": "Code; null: Segment, Gruppe oder Kopfzeile des Datenelements"},
+          "name": {"type": "string"},
+          "section_name": {"type": "string"},
+          "segment_code": {"type": ["string", "null"]},
+          "segment_group_key": {"type": ["string", "null"]},
+          "segment_id": {"type": ["string", "null"], "description": "Nr des Segments im MIG"},
+          "stelle": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2, "description": "[Element, Komponente] ab 0"},
+          "format": {"type": "string", "description": "Format laut MIG (BDEW)"},
+          "status_mig": {"type": ["string", "null"]},
+          "max_wdh": {"type": ["integer", "null"]},
+          "seite": {"type": "integer", "description": "Seite im AHB"}
+        }
+      }
+    },
+    "quellen": {"type": "object", "required": ["ahb", "mig"]},
+    "erlaubte_codes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bedingung", "bedeutung", "zeilen", "codeliste", "kapitel", "filter", "codes", "offen", "einschraenkungen"],
+        "properties": {
+          "bedingung": {"type": "integer"},
+          "bedeutung": {"enum": ["erlaubte_codes", "bezug"]},
+          "zeilen": {"type": "array", "items": {"type": "integer"}, "description": "index der Zeilen, deren Ausdruck die Bedingung enthält (auch über Pakete)"},
+          "codes": {"type": ["array", "null"], "items": {"type": "string"}},
+          "offen": {"type": "array", "items": {"type": "string"}, "description": "nicht leer: codes sind nur die Obermenge"}
+        }
+      }
+    },
+    "antwortcodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schluessel", "herkunft", "name", "codes"],
+        "properties": {
+          "schluessel": {"type": "string", "pattern": "^(E|S|G|GS)_\\d{3,4}$"},
+          "herkunft": {"type": "array", "items": {"enum": ["ahb", "pid"]}},
+          "name": {"type": ["string", "null"], "description": "null: im EBD-Dokument nicht enthalten oder nicht übergeben"},
+          "codes": {"type": "array", "items": {"type": "object", "required": ["code", "text"]}}
+        }
+      }
+    },
+    "prozessschritte": {"type": "array"},
+    "befunde": {"type": "array"}
+  }
+}
