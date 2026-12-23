@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import Wort, lies_seiten, zeilen
+from bdew_reader.kern.seite import schliesse_wortluecken
 from bdew_reader.kern.gliederung import Inhaltsverzeichnis, mit_fortsetzung, ueberschrift
 from bdew_reader.kern.raster import Raster, Zelle, in_zelle, raster_der_seite
 from bdew_reader.kern.tabelle import (
@@ -261,6 +262,7 @@ def lies_ebd(pfad: str | Path) -> dict:
     inhalt = Inhaltsverzeichnis()
     codes_im_pdf: dict[int, set[str]] = {}
     for seite in lies_seiten(pfad):
+        seite.woerter = schliesse_wortluecken(seite.woerter)
         seitenzahl += 1
         if seite.nummer == 1:
             dokument = titelblatt(seite)

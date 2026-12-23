@@ -181,6 +181,40 @@ def verschmelze_beruehrende(woerter: list[Wort]) -> list[Wort]:
     return ergebnis
 
 
+# Lücken im Wort durch Zurichtung („Tausendertrennz|eichen“, 0,6 pt bei 12 pt Schrift):
+# höchstens 0,06 Schriftgrößen; ein Leerzeichen ist mindestens 0,2 Schriftgrößen breit
+WORTLUECKE = 0.08
+
+
+def schliesse_wortluecken(woerter: list[Wort]) -> list[Wort]:
+    """Fügt Teile eines Wortes zusammen, die im PDF einen winzigen Abstand haben. Sie folgen in der
+    Zeichenreihenfolge nicht immer aufeinander, deshalb nach Lage: gleiche Zeile, gleiche Schrift,
+    und der rechte Teil beginnt mit einem Kleinbuchstaben.
+
+    Nur für Dokumente, deren Tabellenzellen Abstand zum Rand halten (Codelisten, EBD). Im Kopf der
+    AHB-Tabellen stoßen umbrochene Wörter benachbarter Spalten fast aneinander („Lokationsb|ündelstruk“)."""
+    rechts_von: dict[int, Wort] = {}
+    verbraucht: set[int] = set()
+    for zeile in zeilen(woerter, 1.0):
+        for v, w in zip(zeile, zeile[1:]):
+            if (v.text[-1:].isalpha() and w.text[:1].islower() and v.groesse and not v.gedreht and not w.gedreht
+                    and abs(v.groesse - w.groesse) < 0.1 and v.fett == w.fett
+                    and -1.0 < w.x0 - v.x1 < WORTLUECKE * v.groesse):
+                rechts_von[id(v)] = w
+                verbraucht.add(id(w))
+    if not rechts_von:
+        return woerter
+    ergebnis = []
+    for w in woerter:
+        if id(w) in verbraucht:
+            continue
+        ganzes, teil = w, w
+        while (teil := rechts_von.get(id(teil))) is not None:
+            ganzes = verbinde_woerter(ganzes, teil)
+        ergebnis.append(ganzes)
+    return ergebnis
+
+
 def verbinde_woerter(links: Wort, rechts: Wort) -> Wort:
     """Fügt zwei aneinanderstoßende Wörter zu einem zusammen (Zeichendaten inklusive)."""
     return Wort(text=links.text + rechts.text, x0=links.x0, x1=max(links.x1, rechts.x1), oben=links.oben,

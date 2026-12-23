@@ -131,8 +131,34 @@ def wortschatz_der_seite(seite: Seite) -> tuple[set[str], set[str], set[str]]:
     return alle, mitten, vollstaendig
 
 
-def verbinde_zeile(vorher: str, danach: str) -> str:
+class Wortschatz:
+    """Wörter eines ganzen Dokuments, für Umbrüche ohne Trennstrich in Tabellenzellen, deren
+    Rand nicht bekannt ist („Überführungszeitreih|en“, „Ebe|ne“)."""
+
+    def __init__(self, seiten: list[Seite] | None = None) -> None:
+        self.alle: set[str] = set()
+        self.mitten: set[str] = set()
+        self.vollstaendig: set[str] = set()
+        for seite in seiten or []:
+            alle, mitten, volle = wortschatz_der_seite(seite)
+            self.alle |= alle
+            self.mitten |= mitten
+            self.vollstaendig |= volle
+
+    def gehoert_zusammen(self, vorher: str, danach: str) -> bool:
+        """Letztes Wort und erstes Wort der Folgezeile sind Teile eines Wortes: Nur das ganze
+        Wort kommt sonst vor, keiner der Teile steht für sich."""
+        links, rechts = vorher.rsplit(" ", 1)[-1], danach.split(" ", 1)[0]
+        kern_links, kern_rechts = _letzter_teil(_wortkern(links)), _wortkern(rechts)
+        return (len(kern_links) >= 3 and links[-1:].isalpha() and rechts[:1].islower()
+                and kern_links + kern_rechts in self.alle and kern_links not in self.vollstaendig
+                and kern_rechts not in self.mitten and kern_rechts not in _EIGENE_WOERTER)
+
+
+def verbinde_zeile(vorher: str, danach: str, wortschatz: Wortschatz | None = None) -> str:
     """Verbindet Zeilen einer Zelle; hebt die Silbentrennung zwischen Kleinbuchstaben auf."""
+    if wortschatz is not None and wortschatz.gehoert_zusammen(vorher, danach):
+        return vorher + danach
     erstes = danach.split(" ", 1)[0] if danach else ""
     # Folgewort mit eigenem Bindestrich im Wort: Kette wie „Ad-|hoc-Steuerkanal“,
     # „Lieferanten-ausfall-arbeits-|summen-zeitreihe“, Strich bleibt
