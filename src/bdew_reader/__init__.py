@@ -1,3 +1,3 @@
 """BDEW_Reader – Leser für BDEW-Formatdokumente im PDF-Format."""
 
-__version__ = "0.14.1"
+__version__ = "0.15.0"

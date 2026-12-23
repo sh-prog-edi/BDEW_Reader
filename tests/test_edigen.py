@@ -111,7 +111,9 @@ class TestDateien(unittest.TestCase):
         fall = {"pruefi": "55001", "name": "Anmeldung", "kommunikation": "LF an NB", "zeilen": [
             {"seite": 9, "art": "abschnitt", "abschnitt": "Transaktionsgrund"},
             {"seite": 9, "art": "segmentgruppe", "gruppe": "SG4", "status": {"text": "Muss", "teile": []}}, seg, *ZEILEN[:3], letzte]}
-        verweise = {"codelisten": [{"datei": "K.pdf"}], "ahb": [{"datei": "X_AHB.pdf", "bedingungen": [{
+        name = {"kapitel": "6.1", "titel": "Produkte"}
+        verweise = {"codelisten": [{"datei": "K.pdf"}],
+                    "bezeichnungen": {"K.pdf": {"A": {"text": "Bilanzkreis", **name}, "B": {"text": "fremd", **name}}}, "ahb": [{"datei": "X_AHB.pdf", "bedingungen": [{
             "nr": 67, "bedeutung": "erlaubte_codes", "pruefidentifikatoren": ["55001", "55002"], "bezuege": [{
                 "codeliste": "K.pdf", "kapitel": [{"nummer": "6.1"}], "filter": [], "codes": ["A", "B"], "offen": [],
                 "codes_je_pruefi": {"55001": ["A"], "55002": ["B"]}, "codes_ohne_pruefi": ["C"],
@@ -135,6 +137,7 @@ class TestDateien(unittest.TestCase):
         self.assertEqual(z[1]["conditions"], "[10] Wenn EBD E_0622 …\n[UB1] [931] ∧ [932]")
         self.assertEqual((z[4]["name"], z[4]["stelle"], z[4]["section_name"]), ("Transaktionsgrund", [2, 0], "Transaktionsgrund"))
         self.assertFalse([x for x in z if "_z" in x])
+        self.assertEqual(d["codebezeichnungen"], {"A": {"text": "Bilanzkreis", **name, "codeliste": "K.pdf"}})
         e = d["erlaubte_codes"][0]
         self.assertEqual((e["zeilen"], e["codes"]), ([8, 9], ["A", "C"]))         # über Paket [2P]
         self.assertEqual(e["einschraenkungen"], [{"codes": ["A"], "art": "hinweis", "text": "nur NB"}])

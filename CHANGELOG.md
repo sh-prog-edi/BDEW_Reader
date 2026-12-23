@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.15.0 – 23.12.2026
+
+- **Cockpit, `verweise`:** `bezeichnungen` nennt je Codeliste zu jedem erlaubten Code Klartext, Kapitel und Kapiteltitel („9990001000053“ → „Leistung“). Bei OBIS-Kennzahlen ergibt sich der Text aus Hinweis bzw. Messgröße, Werteart und Spaltenkopf.
+- **Cockpit, `edigen`:** neues Feld `codebezeichnungen` mit dem Klartext zu den Codes unter `erlaubte_codes`.
+
 ## 0.14.1 – 23.12.2026
 
 - **Fehler behoben (Codelisten- und EBD-Leser):** Wörter mit winziger Lücke im PDF standen mit Leerzeichen („Tausendertrennz eichen“, „Prognoseme nge“, „Position sebene“). Bis 0,08 Schriftgrößen Abstand gehört der rechte Teil jetzt zum selben Wort.

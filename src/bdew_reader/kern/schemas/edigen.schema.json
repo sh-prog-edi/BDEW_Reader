@@ -60,6 +60,17 @@
         }
       }
     },
+    "codebezeichnungen": {
+      "type": "object", "description": "Klartext je Code aus erlaubte_codes",
+      "additionalProperties": {
+        "type": "object", "required": ["text", "kapitel", "titel", "codeliste"],
+        "properties": {
+          "text": {"type": "string"}, "kapitel": {"type": "string"},
+          "titel": {"type": "string", "description": "Kapiteltitel, ggf. mit dem übergeordneten"},
+          "codeliste": {"type": "string"}
+        }
+      }
+    },
     "antwortcodes": {
       "type": "array",
       "items": {
