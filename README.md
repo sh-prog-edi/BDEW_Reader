@@ -117,7 +117,7 @@ Verweise der AHB-Bedingungen auf die Codelisten auflösen (vorher `ahb` und `cod
 python -m bdew_reader.cockpit verweise ausgabe\ahb ausgabe\codelisten --ausgabe ausgabe\verweise
 ```
 
-`AHB_Codelisten.json` enthält je AHB und Bedingung die Codeliste, Kapitel, Spalten, Filter und die betroffenen `codes`. `bedeutung` unterscheidet Einschränkungen (`erlaubte_codes`) von Voraussetzungen (`bezug`). Verlangt die Bedingung den „entsprechenden Prüfidentifikator“, stehen die Codes je Anwendungsfall unter `codes_je_pruefi`, Bedingungen dazu (Zeitraum, Sparte …) unter `einschraenkungen`. Steht etwas unter `offen`, wurde ein Teil der Bedingung nicht ausgewertet (z. B. anderes Segment, Erläuterungstext) – die Codes sind dann nur die Obermenge.
+`AHB_Codelisten.json` enthält je AHB und Bedingung die Codeliste, Kapitel, Spalten, Filter und die betroffenen `codes`. `bedeutung` unterscheidet Einschränkungen (`erlaubte_codes`) von Voraussetzungen (`bezug`). Verlangt die Bedingung den „entsprechenden Prüfidentifikator“, stehen die Codes je Anwendungsfall unter `codes_je_pruefi`, Bedingungen dazu (Zeitraum, Sparte …) unter `einschraenkungen`. Steht etwas unter `offen`, wurde ein Teil der Bedingung nicht ausgewertet (z. B. anderes Segment, Erläuterungstext) – die Codes sind dann nur die Obermenge. `bezeichnungen` nennt den Klartext der Codes.
 
 Alles je Prüfidentifikator für den EdifactGenerator zusammenführen:
 

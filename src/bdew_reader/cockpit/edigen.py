@@ -169,6 +169,7 @@ class Export:
         self.ub = {int(e["nr"][2:]): e["darstellung"] for e in ub["ub_bedingungen"]} if ub else {}
         self.verweise = {a["datei"]: a for a in verweise["ahb"]} if verweise else {}
         self.codelisten = {d["datei"]: d for d in verweise["codelisten"]} if verweise else {}
+        self.bezeichnungen: dict[str, dict] = (verweise or {}).get("bezeichnungen", {})
         self.ebd = ebd
         self.schluessel: dict[str, dict] = {}
         for art in ("codelisten", "ebd"):
@@ -271,6 +272,16 @@ class Export:
                                          for g in x.get("einschraenkungen", []) if g["pruefidentifikator"] == pruefi]})
         return ergebnis
 
+    def _codebezeichnungen(self, erlaubt: list[dict]) -> dict[str, dict]:
+        """{Code: {"text", "kapitel", "titel", "codeliste"}} zu allen Codes unter ``erlaubte_codes``."""
+        ergebnis = {}
+        for e in erlaubt:
+            texte = self.bezeichnungen.get(e["codeliste"], {})
+            for c in e["codes"] or []:
+                if c in texte and c not in ergebnis:
+                    ergebnis[c] = {**texte[c], "codeliste": e["codeliste"]}
+        return ergebnis
+
     def _antwortcodes(self, pruefi: str, zeilen: list[dict]) -> list[dict]:
         """EBD und Codelisten (E_, G_, S_, GS_) mit ihren Codes; ``herkunft``: ahb und/oder pid."""
         gefunden: dict[str, list[str]] = {}
@@ -332,6 +343,7 @@ class Export:
             "lines": zeilen,
             "quellen": quellen,
             "erlaubte_codes": erlaubt,
+            "codebezeichnungen": self._codebezeichnungen(erlaubt),
             "antwortcodes": antworten,
             "prozessschritte": self.schritte.get(pruefi, []),
             "befunde": befunde,

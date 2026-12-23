@@ -21,6 +21,7 @@ import re
 
 from bdew_reader.ahb.verweise import finde_verweise
 
+from .codebezeichnungen import bezeichnungen
 from .codeliste_pruefi import PruefiSpalten, codes_der_zeile
 
 SCHEMA = "bdew-reader/verknuepfung-ahb-codelisten/1"
@@ -379,6 +380,21 @@ def _verwendung(ahb: dict) -> dict[int, list[str]]:
 HINWEISE = {"kapitel_titel_abweichend", "kapitel_ohne_tabelle", "pruefi_ohne_code"}
 
 
+def _bezeichnungen(codelisten: list[dict], bezuege: list[dict]) -> dict[str, dict[str, dict]]:
+    """{Datei der Codeliste: {Code: {"text", "kapitel", "titel"}}} zu den Codes, die ein Bezug nennt."""
+    codes: dict[str, set[str]] = {}
+    for b in bezuege:
+        je = b.get("codes_je_pruefi") or {}
+        for liste in (b["codes"] or [], b.get("codes_ohne_pruefi") or [], *je.values()):
+            codes.setdefault(b["codeliste"], set()).update(liste)
+    ergebnis = {}
+    for d in codelisten:
+        if datei_codes := codes.get(d["dokument"]["datei"]):
+            alle = bezeichnungen(d, _codespalten)
+            ergebnis[d["dokument"]["datei"]] = {c: alle[c] for c in alle if c in datei_codes}
+    return ergebnis
+
+
 def verknuepfe_ahb_codelisten(ahbs: list[dict], codelisten: list[dict]) -> dict:
     listen = Codelisten(codelisten)
     ergebnis_ahb, befunde = [], []
@@ -420,6 +436,7 @@ def verknuepfe_ahb_codelisten(ahbs: list[dict], codelisten: list[dict]) -> dict:
     return {
         "schema": SCHEMA,
         "codelisten": [d["dokument"] for d in codelisten],
+        "bezeichnungen": _bezeichnungen(codelisten, alle),
         "ahb": ergebnis_ahb,
         "anzahl": {
             "ahb": len(ahbs), "ahb_mit_verweis": len(ergebnis_ahb),

@@ -61,6 +61,10 @@
   "properties": {
     "schema": {"const": "bdew-reader/verknuepfung-ahb-codelisten/1"},
     "codelisten": {"type": "array", "items": {"type": "object"}},
+    "bezeichnungen": {"type": "object", "description": "je Codeliste (Datei): Code → Klartext und Fundstelle",
+      "additionalProperties": {"type": "object", "additionalProperties": {
+        "type": "object", "required": ["text", "kapitel", "titel"],
+        "properties": {"text": {"type": "string"}, "kapitel": {"type": "string"}, "titel": {"type": "string"}}}}},
     "ahb": {"type": "array", "items": {
       "type": "object", "required": ["datei", "bedingungen", "zeilen"],
       "properties": {
