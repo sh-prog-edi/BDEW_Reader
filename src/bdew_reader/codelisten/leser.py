@@ -18,13 +18,14 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import Wort, lies_seiten, zeilen
+from bdew_reader.kern.seite import schliesse_wortluecken
 from bdew_reader.kern.gliederung import Inhaltsverzeichnis, mit_fortsetzung, ueberschrift
 from bdew_reader.kern.raster import Raster, in_zelle, raster_der_seite
 from bdew_reader.kern.tabelle import (
     Tabelle, fuege_raster_an, fussnoten, grundgroesse, ist_marke, marken_verbinden, zeilen_bereinigen,
 )
 from bdew_reader.kern.titelblatt import titelblatt
-from bdew_reader.kern.umbruch import verbinde_zeile
+from bdew_reader.kern.umbruch import Wortschatz, verbinde_zeile
 
 SCHEMA = "bdew-reader/codeliste/1"
 
@@ -46,7 +47,11 @@ def lies_codeliste(pfad: str | Path) -> dict:
     fussnoten_doppelt: list[str] = []
     inhalt = Inhaltsverzeichnis()
 
-    for seite in lies_seiten(pfad):
+    alle_seiten = list(lies_seiten(pfad))
+    for seite in alle_seiten:
+        seite.woerter = schliesse_wortluecken(seite.woerter)
+    wortschatz = Wortschatz(alle_seiten)
+    for seite in alle_seiten:
         seitenzahl += 1
         if seite.nummer == 1:
             dokument = titelblatt(seite)
@@ -101,7 +106,7 @@ def lies_codeliste(pfad: str | Path) -> dict:
             else:
                 r: Raster = obj  # type: ignore[assignment]
                 fuege_raster_an(tabellen, r, [w for w in in_tabelle if in_zelle(w, r)], seite.nummer,
-                                aktuell["nummer"], aktuell["titel"])
+                                aktuell["nummer"], aktuell["titel"], wortschatz=wortschatz)
 
     zeilen_bereinigen(tabellen)
     ergebnis: dict = {

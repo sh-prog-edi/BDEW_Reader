@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.14.1 – 23.12.2026
+
+- **Fehler behoben (Codelisten- und EBD-Leser):** Wörter mit winziger Lücke im PDF standen mit Leerzeichen („Tausendertrennz eichen“, „Prognoseme nge“, „Position sebene“). Bis 0,08 Schriftgrößen Abstand gehört der rechte Teil jetzt zum selben Wort.
+- **Codelisten-Leser:** Umbrüche mitten im Wort in Tabellenzellen über den Wortschatz des Dokuments aufgelöst („Überführungszeitreih|en“).
+- **Geänderter Schlüssel:** In den Lokationsbündelstrukturen heißt die Spalte jetzt `Ebene` statt `Ebe ne`.
+
 ## 0.14.0 – 23.12.2026
 
 - **Fehler behoben (AHB-Leser):** Lange Wörter, die in schmalen Spalten ohne Trennstrich umbrechen, standen an 470 Stellen mit Leerzeichen („Nachrichtenausstell er“, „CCYYMMDDHHMMZ ZZ“, „Netznutzungsabrechnun g“) oder waren mit dem Folgewort verschmolzen („Vertragsverhältnismehr“, „elektrischangetriebene“).

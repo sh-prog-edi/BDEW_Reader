@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from .raster import Raster, Zelle, in_zelle
 from .seite import Wort, zeilen
 from .text import normalisiere
-from .umbruch import verbinde_zeile
+from .umbruch import Wortschatz, verbinde_zeile
 
 HOCH = 0.85           # Zeichen bis 85 % der Zeilenschrift gelten als hochgestellt (8 pt zu 10 pt, 6 zu 9)
 RAND = 3.0            # pt: Toleranz an der linken Spaltenkante
@@ -53,7 +53,7 @@ def grundgroesse(woerter: list[Wort]) -> float:
     return max(groessen) if groessen else max((w.groesse for w in woerter), default=0.0)
 
 
-def text_mit_verweisen(woerter: list[Wort]) -> tuple[str, list[str]]:
+def text_mit_verweisen(woerter: list[Wort], wortschatz: Wortschatz | None = None) -> tuple[str, list[str]]:
     """Text eines Bereichs (Zelle, Absatz) zeilenweise; Hochzahlen getrennt."""
     if not woerter:
         return "", []
@@ -83,7 +83,7 @@ def text_mit_verweisen(woerter: list[Wort]) -> tuple[str, list[str]]:
         zeile = " ".join(t.text for t in teile if t.text)
         if not zeile:
             continue
-        text = verbinde_zeile(text, zeile) if text else zeile
+        text = verbinde_zeile(text, zeile, wortschatz) if text else zeile
     return text, list(dict.fromkeys(verweise))
 
 
@@ -163,7 +163,8 @@ def _mehrspaltig(r: Raster) -> bool:
     return any(not ueberspannt(z, r) for z in r.zellen)
 
 
-def spaltennamen(r: Raster, woerter: list[Wort]) -> tuple[list[str], list[float], dict[str, list[str]], float]:
+def spaltennamen(r: Raster, woerter: list[Wort], wortschatz: Wortschatz | None = None
+                 ) -> tuple[list[str], list[float], dict[str, list[str]], float]:
     """Spalten der Tabelle und ihr Name aus den Kopfzellen darüber („Messprodukt gegenüber MSB
     von Marktrolle bestellbar / NB“). Die Spaltenkanten kommen allein aus dem Kopf: Datenzeilen
     haben oft keine senkrechten Rahmen (nur nach der ersten Spalte), andere teilen eine Spalte
@@ -175,7 +176,7 @@ def spaltennamen(r: Raster, woerter: list[Wort]) -> tuple[list[str], list[float]
     namen: list[list[str]] = [[] for _ in range(n)]
     verweise: dict[int, list[str]] = {}
     for z in sorted(kopf, key=lambda z: z.oben):
-        text, vw = text_mit_verweisen([w for w in woerter if in_zelle(w, z)])
+        text, vw = text_mit_verweisen([w for w in woerter if in_zelle(w, z)], wortschatz)
         von, bis = spalte(z.x0 + 1, kanten), spalte(z.x1 - 1, kanten)
         for i in range(von, bis + 1):
             if text and (not namen[i] or namen[i][-1] != text):
@@ -207,7 +208,8 @@ def zeilen_mit_lage(woerter: list[Wort], seite: int) -> list[list]:
 
 
 def datenzeilen(r: Raster, spalten: list[str], kanten: list[float], kopf_unten: float,
-                woerter: list[Wort], seite: int, mit_lage: bool = False) -> list[dict]:
+                woerter: list[Wort], seite: int, mit_lage: bool = False,
+                wortschatz: Wortschatz | None = None) -> list[dict]:
     """Datenzeilen des Rasters. ``mit_lage``: je Zeile zusätzlich ``_lage`` = Textzeilen je Spalte
     mit Seite und Höhe (nur intern, für Leser, die Zellen weiter teilen; siehe EBD)."""
     echte = echte_kopfzellen(r)
@@ -223,7 +225,7 @@ def datenzeilen(r: Raster, spalten: list[str], kanten: list[float], kopf_unten: 
             zelle = zellen_reihe[0]
             ws = [w for w in woerter if in_zelle(w, zelle)]
             if ws and (zelle.kopf or any(w.x0 < k - 1 < w.x1 for w in ws for k in kanten[1:-1])):
-                text, vw = text_mit_verweisen(ws)
+                text, vw = text_mit_verweisen(ws, wortschatz)
                 zeile = {"werte": {s: "" for s in spalten}, "zwischentitel": text, "seite": seite}
                 if vw:
                     zeile["fussnoten"] = {"zwischentitel": vw}
@@ -256,13 +258,13 @@ def datenzeilen(r: Raster, spalten: list[str], kanten: list[float], kopf_unten: 
             if not hoch and len(unter) >= 2:
                 teile, vw = [], []
                 for z in sorted(unter, key=lambda z: (round(z.oben), z.x0)):
-                    tx, v = text_mit_verweisen([w for w in ws if in_zelle(w, z)])
+                    tx, v = text_mit_verweisen([w for w in ws if in_zelle(w, z)], wortschatz)
                     if tx:
                         teile.append(tx)
                     vw.extend(v)
                 texte[i] = (" ".join(teile), list(dict.fromkeys(vw)))
             else:
-                texte[i] = text_mit_verweisen(ws)
+                texte[i] = text_mit_verweisen(ws, wortschatz)
         werte: dict[str, str] = {}
         verweise: dict[str, list[str]] = {}
         for i, (text, vw) in texte.items():
@@ -315,14 +317,15 @@ def grundname(name: str) -> str:
 
 def fuege_raster_an(tabellen: list[Tabelle], r: Raster, woerter: list[Wort], seite: int,
                     kontext: str, titel: str = "", mit_lage: bool = False,
-                    neue_zeile=None) -> Tabelle | None:
+                    neue_zeile=None, wortschatz: Wortschatz | None = None) -> Tabelle | None:
     """Liest ein Raster der Seite und hängt es an die vorige Tabelle an (Folgeseite mit
     wiederholtem oder ohne Kopf, gleicher Kontext) oder legt eine neue an.
     ``woerter``: die Wörter der Seite im Raster. ``neue_zeile(vorige, erste)``: entscheidet für
     die erste Zeile einer Folgeseite ohne Wert in der ersten Spalte, ob sie eine eigene Zeile ist
-    (True) oder die vorige fortsetzt (False); ohne Angabe gilt die Regel unten."""
+    (True) oder die vorige fortsetzt (False); ohne Angabe gilt die Regel unten. ``wortschatz``:
+    Wörter des Dokuments, um Umbrüche mitten im Wort zu erkennen."""
     if echte_kopfzellen(r):
-        spalten, kanten, kv, kopf_unten = spaltennamen(r, woerter)
+        spalten, kanten, kv, kopf_unten = spaltennamen(r, woerter, wortschatz)
         vorige = tabellen[-1] if tabellen else None
         if (vorige and vorige.kontext == kontext and seite - 1 in vorige.seiten
                 and gleicher_kopf(vorige.spalten, spalten)):
@@ -341,7 +344,7 @@ def fuege_raster_an(tabellen: list[Tabelle], r: Raster, woerter: list[Wort], sei
         return None
     if seite not in tab.seiten:
         tab.seiten.append(seite)
-    neue = datenzeilen(r, spalten, kanten, kopf_unten, woerter, seite, mit_lage)
+    neue = datenzeilen(r, spalten, kanten, kopf_unten, woerter, seite, mit_lage, wortschatz)
     # Erste Zeile der Folgeseite ohne Wert in der ersten Spalte: entweder Rest einer über
     # den Seitenwechsel geteilten Zeile oder neue Zeile unter einer über mehrere Zeilen
     # verbundenen ersten Spalte („Masse [kg]“: ungestört, gestört | gesamt, OBIS S. 32/33)
