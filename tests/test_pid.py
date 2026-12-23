@@ -45,7 +45,7 @@ class TestKopf(unittest.TestCase):
         self.assertEqual(x, 24)
         self.assertLess(unten, 90)
         roh = []
-        _lies_tabellenseite(s, TABELLE_3, roh, [], set())
+        _lies_tabellenseite(s, TABELLE_3, roh, [], set(), set())
         self.assertEqual([z.zellen["kennung"] for z in roh], [["OE-01"], ["OE-02"]])
 
     def test_legende_beendet_tabelle(self):
@@ -55,7 +55,7 @@ class TestKopf(unittest.TestCase):
                   zeile(120, ("->Zuordnung", 61), ("mit", 102)),
                   titel="Anwendungsübersicht der Prüfidentifikatoren Erweiterte Zuordnungslogik")
         roh, legende = [], []
-        _lies_tabellenseite(s, TABELLE_4, roh, legende, set())
+        _lies_tabellenseite(s, TABELLE_4, roh, legende, set(), set())
         self.assertEqual(len(roh), 1)
         self.assertEqual(roh[0].zellen["kennung"], ["EZ-10"])
         self.assertEqual(legende, ["->Zuordnung mit"])
@@ -84,7 +84,7 @@ class TestSpaltenkanten(unittest.TestCase):
                   zeile(110, ("4", x)) + [wort("Weiterleitung", von - 85, 110), wort("derBIKO", von - 15, 110)],
                   titel="Anwendungsübersicht der Prüfidentifikatoren Prüfidentifikator zu Prozessschritt")
         roh = []
-        _lies_tabellenseite(s, TABELLE_1, roh, [], set())
+        _lies_tabellenseite(s, TABELLE_1, roh, [], set(), set())
         self.assertEqual(roh[0].zellen["aktion"], ["Weiterleitung der"])
         self.assertEqual(roh[0].zellen["von"], ["BIKO"])
 

@@ -14,6 +14,10 @@ from bdew_reader.ahb.katalog import (  # noqa: E402
 from bdew_reader.ahb.verweise import Verweissammlung, finde_verweise  # noqa: E402
 from bdew_reader.ahb.zeilen import Zeilenleser  # noqa: E402
 from bdew_reader.kern import Seite, Wort  # noqa: E402
+from bdew_reader.kern.text import trenne_zeichen  # noqa: E402
+from bdew_reader.kern.umbruch import (  # noqa: E402
+    _umbruch_ohne_strich, umbruchkante, verbinde_zeile, wortschatz_der_seite,
+)
 
 
 def zeile(oben, *teile, groesse=9.0):
@@ -275,6 +279,48 @@ class TestUmbruch(unittest.TestCase):
                          "Anwendungssystemfehlermeldung")                 # Rest kommt nie mitten vor
         self.assertEqual(loese_umbrueche(f"Nachrichtenaussteller{UMBRUCH}bzw. -absender", wortschatz, mitten),
                          "Nachrichtenaussteller bzw. -absender")
+
+    def test_aufloesen_teilwort_und_eigenstaendige_woerter(self):
+        def loese(text, schatz=(), mitten=(), volle=()):
+            return loese_umbrueche(text.replace("|", UMBRUCH), set(schatz), set(mitten), set(volle))
+
+        self.assertEqual(loese("Dokumenten-/Nachrichtenausstell|er bzw.", ["Nachrichtenaussteller"], ["er"]),
+                         "Dokumenten-/Nachrichtenaussteller bzw.")                  # letzter Teil bekannt
+        self.assertEqual(loese("CCYYMMDDHHMMZ|ZZ"), "CCYYMMDDHHMMZZZ")
+        self.assertEqual(loese("Konstruktionsänderungsdat|um", ["Datum"]), "Konstruktionsänderungsdatum")
+        self.assertEqual(loese("Referenzenträger/in|stallierter", volle=["in"]), "Referenzenträger/installierter")
+        self.assertEqual(loese("Vertragsverhältnis|mehr vorhanden"), "Vertragsverhältnis mehr vorhanden")
+        self.assertEqual(loese("elektrisch|angetriebene", volle=["elektrisch"]), "elektrisch angetriebene")
+        self.assertEqual(loese("Netznutzungsabrechnung|sdaten", ["Daten"], volle=["Netznutzungsabrechnung"]),
+                         "Netznutzungsabrechnungsdaten")
+
+    def test_erkennen(self):
+        lang = Wort(text="Netzbetreiberkontonumm", x0=100, x1=190, oben=0, unten=8)
+        davor = Wort(text="(kein", x0=70, x1=95, oben=0, unten=8)
+        self.assertEqual(umbruchkante([lang]), 190)
+        self.assertEqual(umbruchkante([davor, lang]), 0)          # nicht allein: rutscht ganz in die nächste Zeile
+        self.assertTrue(_umbruch_ohne_strich(lang.text, 190, 200, "er"))
+        self.assertTrue(_umbruch_ohne_strich("CCYYMMDDHHMMZ", 190, 200, "ZZ"))
+        self.assertFalse(_umbruch_ohne_strich(lang.text, 190, 200, "Er"))
+        self.assertFalse(_umbruch_ohne_strich(lang.text, 170, 200, "er"))
+        self.assertFalse(_umbruch_ohne_strich("LF/MSB/NB/", 190, 200, "BKV"))
+
+    def test_verbinde_zeile(self):
+        self.assertEqual(verbinde_zeile("Ausführungsdatum", "/-zeit"), "Ausführungsdatum/-zeit")
+        self.assertEqual(verbinde_zeile("GPKE", "/ Ankündigung"), "GPKE / Ankündigung")
+        self.assertEqual(verbinde_zeile('"Lastprofile für Verbrauchseinrichtungen', '"'),
+                         '"Lastprofile für Verbrauchseinrichtungen"')
+        self.assertEqual(verbinde_zeile('(engl.: "Self-', 'billed invoice")'), '(engl.: "Self-billed invoice")')
+
+    def test_doppeltes_trema(self):
+        self.assertEqual(trenne_zeichen("dem Ü\u0308 bertragungsweg"), "dem Übertragungsweg")
+
+    def test_wortschatz_trennt_spalten(self):
+        seite = Seite(nummer=1, breite=600, hoehe=800, woerter=[
+            Wort(text="ORDERS", x0=100, x1=130, oben=0, unten=8), Wort(text="er", x0=170, x1=180, oben=0, unten=8),
+            Wort(text="bzw.", x0=182, x1=195, oben=0, unten=8)])
+        alle, mitten, volle = wortschatz_der_seite(seite)
+        self.assertEqual((alle, mitten, volle), ({"ORDERS", "er", "bzw"}, {"bzw"}, {"er"}))
 
 
 class TestVerweise(unittest.TestCase):

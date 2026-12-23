@@ -19,6 +19,8 @@ import re
 
 from bdew_reader.ahb.verweise import finde_verweise
 
+from .umschlag import ordne_umschlag_zu
+
 SCHEMA = "bdew-reader/edigen/1"
 
 
@@ -32,7 +34,11 @@ def _de_name(d: dict) -> str:
     """Name eines Datenelements: der kurze Name aus der Spalte „Anwendung“ des MIG („Prüfidentifikator“
     statt „Referenz, Identifikation“); ganze Sätze dort sind Erläuterungen, dann der Name der Norm."""
     a = re.split(r"\s+(?=(?:Dieses|Diese|Dieser|Hier|Bei)\s)", (d.get("anwendung") or "").strip())[0]
-    return a if a and len(a) <= 80 and not re.search(r"[.:]\s|[.:]$|\b(?:ist|wird|werden|sind)\b", a) else d["name"]
+    # vor dem Namen aufgezählte Codes: „Wasserstoffspeicher, Pumpspeicher, Batteriespeicher Speicherart“
+    for c in d.get("codes", []):
+        if a.startswith(c["name"]) and len(a) > len(c["name"]) and a[len(c["name"])] in ", ":
+            a = a[len(c["name"]):].lstrip(", ")
+    return a if a and len(a) <= 80 and not re.search(r"[.:=]\s|[.:]$|\b(?:ist|wird|werden|sind)\b", a) else d["name"]
 
 
 def datenelemente(segment: dict) -> list[dict]:
@@ -75,10 +81,24 @@ def ordne_stellen_zu(zeilen: list[dict], elemente: list[dict]) -> list[dict | No
     return ergebnis
 
 
-def mig_datei(mig: dict) -> dict:
-    """Segmentaufbau eines Formats (``ahbdaten/mig/<FV>/<FORMAT>.json``)."""
-    def element(d: dict) -> dict:
-        e = {"art": "D", "id": d["bez"], "name": _de_name(d), "statusStd": d.get("status_std") or "",
+def _mit_umschlag(mig: dict, service: dict | None) -> list[tuple[dict, bool]]:
+    """Segmente der Nachricht samt UNA, UNB, UNZ: (Segment, aus den Allgemeinen Festlegungen).
+
+    Führt das MIG ein Service-Segment selbst (MSCONS), gilt das MIG."""
+    eigene = [(s, False) for s in mig["segmente"]]
+    if not service:
+        return eigene
+    umschlag = ordne_umschlag_zu({"dokument": mig["dokument"], "segmente": mig["segmente"]}, service)["umschlag"]
+    vor, nach = ([({**e["segment"], "nr": e["segment"]["nr"].zfill(5)}, True) for e in umschlag[lage]
+                  if e["herkunft"] != "mig"] for lage in ("vor", "nach"))
+    return vor + eigene + nach
+
+
+def mig_datei(mig: dict, service: dict | None = None) -> dict:
+    """Segmentaufbau eines Formats (``ahbdaten/mig/<FV>/<FORMAT>.json``); ``service``: Ausgabe des
+    Kommandos ``service`` (UNA, UNB, UNZ aus den Allgemeinen Festlegungen)."""
+    def element(d: dict, af: bool) -> dict:
+        e = {"art": "D", "id": d["bez"], "name": d["name"] if af else _de_name(d), "statusStd": d.get("status_std") or "",
              "status": d.get("status_bdew") or "", "formatStd": d.get("format_std") or "",
              "format": d.get("format_bdew") or d.get("format_std") or ""}
         if d.get("codes"):
@@ -86,17 +106,17 @@ def mig_datei(mig: dict) -> dict:
         return e
 
     segmente = []
-    for s in mig["segmente"]:
+    for s, af in _mit_umschlag(mig, service):
         beispiele = (s.get("beispiel") or {}).get("segmente") or [""]
         segmente.append({
             "tag": s["bez"], "nummer": s["nr"], "zaehler": s["zaehler"], "ebene": str(s["ebene"]), "name": s["name"],
             "statusStd": s["status_std"], "status": s["status_bdew"],
             "maxWdhStd": str(s["maxwdh_std"]), "maxWdh": str(s["maxwdh_bdew"]),
             "beispiel": beispiele[0], "gruppen": list(s.get("pfad") or []),
-            "elemente": [element(e) if e["art"] != "gruppe" else
+            "elemente": [element(e, af) if e["art"] != "gruppe" else
                          {"art": "C", "id": e["bez"], "name": e["name"], "statusStd": e.get("status_std") or "",
                           "status": e.get("status_bdew") or "",
-                          "komponenten": [element(k) for k in e.get("komponenten", [])]}
+                          "komponenten": [element(k, af) for k in e.get("komponenten", [])]}
                          for e in s["elemente"]]})
     gruppen: dict[str, dict] = {}
 

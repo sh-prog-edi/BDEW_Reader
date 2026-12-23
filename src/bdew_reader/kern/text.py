@@ -70,6 +70,14 @@ def ist_grau(farbe, wert: float = 0.502, toleranz: float = 0.01) -> bool:
     return False
 
 
+_DOPPELTES_TREMA = re.compile(r"([äöüÄÖÜ])\u0308 ?")
+
+
+def trenne_zeichen(text: str) -> str:
+    """Entfernt ein zweites, einzeln gesetztes Trema samt Lücke („Ü̈ bertragungsweg“)."""
+    return _DOPPELTES_TREMA.sub(r"\1", text)
+
+
 _ENDE_TRENNUNG = re.compile(r"\S[-/]$")
 _ENDE_ZAHL = re.compile(r"\d[.,]$")
 

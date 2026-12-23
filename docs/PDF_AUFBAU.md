@@ -247,7 +247,8 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
 **e) Umbrüche in schmalen Spalten**
 - Codes und Namen brechen mitten im Wort um: „MSCON|S“, „Nachrichtenbeschreibun|g“, „Transaktionsgrundergän|zung“.
 - Silbentrennung mit Strich am Zeilenende („vor-|handen“); daneben echte Bindestriche („Ad-|hoc-Steuerkanal“, „Markt-|Lokation“) und Ergänzungsstriche („Ein-| und Auszug“).
-- Umbruch **ohne Trennstrich** („Anwendungssystemfehle|rmeldung“, „normierte|r“) ist an der Lage allein nicht von einem normalen Zeilenwechsel zu unterscheiden („Nachrichtenaussteller| bzw.“). Entscheidung über den Wortschatz des Dokuments: zusammenziehen, wenn das ganze Wort sonst vorkommt, das Bruchstück nur 1–2 Buchstaben hat oder nirgends mitten in einer Zeile steht.
+- Umbruch **ohne Trennstrich** („Anwendungssystemfehle|rmeldung“, „normierte|r“, „CCYYMMDDHHMMZ|ZZ“): nur möglich, wenn das Wort breiter ist als die Spalte, also **allein in seiner Zeile** steht und bis an den Rand reicht (höchstens 12 pt Abstand; vor breiten Buchstaben wie „m“ bleibt mehr frei). Ein Wort hinter einem anderen rutscht dagegen ganz in die nächste Zeile.
+- Auch dann ist die Lage nicht eindeutig („Nachrichtenaussteller| bzw.“). Entscheidung über den Wortschatz des Dokuments: zusammenziehen, wenn das ganze Wort oder sein letzter Teil sonst vorkommt, ein bekanntes Wort über die Stelle reicht („…verfa|hren“), das Bruchstück nur 1–2 Buchstaben hat oder nirgends mitten in einer Zelle steht. Nicht zusammenziehen, wenn das erste Wort sonst für sich steht oder ein Funktionswort folgt („Vertragsverhältnis| mehr“).
 - **Codes brechen um** („ORDER|S“) und ein fetter Code grenzt teils ohne Abstand an seinen Namen („QUOTES“ + „Angebot“) → Fett und normal nicht verschmelzen.
 
 **f) Übersicht der Pakete**

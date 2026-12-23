@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.14.0 – 23.12.2026
+
+- **Fehler behoben (AHB-Leser):** Lange Wörter, die in schmalen Spalten ohne Trennstrich umbrechen, standen an 470 Stellen mit Leerzeichen („Nachrichtenausstell er“, „CCYYMMDDHHMMZ ZZ“, „Netznutzungsabrechnun g“) oder waren mit dem Folgewort verschmolzen („Vertragsverhältnismehr“, „elektrischangetriebene“).
+  - Neue Regel: Nur ein Wort, das allein in seiner Zeile steht, kann mitten im Wort umbrechen.
+  - Die Entscheidung berücksichtigt Teilwörter, Wörter in Großbuchstaben, eigenständige Wörter und Funktionswörter; Nachbarspalten zählen nicht mehr als Umgebung.
+  - Gilt jetzt auch für die Spalte „Bedingung“ und die Paketübersicht („Transaktions grund“, „Lokationsbündelstru ktur“).
+- Kern: „Ausführungsdatum|/-zeit“, schließendes Anführungszeichen auf der Folgezeile, „Self-|billed“ und doppelt gesetztes Trema („Ü̈ bertragungsweg“) richtig verbunden.
+- **Cockpit, `edigen`:** Option `--service` nimmt UNA, UNB und UNZ aus den Allgemeinen Festlegungen in den Segmentaufbau jedes Formats auf; führt ein MIG das Segment selbst (MSCONS), gilt das MIG. Ohne die Option erscheint ein Hinweis.
+- `edigen`: Namen der Datenelemente ohne vorangestellte Aufzählung der Codes („Speicherart“) und ohne Normangaben („ISO 3166-1 = Alpha-2-Code“).
+
 ## 0.13.0 – 22.12.2026
 
 - **Cockpit:** Kommando `edigen <ahb-json> <mig-json> --formatstand FV2610 [--ub …] [--verweise …] [--ebd …] [--pid …]` schreibt je Prüfidentifikator eine JSON im Aufbau der Zwischendaten des EdifactGenerators (`<FV>/<Prüfi>.json`) und je Format den Segmentaufbau (`mig/<FV>/<FORMAT>.json`).

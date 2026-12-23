@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bdew-reader"
-version = "0.13.0"
+version = "0.14.0"
 description = "Leser für BDEW-Formatdokumente (MIG, AHB, EBD, Codelisten) im PDF-Format, Ausgabe als JSON"
 readme = "README.md"
 license = "MIT"
