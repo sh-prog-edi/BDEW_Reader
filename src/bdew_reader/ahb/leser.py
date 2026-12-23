@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import lies_fusszeile, lies_seiten, zeilen
+from bdew_reader.kern.text import trenne_zeichen
 
 from .anwendungsfaelle import baue_anwendungsfaelle, operanden_der_faelle
 from .verweise import Verweissammlung
@@ -47,16 +48,21 @@ def lies_ahb(pfad: str | Path) -> dict:
 
     zl = Zeilenleser()
 
+    # Bedingungstexte: aufgenommen wird am Ende, wenn der Wortschatz für die Umbrüche vollständig ist
+    fundstellen: list[tuple[int, str, int, str]] = []
+
     def aufnehmen(nr: int, text: str, seite: int, ort: str) -> None:
-        katalog.setdefault(nr, Bedingung(nr=nr)).fuege_hinzu(text, seite, ort)
+        fundstellen.append((nr, text, seite, ort))
 
     wortschatz: set[str] = set()
     mitten: set[str] = set()
+    vollstaendig: set[str] = set()
     for seite in lies_seiten(pfad):
         seitenzahl += 1
-        alle, mitte = wortschatz_der_seite(seite)
+        alle, mitte, volle = wortschatz_der_seite(seite)
         wortschatz |= alle
         mitten |= mitte
+        vollstaendig |= volle
         fuss = lies_fusszeile(seite)
         version = version or fuss.version
         stand = stand or fuss.stand
@@ -128,6 +134,12 @@ def lies_ahb(pfad: str | Path) -> dict:
     for nr, text, s in paket_texte:
         aufnehmen(nr, text, s, "paketuebersicht")
 
+    for nr, text, s, ort in fundstellen:
+        text = trenne_zeichen(loese_umbrueche(text, wortschatz, mitten, vollstaendig))
+        katalog.setdefault(nr, Bedingung(nr=nr)).fuege_hinzu(text, s, ort)
+    for p in pakete:
+        p.hinweis = trenne_zeichen(loese_umbrueche(p.hinweis, wortschatz, mitten, vollstaendig))
+
     # Paketvoraussetzungen verwenden ebenfalls Bedingungen
     for p in pakete:
         for nr in _PAKETVERWEIS_IN_TEXT.findall(p.voraussetzung):
@@ -159,11 +171,11 @@ def lies_ahb(pfad: str | Path) -> dict:
     ergebnis["pruefung"]["fortsetzungsseiten"] = fortsetzungsseiten
     for tab in zl.tabellen:
         for s in tab.spalten:
-            s.name = loese_umbrueche(s.name, wortschatz, mitten)
-            s.kommunikation = loese_umbrueche(s.kommunikation, wortschatz, mitten)
+            s.name = loese_umbrueche(s.name, wortschatz, mitten, vollstaendig)
+            s.kommunikation = loese_umbrueche(s.kommunikation, wortschatz, mitten, vollstaendig)
         for z in tab.zeilen:
-            z.beschreibung = loese_umbrueche(z.beschreibung, wortschatz, mitten)
-            z.abschnitt = loese_umbrueche(z.abschnitt, wortschatz, mitten)
+            z.beschreibung = loese_umbrueche(z.beschreibung, wortschatz, mitten, vollstaendig)
+            z.abschnitt = loese_umbrueche(z.abschnitt, wortschatz, mitten, vollstaendig)
 
     faelle, status_befunde = baue_anwendungsfaelle(zl.tabellen)
     ergebnis["anwendungsfaelle"] = faelle

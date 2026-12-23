@@ -72,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     p_eg.add_argument("--verweise", help="AHB_Codelisten.json (Kommando verweise)")
     p_eg.add_argument("--ebd", help="JSON des EBD-Dokuments (Kommando ebd)")
     p_eg.add_argument("--pid", help="JSON der Anwendungsübersicht (Kommando pid)")
+    p_eg.add_argument("--service", help="JSON der Service-Segmente (Kommando service): UNA, UNB, UNZ je Format")
     p_eg.add_argument("--formatstand", required=True, help="Ordnername des Formatstands, z. B. FV2610")
     p_eg.add_argument("--ausgabe", default="ausgabe/edigen", help="Zielordner (Standard: ausgabe/edigen)")
 
@@ -285,6 +286,7 @@ def _edigen(args) -> int:
                     ebd=datei(args.ebd, "bdew-reader/ebd/"), pid=datei(args.pid, "bdew-reader/pid/"))
     ahbs = [d for _, d in _lies_json(args.ahb, "bdew-reader/ahb/")]
     migs = [d for _, d in _lies_json(args.mig, "bdew-reader/mig/")]
+    service = datei(args.service, "bdew-reader/servicesegmente/")
     ziel = Path(args.ausgabe) / args.formatstand
     ziel_mig = Path(args.ausgabe) / "mig" / args.formatstand
     ziel.mkdir(parents=True, exist_ok=True)
@@ -321,7 +323,7 @@ def _edigen(args) -> int:
         print(f"{name}: {len(faelle)} Prüfis, {zaehler['zeilen']} Zeilen, {zaehler['erlaubt']} Codelisten-Bezüge, "
               f"{zaehler['antwort']} EBD/Antwortcodelisten, {zaehler['prozess']} Prüfis mit Prozessschritten")
     for mig in migs:
-        schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig))
+        schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig, service))
     for (name, art, *rest), pruefis in befunde.items():
         zeile = f"{name}: {' '.join(str(x) for x in rest if x)} ({', '.join(pruefis[:6])}{' …' if len(pruefis) > 6 else ''})"
         if art == "schluessel_nicht_im_ebd_dokument":
@@ -329,6 +331,8 @@ def _edigen(args) -> int:
         else:
             print(f"  Befund {art} – {zeile}")
             fehler += 1
+    if service is None:
+        print("  Hinweis: ohne --service fehlen UNA, UNB und UNZ in den MIG-Dateien (Ausnahme: MSCONS)")
     alt = sorted(f.stem for f in ziel.glob("*.json") if f.stem not in geschrieben)
     if alt:
         print(f"  Hinweis: im Zielordner liegen Dateien aus früheren Läufen: {', '.join(alt)}")

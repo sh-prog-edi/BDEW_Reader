@@ -4,7 +4,7 @@ Leser für die Formatdokumente des BDEW (edi@energy) im PDF-Format. Die Toolbox 
 
 Grundsatz: **Die PDF-Datei ist das allein gültige Dokument** (so steht es in jedem BDEW-Dokument). Darum lesen die Leser die PDF, nicht die informatorische Word-Lesefassung. Jeder ausgegebene Wert führt seine Fundstelle (Dokument, Fassung, Seite) mit.
 
-> **Stand 0.13.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. **Codelisten-Leser:** Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes u. a. – Tabellen, Fußnoten, Codes. **EBD-Leser:** Prüfschritte mit Ergebnissen, Antwortcodes und Folgeschritten, Codelisten der Antwortcodes; Abgleich mit den Verweisen der AHB. **Cockpit:** Verweise der AHB-Bedingungen auf Codelisten in die betroffenen Codes aufgelöst.
+> **Stand 0.14.0:** Kern und **MIG-Leser** fertig (inkl. Service-Segmente UNA/UNB/UNZ aus den Allgemeinen Festlegungen), geprüft an allen 18 gültigen MIG. **AHB-Leser:** Bedingungs- und Paketkatalog, Anwendungsfälle je Prüfi mit Statusausdrücken als Baum, Verweise auf EBD und Codelisten; geprüft an allen 18 gültigen AHB. **PID-Leser:** Anwendungsübersicht der Prüfidentifikatoren (Prozessschritte, Tupel, Objekteigenschaften, Erweiterte Zuordnungslogik). **Cockpit:** Verknüpfung AHB ↔ MIG, übergreifende Bedingungen [UB1]–[UB3], Abgleich der Prüfis PID ↔ AHB. **Codelisten-Leser:** Konfigurationen, Verwendungszwecke, Artikelnummern, OBIS-Kennzahlen, Ländercodes u. a. – Tabellen, Fußnoten, Codes. **EBD-Leser:** Prüfschritte mit Ergebnissen, Antwortcodes und Folgeschritten, Codelisten der Antwortcodes; Abgleich mit den Verweisen der AHB. **Cockpit:** Verweise der AHB-Bedingungen auf Codelisten in die betroffenen Codes aufgelöst.
 
 ## Aufbau
 
@@ -122,7 +122,7 @@ python -m bdew_reader.cockpit verweise ausgabe\ahb ausgabe\codelisten --ausgabe 
 Alles je Prüfidentifikator für den EdifactGenerator zusammenführen:
 
 ```powershell
-python -m bdew_reader.cockpit edigen ausgabe\ahb ausgabe\mig --ub ausgabe\ub\<AF>_UB.json --verweise ausgabe\verweise\AHB_Codelisten.json --ebd ausgabe\ebd\<EBD>.json --pid ausgabe\pid\<PID>.json --formatstand FV2610 --ausgabe ausgabe\edigen
+python -m bdew_reader.cockpit edigen ausgabe\ahb ausgabe\mig --ub ausgabe\ub\<AF>_UB.json --verweise ausgabe\verweise\AHB_Codelisten.json --ebd ausgabe\ebd\<EBD>.json --pid ausgabe\pid\<PID>.json --service ausgabe\<AF>_Servicesegmente.json --formatstand FV2610 --ausgabe ausgabe\edigen
 ```
 
 Ergebnis: `ausgabe\edigen\FV2610\<Prüfi>.json` und `ausgabe\edigen\mig\FV2610\<FORMAT>.json` im Aufbau der Zwischendaten (`ahbdaten`) des EdifactGenerators. Die Optionen sind einzeln weglassbar; dann fehlen nur die zugehörigen Angaben. APERAK und CONTRL haben keine Prüfidentifikatoren und werden nicht je Fall ausgegeben.

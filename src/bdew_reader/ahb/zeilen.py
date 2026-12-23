@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from bdew_reader.kern import Seite, Wort
 
 from .katalog import (
-    SPALTE_TOLERANZ, UMBRUCH, Tabellenkopf, _ist_ueberschrift, _koerper, _umbruch_ohne_strich, verbinde_zeile,
+    SPALTE_TOLERANZ, UMBRUCH, Tabellenkopf, _ist_ueberschrift, _koerper, _umbruch_ohne_strich, umbruchkante, verbinde_zeile,
 )
 
 _SG = re.compile(r"^SG\d+$")
@@ -279,11 +279,11 @@ class Zeilenleser:
                     z0.abschnitt += UMBRUCH + text
                 else:
                     z0.abschnitt = verbinde_zeile(z0.abschnitt, text)
-                z0._besch_x1 = (struktur + besch)[-1].x1
+                z0._besch_x1 = umbruchkante(struktur + besch)
                 return
             self._abschliessen()
             self._zeile = Zeile(seite=seitennr, art="abschnitt", abschnitt=text,
-                                _besch_x1=(struktur + besch)[-1].x1)
+                                _besch_x1=umbruchkante(struktur + besch))
             self._offen = True
             self._status_anhaengen(status)
             return
@@ -357,7 +357,7 @@ class Zeilenleser:
             z.beschreibung += UMBRUCH + teil
         else:
             z.beschreibung = verbinde_zeile(z.beschreibung, teil)
-        z._besch_x1 = ws[-1].x1
+        z._besch_x1 = umbruchkante(ws)
 
     def _status_anhaengen(self, status: dict[str, list[Wort]]) -> None:
         z = self._zeile

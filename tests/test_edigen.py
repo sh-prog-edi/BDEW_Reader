@@ -76,6 +76,26 @@ class TestDateien(unittest.TestCase):
         self.assertEqual(s["elemente"][2]["komponenten"][0]["codes"], [["E01", "E01"], ["E03", "E03"]])
         self.assertEqual(d["gruppen"], {"SG4": {"name": "Vorgang", "status": "R", "maxWdh": "99999"}})
 
+    def test_umschlag(self):
+        def seg(bez, nr):
+            return {**STS, "bez": bez, "nr": nr, "name": f"{bez} AF", "elemente": [de("0020", [1], "Referenz", anwendung="HHMM")]}
+
+        service = {"dokument": {}, "segmente": [{k: v for k, v in seg(b, n).items() if k != "pfad"}
+                                                for b, n in (("UNA", "1"), ("UNB", "2"), ("UNZ", "1141"))]}
+        d = mig_datei(MIG, service)
+        self.assertEqual([(s["tag"], s["nummer"], s["gruppen"]) for s in d["segmente"]],
+                         [("UNA", "00001", []), ("UNB", "00002", []), ("STS", "00033", ["SG4"]), ("UNZ", "01141", [])])
+        self.assertEqual(d["segmente"][1]["elemente"][0]["name"], "Referenz")
+        # führt das MIG UNB selbst (MSCONS), gilt das MIG
+        eigen = {**MIG, "segmente": [{**seg("UNB", "00002"), "name": "UNB MIG"}, STS]}
+        self.assertEqual([s["name"] for s in mig_datei(eigen, service)["segmente"]],
+                         ["UNA AF", "UNB MIG", "Transaktionsgrund", "UNZ AF"])
+
+    def test_name_ohne_aufgezaehlte_codes(self):
+        d = {**de("7111", [1], "Merkmalswert, Code", anwendung="Pumpspeicher, Batteriespeicher Speicherart"),
+             "codes": [{"code": "ZF8", "name": "Pumpspeicher"}, {"code": "ZF9", "name": "Batteriespeicher"}]}
+        self.assertEqual(datenelemente({"elemente": [d]})[0]["name"], "Speicherart")
+
     def test_quelle(self):
         self.assertEqual(quellenangabe({"datei": "INSRPT_AHB_1_1g_außerordentliche_20251211.pdf", "format": "INSRPT",
                                         "version": "1.1g", "stand": "11.12.2025"}, "AHB"),

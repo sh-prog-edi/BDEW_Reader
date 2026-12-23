@@ -277,7 +277,7 @@ def _bestimme_spalten(kopfzeilen: list[list[Wort]], nummern: list[Wort], besch_x
                 neu = alt + UMBRUCH + teil
             else:
                 neu = verbinde_zeile(alt, teil)
-            rand[k] = ws[-1].x1
+            rand[k] = umbruchkante(ws)
             if kommunikation:
                 s.kommunikation = neu
             else:
@@ -358,8 +358,19 @@ _KEIN_NEUER_EINTRAG = _VERWEISWOERTER | _OPERATOREN
 
 # Zeilen verbinden, Umbruch ohne Trennstrich: im Kern (gemeinsam mit anderen Lesern)
 from bdew_reader.kern.umbruch import (  # noqa: E402,F401
-    UMBRUCH, _umbruch_ohne_strich, loese_umbrueche, verbinde_zeile, wortschatz_der_seite,
+    UMBRUCH, _umbruch_ohne_strich, loese_umbrueche, umbruchkante, verbinde_zeile, wortschatz_der_seite,
 )
+
+
+def _textrand(zeilenliste: list[list[Wort]], links: float) -> float:
+    return max((w.x1 for z in zeilenliste for w in z if w.x0 >= links), default=0.0)
+
+
+def _haenge_an(vorher: str, text: str, vorher_x1: float, rand: float) -> str:
+    """Folgezeile einer Zelle anfügen; mögliche Umbrüche mitten im Wort mit Marke."""
+    if _umbruch_ohne_strich(vorher, vorher_x1, rand, text):
+        return vorher + UMBRUCH + text
+    return verbinde_zeile(vorher, text)
 
 
 def lies_bedingungsspalte(seite: Seite, kopf: Tabellenkopf) -> tuple[str, list[tuple[int, str]]]:
@@ -375,12 +386,17 @@ def lies_bedingungsspalte(seite: Seite, kopf: Tabellenkopf) -> tuple[str, list[t
     eintraege: list[list] = []
     geschlossen = False          # nach einer Überschrift gehört Folgetext zu keiner Zelle
     letztes = ""                 # letztes Wort der Spalte (auch aus der Vorzeile)
-    for z in _koerper(seite, kopf):
+    letztes_x1 = 0.0             # dessen rechte Kante
+    zeilenliste = _koerper(seite, kopf)
+    # rechter Rand der Zelle: so weit reicht der längste Text der Spalte
+    rand = _textrand(zeilenliste, kopf.bedingung_x - SPALTE_TOLERANZ)
+    for z in zeilenliste:
         if _ist_ueberschrift(z):
             geschlossen = True
             continue
         spalte = [w for w in z if w.x0 >= kopf.bedingung_x - SPALTE_TOLERANZ]
         stueck: list[str] = []
+        vorige_x1, letztes_x1 = letztes_x1, umbruchkante(spalte) if spalte else letztes_x1
 
         def abschliessen() -> None:
             nonlocal uebertrag
@@ -390,9 +406,9 @@ def lies_bedingungsspalte(seite: Seite, kopf: Tabellenkopf) -> tuple[str, list[t
             if geschlossen:
                 pass
             elif eintraege:
-                eintraege[-1][1] = verbinde_zeile(eintraege[-1][1], text)
+                eintraege[-1][1] = _haenge_an(eintraege[-1][1], text, vorige_x1, rand)
             else:
-                uebertrag = verbinde_zeile(uebertrag, text)
+                uebertrag = _haenge_an(uebertrag, text, vorige_x1, rand)
             stueck.clear()
 
         for i, w in enumerate(spalte):
@@ -459,6 +475,9 @@ def lies_paketseiten(seiten: list[tuple[Seite, Paketkopf]]) -> tuple[list[Paket]
     pakete: list[Paket] = []
     texte: list[list] = []
     for seite, kopf in seiten:
+        rand = _textrand([z for z in zeilen(seite.woerter) if z[0].oben > kopf.koerper_ab and not _ist_fusszeile(seite, z)],
+                         kopf.bedingungen_x - SPALTE_TOLERANZ)
+        bed_x1 = 0.0
         for z in zeilen(seite.woerter):
             if z[0].oben <= kopf.koerper_ab or _ist_fusszeile(seite, z):
                 continue
@@ -486,7 +505,8 @@ def lies_paketseiten(seiten: list[tuple[Seite, Paketkopf]]) -> tuple[list[Paket]
                     if nr not in p.bedingungen:
                         p.bedingungen.append(nr)
                 elif texte and texte[-1][0] in p.bedingungen:
-                    texte[-1][1] = verbinde_zeile(texte[-1][1], " ".join(w.text for w in bed))
+                    texte[-1][1] = _haenge_an(texte[-1][1], " ".join(w.text for w in bed), bed_x1, rand)
                 else:
-                    p.hinweis = verbinde_zeile(p.hinweis, " ".join(w.text for w in bed))
+                    p.hinweis = _haenge_an(p.hinweis, " ".join(w.text for w in bed), bed_x1, rand)
+                bed_x1 = umbruchkante(bed)
     return pakete, [(nr, t, s) for nr, t, s in texte]

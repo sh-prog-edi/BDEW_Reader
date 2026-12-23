@@ -13,19 +13,34 @@ from .text import verbinde
 # Silbentrennung am Zeilenende („vor-“ + „handen“); Ergänzungsstrich („Ein- und Auszug“)
 # und Bindestrich-Ketten („Ad-“ + „hoc-Steuerkanal“) bleiben
 _TRENNUNG = re.compile(r"[a-zäöüß]-$")
+_SCHLUSSZEICHEN = {'"', "“", ")", '")', "“)", ".", ","}
+_BUCHSTABEN = "abcdefghijklmnopqrstuvwxyzäöüß"
 _ERGAENZUNG = {"und", "oder", "bzw.", "sowie", "bis"}
 
 
 # In schmalen Spalten brechen lange Wörter ohne Trennstrich um („normierte|r“,
-# „Nachrichtenbeschreibun|g“). Erkennung: das letzte Wort reicht bis an den
-# Spaltenrand, ist lang, endet auf einen Kleinbuchstaben, und die Folgezeile
-# beginnt klein.
-UMBRUCH_RAND = 6.0
+# „Nachrichtenbeschreibun|g“, „CCYYMMDDHHMMZ|ZZ“). Erkennung: das letzte Wort reicht bis
+# an den Spaltenrand, ist lang, und die Folgezeile setzt es in derselben Schreibung fort.
+UMBRUCH_RAND = 12.0
 # Vorläufige Marke für eine solche Stelle; aufgelöst wird am Ende mit dem
 # Wortschatz des ganzen Dokuments (``loese_umbrueche``)
 UMBRUCH = "\u200b"
-_KURZE_WOERTER = {"zu", "in", "an", "um", "ab", "ob", "im", "am", "da", "so", "es", "er", "ja"}
+_KURZE_WOERTER = {"zu", "in", "an", "um", "ab", "ob", "im", "am", "da", "so", "ja"}
+# Funktionswörter: nie der Rest eines umbrochenen Wortes („Vertragsverhältnis| mehr“)
+_EIGENE_WOERTER = {"der", "die", "das", "den", "dem", "des", "und", "oder", "mit", "für", "von", "vom", "zur", "zum",
+                   "bei", "nach", "auf", "aus", "ist", "sind", "wird", "werden", "nicht", "mehr", "kein", "eine", "einer",
+                   "eines", "bzw"}
 UMBRUCH_WORTLAENGE = 8
+# Wörter derselben Zelle stehen höchstens so weit auseinander; größere Lücken trennen Spalten
+WORTABSTAND = 8.0
+
+
+def umbruchkante(woerter: list) -> float:
+    """Rechte Kante der Zeile, wenn ihr letztes Wort mitten im Wort umbrechen kann, sonst 0.
+
+    Nur ein Wort, das breiter ist als die Spalte, bricht mittendrin um; es beginnt dann die Zeile
+    und steht allein darin („Vertragsverhältnis“ hinter „(kein“ rutscht dagegen ganz weiter)."""
+    return woerter[-1].x1 if len(woerter) == 1 else 0.0
 
 
 def _umbruch_ohne_strich(vorher: str, letztes_x1: float, rand: float, danach: str) -> bool:
@@ -37,19 +52,46 @@ def _umbruch_ohne_strich(vorher: str, letztes_x1: float, rand: float, danach: st
     # Pfade umbrechen auch vor dem Schrägstrich („/maloId/…Negative|/“, PID-Übersicht)
     if letztes.startswith("/") and danach[:1] == "/":
         return True
-    return letztes[-1].islower() and danach[:1].islower()
+    if letztes[-1].islower():
+        return danach[:1].islower()
+    return letztes[-1].isupper() and danach.split(" ", 1)[0].isupper()
 
 
 def _wortkern(text: str) -> str:
     return text.strip(".,;:()[]„“\"'/")
 
 
-def loese_umbrueche(text: str, wortschatz: set[str], mitten: set[str] | None = None) -> str:
-    """Löst Marken für Umbrüche ohne Trennstrich auf. Zusammengezogen wird, wenn
-    das ganze Wort sonst im Dokument vorkommt, das Bruchstück nur 1–2 Buchstaben
-    hat oder das Bruchstück nirgends mitten in einer Zeile steht (also nur als
-    Rest eines umbrochenen Wortes vorkommt, z. B. „rmeldung“); sonst Leerzeichen
-    („Nachrichtenaussteller| bzw.“)."""
+def _letzter_teil(wort: str) -> str:
+    """Letzter Teil einer Zusammensetzung: „Dokumenten-/Nachrichtenausstell“ → „Nachrichtenausstell“."""
+    return re.split(r"[-/(+]", wort)[-1]
+
+
+def _wort_ueber_der_stelle(links: str, rechts: str, wortschatz: set[str]) -> bool:
+    """Reicht ein bekanntes Wort über die Umbruchstelle? „…änderungsdat|um“ → „Datum“,
+    „Nominierungsersatzverfa|hren“ → „Verfahren“."""
+    for n in range(2, len(links)):
+        wort = links[-n:] + rechts
+        if len(wort) < 5 or not wort.isalpha():
+            continue
+        # auch in anderer Beugung: „in|stallierter“ → „installierte“
+        formen = {wort, wort[:-1]} if len(wort) >= 9 else {wort}
+        if {f(w) for w in formen for f in (str.lower, str.capitalize)} & wortschatz:
+            return True
+    return False
+
+
+def loese_umbrueche(text: str, wortschatz: set[str], mitten: set[str] | None = None,
+                    vollstaendig: set[str] | frozenset[str] = frozenset()) -> str:
+    """Löst Marken für Umbrüche ohne Trennstrich auf.
+
+    Zusammengezogen wird, wenn
+    - das ganze Wort (oder sein letzter Teil hinter „-“ und „/“) sonst im Dokument vorkommt,
+    - ein bekanntes Wort über die Umbruchstelle reicht („…verfa|hren“),
+    - das Bruchstück nur 1–2 Buchstaben hat und kein kurzes Wort ist, oder
+    - das Bruchstück nirgends mitten in einer Zeile steht, also nur als Rest eines umbrochenen
+      Wortes vorkommt („rmeldung“), und das Wort davor nicht für sich steht (``vollstaendig``:
+      Wörter, auf die in derselben Zeile ein weiteres folgt; „Vertragsverhältnis| mehr“).
+    Sonst steht ein Leerzeichen („Nachrichtenaussteller| bzw.“)."""
     if UMBRUCH not in text:
         return text
     teile = text.split(UMBRUCH)
@@ -57,26 +99,36 @@ def loese_umbrueche(text: str, wortschatz: set[str], mitten: set[str] | None = N
     for teil in teile[1:]:
         links = ergebnis.rsplit(" ", 1)[-1]
         rechts = teil.split(" ", 1)[0]
-        kern_rechts = _wortkern(rechts)
-        zusammen = _wortkern(links + rechts)
+        kern_links = _wortkern(links)
+        kern_rechts = _wortkern(re.split(r"[-/):]", rechts)[0])
+        ganze = {_wortkern(links + rechts), _letzter_teil(kern_links) + kern_rechts}
+        teil_links = _letzter_teil(kern_links)
+        steht_allein = kern_links in vollstaendig or (len(teil_links) > 3 and teil_links in vollstaendig)
         nur_rest = mitten is not None and kern_rechts not in mitten
-        if zusammen in wortschatz or nur_rest or (len(kern_rechts) <= 2 and kern_rechts not in _KURZE_WOERTER):
+        # Fugen-s hinter einem vollständigen Wort: „Netznutzungsabrechnung|sdaten“
+        fuge = nur_rest and kern_rechts[:1] == "s" and kern_rechts[1:].capitalize() in wortschatz
+        if (ganze & wortschatz or _wort_ueber_der_stelle(kern_links, kern_rechts, wortschatz)
+                or (len(kern_rechts) <= 2 and kern_rechts not in _KURZE_WOERTER) or fuge
+                or (nur_rest and not steht_allein and kern_rechts not in _EIGENE_WOERTER)):
             ergebnis += teil
         else:
             ergebnis += " " + teil
     return ergebnis
 
 
-def wortschatz_der_seite(seite: Seite) -> tuple[set[str], set[str]]:
-    """(alle Wörter, Wörter mitten in einer Zeile) der Seite."""
-    alle, mitten = set(), set()
+def wortschatz_der_seite(seite: Seite) -> tuple[set[str], set[str], set[str]]:
+    """(alle Wörter, Wörter mitten in einer Zeile, Wörter mit einem Folgewort) der Seite.
+
+    Benachbarte Spalten zählen nicht: Dort ist der Abstand größer als zwischen zwei Wörtern."""
+    alle, mitten, vollstaendig = set(), set(), set()
     for z in zeilen(seite.woerter):
         for i, w in enumerate(z):
             k = _wortkern(w.text)
             alle.add(k)
-            if i > 0:
+            if i > 0 and w.x0 - z[i - 1].x1 < WORTABSTAND:
                 mitten.add(k)
-    return alle, mitten
+                vollstaendig.add(_wortkern(z[i - 1].text))
+    return alle, mitten, vollstaendig
 
 
 def verbinde_zeile(vorher: str, danach: str) -> str:
@@ -85,10 +137,18 @@ def verbinde_zeile(vorher: str, danach: str) -> str:
     # Folgewort mit eigenem Bindestrich im Wort: Kette wie „Ad-|hoc-Steuerkanal“,
     # „Lieferanten-ausfall-arbeits-|summen-zeitreihe“, Strich bleibt
     kette = re.search(r"-[A-Za-zÄÖÜäöüß0-9]", erstes) is not None
+    # englisch „Self-|billed invoice“: Bindestrich gehört zum Wort
+    kette = kette or vorher.lower().endswith("self-")
     if _TRENNUNG.search(vorher) and erstes[:1].islower() and erstes not in _ERGAENZUNG and not kette:
         return vorher[:-1] + danach
     if vorher.endswith("-") and erstes in _ERGAENZUNG:
         return vorher + " " + danach
+    # „Ausführungsdatum|/-zeit“, „Gebühren-|/Abgabebetrag“ (nicht bei „GPKE / Ankündigung“)
+    if vorher and len(erstes) > 1 and erstes[0] == "/" and vorher[-1] in "-" + _BUCHSTABEN:
+        return vorher + danach
+    # Satzzeichen allein auf der Folgezeile: „…Verbrauchseinrichtungen|"“
+    if vorher and danach in _SCHLUSSZEICHEN:
+        return vorher + danach
     # „Syntaxfehler|-meldung“ (nicht bei einem Aufzählungsstrich „- Marktlokationen“)
     if vorher and danach.startswith("-") and danach[1:2].isalpha() and vorher[-1].isalpha():
         return vorher + danach

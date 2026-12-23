@@ -157,7 +157,7 @@ def _spalte(x0: float, kanten: list[tuple[str, float]]) -> str:
 
 
 def _lies_tabellenseite(seite: Seite, tab: Tabelle, zeilen_: list[_Zeile], legende: list[str],
-                        mitten: set[str]) -> None:
+                        mitten: set[str], vollstaendig: set[str]) -> None:
     anker = _kopfanker(seite, tab)
     if anker is None:
         return
@@ -204,6 +204,7 @@ def _lies_tabellenseite(seite: Seite, tab: Tabelle, zeilen_: list[_Zeile], legen
         teile = {f: _verbinde_beruehrende(ws) for f, ws in teile.items()}
         for f, ws in teile.items():
             mitten.update(_wortkern(w.text) for w in ws[1:])
+            vollstaendig.update(_wortkern(w.text) for w in ws[:-1])
             teil = " ".join(w.text for w in ws)
             liste = zeile.zellen.setdefault(f, [])
             if f in tab.zeilenweise or not liste:
@@ -212,7 +213,7 @@ def _lies_tabellenseite(seite: Seite, tab: Tabelle, zeilen_: list[_Zeile], legen
                 liste[-1] += UMBRUCH + teil
             else:
                 liste[-1] = verbinde_zeile(liste[-1], teil)
-            zeile.rand[f] = ws[-1].x1
+            zeile.rand[f] = ws[-1].x1          # dieses PDF bricht auch hinter einem anderen Wort mitten im Wort um
 
 
 def _wert(text: str) -> str:
@@ -255,11 +256,12 @@ def lies_pid(pfad: str | Path) -> dict:
     seiten_je: dict[str, list[int]] = {t.schluessel: [] for t in TABELLEN}
     wortschatz: set[str] = set()
     mitten: set[str] = set()
+    vollstaendig: set[str] = set()
     version = stand = ""
     seitenzahl = 0
     for seite in lies_seiten(pfad):
         seitenzahl += 1
-        alle, mitte = wortschatz_der_seite(seite)
+        alle, mitte, volle = wortschatz_der_seite(seite)
         wortschatz |= alle
         if not version:
             m = _FUSS.search(" ".join(w.text for w in seite.woerter if w.oben > seite.hoehe - 50))
@@ -268,15 +270,16 @@ def lies_pid(pfad: str | Path) -> dict:
         tab = _tabelle_der_seite(seite)
         if tab is None:
             mitten |= mitte
+            vollstaendig |= volle
             continue
         seiten_je[tab.schluessel].append(seite.nummer)
         # In Tabellen zählt „mitten in der Zeile“ je Zelle, nicht je Seitenzeile
-        _lies_tabellenseite(seite, tab, roh[tab.schluessel], legende, mitten)
+        _lies_tabellenseite(seite, tab, roh[tab.schluessel], legende, mitten, vollstaendig)
 
     def zellen(z: _Zeile, tab: Tabelle) -> dict:
         d = {}
         for f, _ in tab.spalten:
-            teile = [loese_umbrueche(t, wortschatz, mitten) for t in z.zellen.get(f, [])]
+            teile = [loese_umbrueche(t, wortschatz, mitten, vollstaendig) for t in z.zellen.get(f, [])]
             d[f] = [t for t in teile if _wert(t)] if f in tab.zeilenweise else " ".join(teile)
         return d
 
