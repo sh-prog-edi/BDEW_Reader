@@ -10,7 +10,10 @@ Tabellen des Dokuments (Version 4.0):
 
 Jede Tabellenseite trägt oben ihren Titel („Anwendungsübersicht der
 Prüfidentifikatoren <Titel>“); daran werden die Seiten erkannt. Die Spalten
-ergeben sich aus der Kopfzeile, die auf jeder Seite wiederholt wird. Eine Zeile
+der Tabelle 1 ergeben sich aus den senkrechten Linien, weil Anzahl und Breite
+je Version wechseln: Version 3.3 hat noch keine Spalten „Stelle der
+Zuordnungsprüfung“ und „EBD-Code / Codeliste“ (Feld `spalten_fehlend`). In den
+anderen Tabellen stehen sie fest, verankert an der wiederholten Kopfzeile. Eine Zeile
 beginnt mit dem Wert der ersten Spalte (Lfd. Nr., ZG-/ZO-, OE-, EZ-Kennung);
 Folgezeilen und Zellen über den Seitenwechsel werden angehängt. „--“ steht im
 Dokument für „kein Eintrag“ und wird als leere Zeichenkette ausgegeben.
@@ -31,6 +34,7 @@ SCHEMA = "bdew-reader/pid/1"
 KOPF_BEREICH = 105.0        # Seitentitel und Tabellenkopf
 FUSS_SCHRIFT_MAX = 6.0      # Fußzeile („EDI@Energy Anwendungsübersicht … Seite n“) 5,2 pt
 TOLERANZ = 3.0
+TEXT_EINZUG = 1.3           # pt: Text beginnt so weit rechts der Spaltenlinie
 KANTE_TRENNUNG = 1.5   # pt: Zeichen ab hier links der Kante gehören schon zur nächsten Spalte
 
 _FUSS = re.compile(r"Prüfidentifikatoren\s+(\d+\.\d+)\s+(\d{2}\.\d{2}\.\d{4})")
@@ -47,10 +51,11 @@ class Tabelle:
     spalten: list[tuple[str, float]]    # (Feld, linke Kante relativ zur ersten Spalte)
     beginn: re.Pattern                  # Wert der ersten Spalte, der eine Zeile beginnt
     zeilenweise: tuple[str, ...] = ()   # Felder, deren Zeilen erhalten bleiben (Liste)
+    spaeter: tuple[str, ...] = ()       # Felder, die es in älteren Versionen noch nicht gibt
 
 
-# Tabelle 1: Kanten aus der Kopfzeile (auf allen Seiten gleich); die Spalten
-# „Stelle der Zuordnungsprüfung“, „Sparte Strom/Gas“ sind zentriert
+# Tabelle 1: Kanten aus den senkrechten Linien; die Zahlen (Version 4.0) gelten nur, wenn
+# Linien fehlen. „Stelle der Zuordnungsprüfung“, „Sparte Strom/Gas“ sind zentriert
 TABELLE_1 = Tabelle(
     titel="Prüfidentifikator zu Prozessschritt", schluessel="prozessschritte",
     spalten=[("lfd_nr", 0), ("ahb", 27), ("beschreibung", 110), ("pruefi", 234), ("reaktion_auf", 266),
@@ -60,7 +65,7 @@ TABELLE_1 = Tabelle(
              ("objekteigenschaft", 937), ("stelle_zuordnungspruefung", 967), ("sparte_strom", 996),
              ("sparte_gas", 1020), ("uebertragungsweg", 1034), ("api_kennung", 1065), ("code", 1106),
              ("fussnote", 1144)],
-    beginn=_LFD,
+    beginn=_LFD, spaeter=("stelle_zuordnungspruefung", "code"),
 )
 TABELLE_2 = Tabelle(
     titel="Tupel-Übersicht", schluessel="tupel",
@@ -113,6 +118,25 @@ def _kopfanker(seite: Seite, tab: Tabelle) -> tuple[float, float] | None:
     return None
 
 
+def _kanten(seite: Seite, tab: Tabelle, x_erste: float, kopf_unten: float) -> list[tuple[str, float]]:
+    """Linke Kante je Spalte. Tabelle mit `spaeter`: aus den senkrechten Linien des Kopfes; die
+    Anzahl der Spalten entscheidet, ob die späteren Felder da sind."""
+    fest = [(f, x_erste + d) for f, d in tab.spalten]
+    if not tab.spaeter:
+        return fest
+    xs: list[float] = []
+    for x in sorted(li.x0 for li in seite.linien if abs(li.x1 - li.x0) < 1.0 and li.oben < kopf_unten <= li.unten + 2.0
+                    or abs(li.x1 - li.x0) < 1.0 and 40 < li.oben < kopf_unten):
+        if not xs or x - xs[-1] > 2.0:
+            xs.append(x)
+    felder = [f for f, _ in tab.spalten]
+    if len(xs) == len(felder) + 1 - len(tab.spaeter):
+        felder = [f for f in felder if f not in tab.spaeter]
+    if len(xs) != len(felder) + 1:
+        return fest
+    return [(f, x + TEXT_EINZUG) for f, x in zip(felder, xs)]
+
+
 # --- Zeilen -------------------------------------------------------------------
 
 @dataclass
@@ -157,12 +181,13 @@ def _spalte(x0: float, kanten: list[tuple[str, float]]) -> str:
 
 
 def _lies_tabellenseite(seite: Seite, tab: Tabelle, zeilen_: list[_Zeile], legende: list[str],
-                        mitten: set[str], vollstaendig: set[str]) -> None:
+                        mitten: set[str], vollstaendig: set[str]) -> list[str]:
+    """Liest die Seite in `zeilen_` ein; gibt die Felder zurück, deren Spalte es dort gibt."""
     anker = _kopfanker(seite, tab)
     if anker is None:
-        return
+        return []
     x_erste, kopf_unten = anker
-    kanten = [(f, x_erste + d) for f, d in tab.spalten]
+    kanten = _kanten(seite, tab, x_erste, kopf_unten)
     rechte = {f: (kanten[i + 1][1] if i + 1 < len(kanten) else seite.breite) for i, (f, _) in enumerate(kanten)}
     in_legende = False
     for z in zeilen(seite.woerter):
@@ -214,6 +239,7 @@ def _lies_tabellenseite(seite: Seite, tab: Tabelle, zeilen_: list[_Zeile], legen
             else:
                 liste[-1] = verbinde_zeile(liste[-1], teil)
             zeile.rand[f] = ws[-1].x1          # dieses PDF bricht auch hinter einem anderen Wort mitten im Wort um
+    return [f for f, _ in kanten]
 
 
 def _wert(text: str) -> str:
@@ -258,6 +284,7 @@ def lies_pid(pfad: str | Path) -> dict:
     mitten: set[str] = set()
     vollstaendig: set[str] = set()
     version = stand = ""
+    felder: set[str] = set()
     seitenzahl = 0
     for seite in lies_seiten(pfad):
         seitenzahl += 1
@@ -274,7 +301,9 @@ def lies_pid(pfad: str | Path) -> dict:
             continue
         seiten_je[tab.schluessel].append(seite.nummer)
         # In Tabellen zählt „mitten in der Zeile“ je Zelle, nicht je Seitenzeile
-        _lies_tabellenseite(seite, tab, roh[tab.schluessel], legende, mitten, vollstaendig)
+        gelesen = _lies_tabellenseite(seite, tab, roh[tab.schluessel], legende, mitten, vollstaendig)
+        if tab is TABELLE_1:
+            felder.update(gelesen)
 
     def zellen(z: _Zeile, tab: Tabelle) -> dict:
         d = {}
@@ -290,6 +319,8 @@ def lies_pid(pfad: str | Path) -> dict:
     schritte = [dict(_prozessschritt(zellen(z, TABELLE_1)), seiten=z.seiten, befunde=z.befunde)
                 for z in roh["prozessschritte"]]
     ergebnis["prozessschritte"] = schritte
+    # Spalten, die diese Version nicht führt: Ihre Felder sind leer, das heißt nicht „kein Eintrag“
+    ergebnis["spalten_fehlend"] = [f for f, _ in TABELLE_1.spalten if f not in felder]
     ergebnis["tupel"] = [dict(zellen(z, TABELLE_2), seiten=z.seiten) for z in roh["tupel"]]
     ergebnis["objekteigenschaften"] = [dict(zellen(z, TABELLE_3), seiten=z.seiten) for z in roh["objekteigenschaften"]]
     ergebnis["erweiterte_zuordnungslogik"] = [dict(_ez(zellen(z, TABELLE_4)), seiten=z.seiten)

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.16.0 – in Arbeit
+
+- **PID-Leser: Version 3.3.** Die Spalten der Tabelle „Prüfidentifikator zu Prozessschritt“ kommen aus den senkrechten Linien statt aus festen Abständen. Version 3.3 (Formatstand 202604) ist schmaler geteilt und führt „Stelle der Zuordnungsprüfung“ und „EBD-Code / Codeliste“ noch nicht; solche Felder nennt `spalten_fehlend`. Ausgabe zu Version 4.0 sonst unverändert.
+
 ## 0.15.1 – 24.12.2026
 
 - **Fehler behoben (PID-Leser):** Die für beide Sparten geltende Codeliste GS_002 fehlte unter `codelisten` (REMADV 33002, Mehr-/Mindermengenabrechnung zwischen NB und LF); in der Spalte `code` stand sie bereits.
