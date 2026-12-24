@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.15.1 – 24.12.2026
+
+- **Fehler behoben (PID-Leser):** Die für beide Sparten geltende Codeliste GS_002 fehlte unter `codelisten` (REMADV 33002, Mehr-/Mindermengenabrechnung zwischen NB und LF); in der Spalte `code` stand sie bereits.
+
 ## 0.15.0 – 23.12.2026
 
 - **Cockpit, `verweise`:** `bezeichnungen` nennt je Codeliste zu jedem erlaubten Code Klartext, Kapitel und Kapiteltitel („9990001000053“ → „Leistung“). Bei OBIS-Kennzahlen ergibt sich der Text aus Hinweis bzw. Messgröße, Werteart und Spaltenkopf.

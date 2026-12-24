@@ -133,6 +133,8 @@ class TestWerte(unittest.TestCase):
         self.assertFalse(d["sparte_gas"])
         self.assertEqual(d["ebd"], ["E_3019"])
         self.assertEqual(d["codelisten"], ["G_0008"])
+        d = _prozessschritt({"lfd_nr": "12130", "pruefi": "33002", "code": "E_0801 GS_002"})
+        self.assertEqual((d["ebd"], d["codelisten"]), (["E_0801"], ["GS_002"]))
 
     def test_erweiterte_zuordnung(self):
         d = _ez({"kennung": "EZ-10", "logik": ["[12] -> [ZO-T15] -->**", "⊻"],

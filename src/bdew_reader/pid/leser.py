@@ -229,7 +229,7 @@ def _prozessschritt(z: dict) -> dict:
     d["sparte_gas"] = d.get("sparte_gas", "").upper() == "X"
     # Spalte „Code“ trägt EBD-Code und Codeliste gemeinsam („E_3002 G_0067“)
     d["ebd"] = re.findall(r"\bE_\d{4}\b", d.get("code", ""))
-    d["codelisten"] = re.findall(r"\b[GS]_\d{4}\b", d.get("code", ""))
+    d["codelisten"] = re.findall(r"\b(?:[GS]_\d{4}|GS_\d{3})\b", d.get("code", ""))
     return d
 
 
