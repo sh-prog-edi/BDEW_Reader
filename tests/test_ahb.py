@@ -106,6 +106,14 @@ class TestTabelle(unittest.TestCase):
         self.assertEqual(uebertrag, "wurden.")
         self.assertEqual(e25, [(529, "Hinweis: gemäß [12] zu")])      # „gemäß [12]“ ist ein Verweis
 
+    def test_eingerueckte_nummer(self):
+        """UTILMD Gas 1.1 S. 105: „[2061]“ steht 7 pt rechts der Kante, beginnt aber einen Eintrag."""
+        s = seite(105, *KOPF, zeile(140, ("[651]", 411), ("Hinweis:", 440)), zeile(150, ("selbst", 409)),
+                  zeile(160, ("[2061]", 416), ("Segment", 450), ("bzw.", 490)), zeile(170, ("Gruppe", 409)),
+                  zeile(180, ("[12]", 416), ("vorhanden", 440)))
+        self.assertEqual(lies_bedingungsspalte(s, finde_tabellenkopf(s))[1],
+                         [(651, "Hinweis: selbst"), (2061, "Segment bzw. Gruppe [12] vorhanden")])
+
     def test_verweise(self):
         bed, pak, ub = verweise_in_pruefispalten(self.s24, finde_tabellenkopf(self.s24))
         self.assertEqual(bed, {918, 127, 541, 1})

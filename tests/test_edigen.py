@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from bdew_reader.cockpit.edigen import Export, datenelemente, mig_datei, ordne_stellen_zu, quellenangabe  # noqa: E402
+from bdew_reader.cockpit.edigen import datenelemente, ebd_datei, Export, mig_datei, ordne_stellen_zu, quellenangabe  # noqa: E402
 
 
 def de(bez, stelle, name, codes=(), anwendung="", fmt="an..3"):
@@ -100,6 +100,22 @@ class TestDateien(unittest.TestCase):
         self.assertEqual(quellenangabe({"datei": "INSRPT_AHB_1_1g_außerordentliche_20251211.pdf", "format": "INSRPT",
                                         "version": "1.1g", "stand": "11.12.2025"}, "AHB"),
                          "INSRPT AHB 1.1g außerordentliche Veröffentlichung Stand 11.12.2025")
+
+    def test_segmentzeile_fehlt(self):
+        befunde = []
+        fall = {"zeilen": [{"seite": 9, "art": "segmentgruppe", "gruppe": "SG4"}, *ZEILEN[:3]]}
+        Export()._zeilen(fall, MIG, {}, befunde)
+        self.assertEqual(befunde, [{"art": "segmentzeile_fehlt", "nr": "00033", "segment": "STS"}])
+
+    def test_ebd(self):
+        liste = {"code": "G_0011", "name": "Antwort", "eintraege": [{"Code": "E17", "Name": "Frist", "seite": 7}]}
+        d = ebd_datei({"dokument": {"version": "4.3"}, "ebd": [{"code": "E_0003", "name": "Prüfen", "abschnitt": "AD", "seiten": [5, 6],
+            "schritte": [{"nr": "1", "frage": "Fristgerecht?", "ergebnisse": [], "seiten": [5]}]}],
+            "codelisten": [{**liste, "abschnitt": "A"}, {**liste, "abschnitt": "B"}]})
+        self.assertEqual(d["ebd"]["E_0003"], {"name": "Prüfen", "abschnitt": "AD", "rolle": "", "seite": 5, "text": [],
+                                              "schritte": [{"nr": "1", "frage": "Fristgerecht?", "ergebnisse": []}]})
+        self.assertEqual(d["codelisten"], {"G_0011": {"name": "Antwort", "abschnitte": ["A", "B"],
+                                                      "eintraege": [{"Code": "E17", "Name": "Frist"}]}})
 
     def test_pruefi(self):
         ahb = {"dokument": {"datei": "X_AHB.pdf", "format": "UTILMD", "version": "2.2", "stand": "19.11.2026"},

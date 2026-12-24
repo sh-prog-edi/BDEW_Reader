@@ -274,7 +274,7 @@ def _edigen(args) -> int:
     from pathlib import Path
 
     from .ebd_vorlage import uebernimm_ebd
-    from .edigen import Export, formatname, mig_datei
+    from .edigen import Export, ebd_datei, formatname, mig_datei
     from .verknuepfung import ordne_mig_zu
 
     def datei(pfad: str | None, schema: str) -> dict | None:
@@ -341,6 +341,9 @@ def _edigen(args) -> int:
               f"{zaehler['antwort']} EBD/Antwortcodelisten, {zaehler['prozess']} Prüfis mit Prozessschritten")
     for mig in migs:
         schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig, service))
+    if ebd:
+        (Path(args.ausgabe) / "ebd").mkdir(exist_ok=True)
+        schreibe(Path(args.ausgabe) / "ebd" / f"{args.formatstand}.json", ebd_datei(ebd))
     for (name, art, *rest), pruefis in befunde.items():
         zeile = f"{name}: {' '.join(str(x) for x in rest if x)} ({', '.join(pruefis[:6])}{' …' if len(pruefis) > 6 else ''})"
         if art == "schluessel_nicht_im_ebd_dokument":

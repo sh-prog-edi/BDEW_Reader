@@ -225,6 +225,17 @@ class TestSegmentzeileAmSeitenende(unittest.TestCase):
         self.assertEqual(self.lies([zeile(130, ("SG27", 73), ("MOA", 96), ("00041", 144), ("Soll", 355))]),
                          [("segmentgruppe", "Muss Muss"), ("segment", "Soll")])
 
+    def test_gruppe_ohne_eigenen_status(self):
+        """S. 23/24: „SG52“ ohne Status, darunter „Soll [13]“, auf der neuen Seite „SG52 MOA 00059“."""
+        alt = (zeile(140, ("SG52", 73)), zeile(151, ("Soll", 345), ("[13]", 365)))
+        zl = Zeilenleser()
+        for s in (seite(23, *self.KOPF, *alt), seite(24, *self.KOPF, zeile(130, ("SG52", 73), ("MOA", 96), ("00059", 144)))):
+            zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        zeilen = [z for f in baue_anwendungsfaelle(zl.tabellen)[0] for z in f["zeilen"]]
+        self.assertEqual([(z["art"], (z.get("status") or {}).get("text")) for z in zeilen],
+                         [("segmentgruppe", None), ("segment", "Soll [13]")])
+
 
 class TestAusdruck(unittest.TestCase):
     def teile(self, text):

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.17.0 – 24.12.2026
+
+- **Cockpit, `edigen`:** schreibt mit `--ebd` zusätzlich `ebd/<FV>.json`: Prüfschritte mit Ergebnissen und Codelisten des EBD-Dokuments, Grundlage des Versionsvergleichs im EdifactGenerator.
+- **Cockpit, `edigen`:** neue Prüfung `segmentzeile_fehlt` – Datenelemente ohne ihre Segmentzeile ergeben PRÜFEN.
+- **Fehler behoben (AHB-Leser):**
+  - Status am Seitenende unter einer Segmentgruppe ohne eigenen Status gehörte fälschlich zur Gruppe, die Segmentzeile fehlte (INVOIC 1.0a S. 23/24, 31002: SG52 MOA 00059 „Soll [13]“).
+  - Eingerückte Bedingungsnummer wurde als Text der vorigen Bedingung gelesen (UTILMD Gas 1.1 S. 105: [651] enthielt den Text von [2061]).
+
 ## 0.16.0 – 24.12.2026
 
 Gelesen sind jetzt auch die Dokumente des Formatstands 202604 (18 AHB, 18 MIG, 4 Codelisten, EBD 4.2, Anwendungsübersicht 3.3).
