@@ -36,6 +36,14 @@ FUSS_SCHRIFT = 7.5    # pt: Fußzeile „Version: … Seite n von m“
 _CODE = re.compile(r"^\d[\d ]*\d$")
 
 
+def fusszeile_ab(woerter: list[Wort], hoehe: float) -> float:
+    """Oberkante der Fußzeile, erkannt an „Seite: n“ (Standardlastprofile 2015: Verbandsadresse in 8 pt), sonst Seitenende."""
+    unten = [w for w in woerter if w.oben > hoehe - FUSS_BEREICH]
+    marken = [w.oben for w in unten if w.text in ("Seite", "Seite:")
+              and any(z.text.isdigit() and 0 < z.x0 - w.x0 < 60 and abs(z.oben - w.oben) < 2 for z in unten)]
+    return max(marken) - 2 if marken else hoehe
+
+
 def lies_codeliste(pfad: str | Path) -> dict:
     pfad = Path(pfad)
     dokument: dict = {}
@@ -59,10 +67,11 @@ def lies_codeliste(pfad: str | Path) -> dict:
         if inhalt.nimm(seite.woerter):
             continue
         raster = raster_der_seite(seite)
+        fuss_ab = fusszeile_ab(seite.woerter, seite.hoehe)
         # Seitenkopf (Titel) und Fußzeile („Version: … Seite n von m“, 7 pt) weglassen;
         # kleine Schrift im Rumpf sind Hochzahlen und bleiben
         woerter = [w for w in seite.woerter
-                   if not (w.oben < KOPF_BEREICH or (w.groesse <= FUSS_SCHRIFT and w.oben > seite.hoehe - FUSS_BEREICH))]
+                   if not (w.oben < KOPF_BEREICH or w.oben >= fuss_ab or (w.groesse <= FUSS_SCHRIFT and w.oben > seite.hoehe - FUSS_BEREICH))]
         in_tabelle = [w for w in woerter if any(in_zelle(w, r) for r in raster)]
         ids = {id(w) for w in in_tabelle}
         frei = [w for w in woerter if id(w) not in ids]

@@ -207,6 +207,18 @@ def zeilen_mit_lage(woerter: list[Wort], seite: int) -> list[list]:
     return ergebnis
 
 
+def kanten_der_zeile(zellen_reihe: list[Zelle], kanten: list[float]) -> list[float]:
+    """Spaltenkanten einer Datenzeile: die des Kopfes, außer die Zeile hat ebenso viele Spalten mit deutlich
+    verschobenen Rahmen (Konfigurationen 1.3c S. 47: Spalte „Code der Produkteigenschaft“ endet in der Zeile
+    9991 00000 240 4 bei 388 statt 325 pt)."""
+    eigene = lagen([x for z in zellen_reihe for x in (z.x0, z.x1)])
+    if (len(zellen_reihe) == len(kanten) - 1 and len(eigene) == len(kanten)
+            and any(abs(a - b) > 20 for a, b in zip(eigene, kanten))
+            and abs(eigene[0] - kanten[0]) < 5 and abs(eigene[-1] - kanten[-1]) < 5):
+        return eigene
+    return kanten
+
+
 def datenzeilen(r: Raster, spalten: list[str], kanten: list[float], kopf_unten: float,
                 woerter: list[Wort], seite: int, mit_lage: bool = False,
                 wortschatz: Wortschatz | None = None) -> list[dict]:
@@ -215,11 +227,13 @@ def datenzeilen(r: Raster, spalten: list[str], kanten: list[float], kopf_unten: 
     echte = echte_kopfzellen(r)
     daten = [z for z in r.zellen if (z not in echte) and z.mitte_y > kopf_unten]
     ergebnis = []
+    kopf_kanten = kanten
     baender = reihen(daten)
     for oben, unten in baender:
         verbunden_erste = False
         mitte = (oben + unten) / 2
         zellen_reihe = [z for z in daten if z.oben <= mitte <= z.unten]
+        kanten = kanten_der_zeile(zellen_reihe, kopf_kanten)
         # Zwischentitel: eine Zelle über die ganze Breite, farbig oder mit Text über die Spaltenkanten
         if len(kanten) > 2 and len(zellen_reihe) == 1 and ueberspannt(zellen_reihe[0], r):
             zelle = zellen_reihe[0]

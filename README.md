@@ -122,10 +122,10 @@ python -m bdew_reader.cockpit verweise ausgabe\ahb ausgabe\codelisten --ausgabe 
 Alles je Prüfidentifikator für den EdifactGenerator zusammenführen:
 
 ```powershell
-python -m bdew_reader.cockpit edigen ausgabe\ahb ausgabe\mig --ub ausgabe\ub\<AF>_UB.json --verweise ausgabe\verweise\AHB_Codelisten.json --ebd ausgabe\ebd\<EBD>.json --pid ausgabe\pid\<PID>.json --service ausgabe\<AF>_Servicesegmente.json --formatstand FV2610 --ausgabe ausgabe\edigen
+python -m bdew_reader.cockpit edigen ausgabe\ahb ausgabe\mig --ub ausgabe\ub\<AF>_UB.json --verweise ausgabe\verweise\AHB_Codelisten.json --ebd ausgabe\ebd\<EBD>.json --pid ausgabe\pid\<PID>.json --service ausgabe\<AF>_Servicesegmente.json --codelisten (Get-ChildItem ausgabe\codelisten\*.json).FullName --formatstand FV2610 --ausgabe ausgabe\edigen
 ```
 
-Ergebnis: `ausgabe\edigen\FV2610\<Prüfi>.json`, `ausgabe\edigen\mig\FV2610\<FORMAT>.json` und `ausgabe\edigen\ebd\FV2610.json` im Aufbau der Zwischendaten (`ahbdaten`) des EdifactGenerators. Die Optionen sind einzeln weglassbar; dann fehlen nur die zugehörigen Angaben. APERAK und CONTRL haben keine Prüfidentifikatoren und werden nicht je Fall ausgegeben.
+Ergebnis: `ausgabe\edigen\FV2610\<Prüfi>.json`, `ausgabe\edigen\mig\FV2610\<FORMAT>.json`, `ausgabe\edigen\mig_dokument\FV2610\<FORMAT>.json`, `ausgabe\edigen\ebd\FV2610.json` und `ausgabe\edigen\codelisten\FV2610.json` im Aufbau der Zwischendaten (`ahbdaten`) des EdifactGenerators. `mig` ist für die Formulare aufbereitet, `mig_dokument` gibt das Dokument vollständig wieder (Versionsvergleich). Bei `--codelisten` je Codeliste nur die im Formatstand gültige Fassung angeben. Die Optionen sind einzeln weglassbar; dann fehlen nur die zugehörigen Angaben. APERAK und CONTRL haben keine Prüfidentifikatoren und werden nicht je Fall ausgegeben.
 
 Die Anwendungsübersicht 3.3 (Formatstand 202604) nennt kein EBD je Prozessschritt. Mit `--pid-vorlage ausgabe\pid\<PID 4.0>.json` und `--ebd-vorlage ausgabe\ebd\<EBD 4.3>.json` wird es aus der Fassung mit dieser Spalte übernommen, sofern Schritt und EBD in beiden Fassungen dieselben sind; `ebd_aus` nennt dann die Herkunft.
 
