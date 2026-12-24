@@ -134,6 +134,28 @@ def mig_datei(mig: dict, service: dict | None = None) -> dict:
 
 # --- Quellen ------------------------------------------------------------------------
 
+def ebd_datei(ebd: dict) -> dict:
+    """EBD und Codelisten für den Versionsvergleich: Prüfschritte, Ergebnisse, Einträge – ohne Seitenbilder."""
+    listen: dict[str, dict] = {}
+    for e in ebd["codelisten"]:                   # dieselbe Codeliste kann in mehreren Kapiteln stehen
+        ziel = listen.setdefault(e["code"], {"name": e["name"], "abschnitte": [], "eintraege": []})
+        if e["abschnitt"] and e["abschnitt"] not in ziel["abschnitte"]:
+            ziel["abschnitte"].append(e["abschnitt"])
+        for x in e.get("eintraege", []):
+            zeile = {k: v for k, v in x.items() if k != "seite"}
+            if zeile not in ziel["eintraege"]:
+                ziel["eintraege"].append(zeile)
+    return {
+        "schema": "bdew-reader/edigen-ebd/1",
+        "dokument": ebd["dokument"],
+        "ebd": {e["code"]: {"name": e["name"], "abschnitt": e["abschnitt"], "rolle": e.get("pruefende_rolle") or "",
+                            "seite": e["seiten"][0] if e["seiten"] else None, "text": e.get("text") or [],
+                            "schritte": [{"nr": s["nr"], "frage": s["frage"], "ergebnisse": s["ergebnisse"]}
+                                         for s in e.get("schritte") or []]} for e in ebd["ebd"]},
+        "codelisten": listen,
+    }
+
+
 def quellenangabe(dokument: dict, art: str) -> str:
     """„UTILMD AHB Strom 2.2 Fehlerkorrektur Stand 19.11.2026“"""
     datei = dokument["datei"]
@@ -191,6 +213,7 @@ class Export:
         segmente = {s["nr"]: s for s in mig["segmente"]}
         ergebnis: list[dict] = []
         abschnitt = ""
+        offen = None                              # Nr der zuletzt gelesenen Segmentzeile
 
         def bedingungstext(status: dict) -> str:
             zeilen = [f"[{n}] {texte[n]}" for n in sorted(_nummern(status, "bedingung")) if n in texte]
@@ -215,11 +238,15 @@ class Export:
             elif z["art"] == "segmentgruppe":
                 neu(z)
             elif z["art"] == "segment":
+                offen = z["nr"]
                 s = segmente.get(z["nr"])
                 if s is None:
                     befunde.append({"art": "segment_nicht_im_mig", "nr": z["nr"], "segment": z["segment"]})
                 neu(z, **({"status_mig": s["status_bdew"], "max_wdh": s["maxwdh_bdew"]} if s else {}))
             else:
+                if z["nr"] != offen:              # Datenelemente ohne ihre Segmentzeile: Status ging beim Lesen verloren
+                    befunde.append({"art": "segmentzeile_fehlt", "nr": z["nr"], "segment": z["segment"]})
+                    offen = z["nr"]
                 block = [z]
                 while i < len(zeilen) and zeilen[i]["art"] in ("datenelement", "code") and zeilen[i]["nr"] == z["nr"]:
                     block.append(zeilen[i])

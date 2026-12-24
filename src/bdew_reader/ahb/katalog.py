@@ -415,6 +415,8 @@ def lies_bedingungsspalte(seite: Seite, kopf: Tabellenkopf) -> tuple[str, list[t
             m = _NR_START.match(w.text)
             beginnt = m and letztes not in _KEIN_NEUER_EINTRAG and (
                 i > 0 or w.x0 <= kopf.bedingung_x + ANFANG_TOLERANZ
+                # eingerückte Nummer mit eigenem Text (UTILMD Gas 1.1 S. 105: „ [2061] Segment bzw.“)
+                or (w.x0 <= kopf.bedingung_x + 2 * ANFANG_TOLERANZ and i + 1 < len(spalte) and spalte[i + 1].text[:1].isupper())
             )
             letztes = w.text
             if beginnt:

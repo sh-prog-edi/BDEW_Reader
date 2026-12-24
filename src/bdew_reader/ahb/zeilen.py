@@ -347,9 +347,15 @@ class Zeilenleser:
             return
         # Segmentzeile am Seitenende getrennt: Ihr „Muss“ steht noch auf dieser Seite unter dem Status
         # der Segmentgruppe, „SG27 MOA 00041“ erst auf der nächsten (INVOIC 1.0a S. 18/19)
-        if (self._zeile.art == "segmentgruppe" and self._zeile.status and status and not besch
-                and all(len(ws) == 1 and _STATUSWORT.match(ws[0].text) for ws in status.values())):
+        # Dasselbe ohne eigenen Status der Gruppe („SG52“ | „Soll [13]“, S. 23/24)
+        if (self._zeile.art == "segmentgruppe" and status and not besch and not self._verwaist
+                and all(_STATUSWORT.match(ws[0].text) and (len(ws) == 1 or not self._zeile.status)
+                        for ws in status.values())):
             self._verwaist = status
+            return
+        if self._verwaist and status and not besch:
+            for s, ws in status.items():
+                self._verwaist.setdefault(s, []).extend(ws)
             return
         # Satzfehler im PDF: weiterer Status einer Segment(gruppen)zeile steht in der Spalte
         # „Beschreibung“ (INVOIC S. 27/28: „Soll [19] ∧ [1]“ bei 178 pt). Eindeutig nur bei
