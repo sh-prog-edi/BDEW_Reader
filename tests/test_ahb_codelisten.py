@@ -132,6 +132,14 @@ class TestVerknuepfung(unittest.TestCase):
                 self.assertEqual([x["art"] for x in r["befunde"]], [art])
                 self.assertFalse(r["in_ordnung"])
 
+    def test_kapitelname_als_spalte(self):
+        # UTILMD Strom 2.1 [292]: im Kapitel 6.1 „Anmeldung …“ in der Spalte „Anmeldung …“
+        r, b = loese('Es sind nur die Produkt-Codes erlaubt, die in der Codeliste der Konfigurationen im Kapitel 3 '
+                     '"Standard-Messprodukte Gas" in der Spalte "Standard-Messprodukte Gas" gekennzeichnet sind')
+        self.assertTrue(r["in_ordnung"])
+        self.assertEqual([h["art"] for h in r["hinweise"] if h["art"].startswith("spalte")], ["spalte_ist_kapitel"])
+        self.assertNotIn("spalte", b["bezuege"][0]["offen"])
+
     def test_nicht_ausgewertete_spalte_bleibt_offen(self):
         _, b = loese('Wenn ein Produkt aus der Codeliste der Konfigurationen im Kapitel 7 aus der Spalte "Bezeichnung" genannt ist')
         self.assertEqual(b["bezuege"][0]["offen"], ["spalte_nicht_ausgewertet"])

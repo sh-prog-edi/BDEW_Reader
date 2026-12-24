@@ -115,6 +115,7 @@
       }
     },
     "legende_erweiterte_zuordnungslogik": {"$ref": "#/$defs/texte"},
+    "spalten_fehlend": {"$ref": "#/$defs/texte", "description": "Felder der Prozessschritte, deren Spalte es in dieser Version noch nicht gibt"},
     "pruefidentifikatoren": {
       "description": "Verdichtung je Prüfidentifikator",
       "type": "array",

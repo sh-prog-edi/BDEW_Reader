@@ -168,6 +168,64 @@ class TestStatusInBeschreibung(unittest.TestCase):
         self.assertEqual(befunde[0]["befund"], "Status steht in der Spalte „Beschreibung“ (Satzfehler im PDF)")
 
 
+class TestBreiterAusdruck(unittest.TestCase):
+    """Eine Prüfi-Spalte: der Ausdruck der Segmentgruppe ragt in die Spalte „Beschreibung“."""
+
+    def lies(self, *zeilen_):
+        s = seite(41,
+                  zeile(98, ("EDIFACT", 73), ("Struktur", 106), ("Beschreibung", 180), ("Bestellung", 340),
+                        ("Bedingung", 421)),
+                  zeile(118, ("Prüfidentifikator", 180), ("17130", 355)), zeile(130, ("Abschnitt", 73)), *zeilen_)
+        zl = Zeilenleser()
+        zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        return baue_anwendungsfaelle(zl.tabellen)[0][0]["zeilen"][1]
+
+    def test_segmentgruppe(self):
+        z = self.lies(zeile(140, ("SG29", 73), ("Muss", 188), ("[133]", 210), ("∧", 236), ("[135]", 245), ("∧", 272),
+                            ("[137]", 331), ("∧", 355)),
+                      zeile(151, ("[2050]", 178)))
+        self.assertEqual(z["status"]["text"], "Muss [133] ∧ [135] ∧ [137] ∧ [2050]")
+        self.assertNotIn("beschreibung", z)
+        self.assertNotIn("befunde", z["status"])
+
+    def test_zweiter_status_fett_an_der_kante(self):
+        # ORDERS 1.1a S. 24: „Muss [13]“ | „Soll [9]“, fett bei 178 pt – kein Code „Soll“
+        z = self.lies(zeile(140, ("SG2", 73), ("Muss", 348, "B"), ("[13]", 370, "B")),
+                      zeile(151, ("Soll", 178, "B"), ("[9]", 193, "B")))
+        self.assertEqual(z["status"]["text"], "Muss [13] Soll [9]")
+
+    def test_beschreibung_beginnt_wie_ein_status(self):
+        # QUOTES 15001: „Z05 Kann nicht angeboten werden“
+        z = self.lies(zeile(140, ("IMD", 99), ("7081", 118), ("Z05", 180, "B"), ("Kann", 210), ("nicht", 232), ("X", 355)))
+        self.assertEqual((z["beschreibung"], z["status"]["text"]), ("Kann nicht", "X"))
+
+
+class TestSegmentzeileAmSeitenende(unittest.TestCase):
+    """INVOIC 1.0a S. 18/19: „Muss“ der Segmentzeile auf der alten Seite, „SG27 MOA 00041“ auf der neuen."""
+
+    KOPF = (zeile(98, ("EDIFACT", 73), ("Struktur", 106), ("Beschreibung", 180), ("Rechnung", 340), ("Bedingung", 421)),
+            zeile(118, ("Prüfidentifikator", 180), ("31001", 355)))
+
+    def lies(self, zweite):
+        zl = Zeilenleser()
+        for s in (seite(18, *self.KOPF, zeile(130, ("Nettobetrag", 73)), zeile(140, ("SG27", 73), ("Muss", 355)),
+                        zeile(151, ("Muss", 355))), seite(19, *self.KOPF, *zweite)):
+            zl.lies(s, finde_tabellenkopf(s))
+        zl.tabelle_endet()
+        return [(z["art"], z["status"]["text"]) for t in [baue_anwendungsfaelle(zl.tabellen)[0]] for f in t
+                for z in f["zeilen"] if "status" in z]
+
+    def test_status_wandert_zur_segmentzeile(self):
+        self.assertEqual(self.lies([zeile(130, ("SG27", 73), ("MOA", 96), ("00041", 144)),
+                                    zeile(141, ("SG27", 73), ("MOA", 96), ("5025", 118), ("203", 180, "B"), ("X", 355))]),
+                         [("segmentgruppe", "Muss"), ("segment", "Muss"), ("datenelement", "X")])
+
+    def test_segmentzeile_mit_eigenem_status(self):
+        self.assertEqual(self.lies([zeile(130, ("SG27", 73), ("MOA", 96), ("00041", 144), ("Soll", 355))]),
+                         [("segmentgruppe", "Muss Muss"), ("segment", "Soll")])
+
+
 class TestAusdruck(unittest.TestCase):
     def teile(self, text):
         return parse_zelle(text)["teile"]
@@ -182,6 +240,11 @@ class TestAusdruck(unittest.TestCase):
                          {"und": [{"bedingung": 2061}, {"xoder": [{"bedingung": 479}, {"bedingung": 480}]}]})
         self.assertEqual(self.teile("X [1] ∧ ([2] ∧ [3])")[0]["ausdruck"],
                          {"und": [{"bedingung": 1}, {"bedingung": 2}, {"bedingung": 3}]})
+
+    def test_schreibfehler_mus(self):
+        z = parse_zelle("Mus")
+        self.assertEqual(z["teile"], [{"status": "Muss"}])
+        self.assertEqual(z["befunde"], ["„Mus“ als Muss gelesen"])
 
     def test_folge_ohne_operator(self):
         # Formatbedingung + Voraussetzung ohne Operator (AF 6.4.6)

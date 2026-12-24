@@ -9,10 +9,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.cockpit.pid_ahb import pruefe_pid_gegen_ahb  # noqa: E402
 from bdew_reader.kern import Seite, Wort, teile_an_kanten  # noqa: E402
+from bdew_reader.kern.seite import Linie  # noqa: E402
 from bdew_reader.kern.seite import verschmelze_beruehrende  # noqa: E402
 from bdew_reader.kern.umbruch import _umbruch_ohne_strich  # noqa: E402
 from bdew_reader.pid.leser import (  # noqa: E402
-    TABELLE_1, TABELLE_3, TABELLE_4, _ebenen, _ez, _kopfanker, _lies_tabellenseite, _prozessschritt,
+    TABELLE_1, TABELLE_3, TABELLE_4, _ebenen, _ez, _kanten, _kopfanker, _lies_tabellenseite, _prozessschritt,
     _verbinde_beruehrende,
 )
 
@@ -33,6 +34,39 @@ def zeile(oben, *teile):
 def seite(*zeilen_, titel="Anwendungsübersicht der Prüfidentifikatoren Objekteigenschaften"):
     woerter = [wort(w, 20 + 60 * i, 20) for i, w in enumerate(titel.split())]
     return Seite(nummer=81, breite=595, hoehe=842, woerter=woerter + [w for z in zeilen_ for w in z])
+
+
+class TestSpaltenJeVersion(unittest.TestCase):
+    """Tabelle 1: Kanten aus den senkrechten Linien; Version 3.3 führt zwei Spalten weniger."""
+
+    def seite_mit(self, linien):
+        s = seite(zeile(60, ("Lfd.", 16), ("AHB", 48)), zeile(110, ("764", 16), ("UTILMD", 48)),
+                  titel="Anwendungsübersicht der Prüfidentifikatoren Prüfidentifikator zu Prozessschritt")
+        s.linien = [Linie(x0=x, x1=x, oben=50, unten=120) for x in linien]
+        return s
+
+    def kanten(self, linien):
+        s = self.seite_mit(linien)
+        return _kanten(s, TABELLE_1, *_kopfanker(s, TABELLE_1))
+
+    def test_alle_spalten(self):
+        k = self.kanten([14 + 45 * i for i in range(24)])
+        self.assertEqual([f for f, _ in k], [f for f, _ in TABELLE_1.spalten])
+
+    def test_ohne_ebd_spalte(self):
+        k = self.kanten([14 + 45 * i for i in range(22)])
+        felder = [f for f, _ in k]
+        self.assertEqual(len(felder), 21)
+        self.assertNotIn("code", felder)
+        self.assertNotIn("stelle_zuordnungspruefung", felder)
+        self.assertEqual(felder[-1], "fussnote")
+
+    def test_doppelte_linien_zaehlen_einmal(self):
+        xs = [14 + 45 * i for i in range(22)]
+        self.assertEqual(self.kanten(xs + [x + 0.6 for x in xs]), self.kanten(xs))
+
+    def test_ohne_linien_feste_kanten(self):
+        self.assertEqual(self.kanten([])[1], ("ahb", 16 + 27))
 
 
 class TestKopf(unittest.TestCase):

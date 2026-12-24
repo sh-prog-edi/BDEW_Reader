@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.16.0 – 24.12.2026
+
+Gelesen sind jetzt auch die Dokumente des Formatstands 202604 (18 AHB, 18 MIG, 4 Codelisten, EBD 4.2, Anwendungsübersicht 3.3).
+
+- **PID-Leser: Version 3.3.** Die Spalten der Tabelle „Prüfidentifikator zu Prozessschritt“ kommen aus den senkrechten Linien statt aus festen Abständen. Version 3.3 (Formatstand 202604) ist schmaler geteilt und führt „Stelle der Zuordnungsprüfung“ und „EBD-Code / Codeliste“ noch nicht; solche Felder nennt `spalten_fehlend`. Ausgabe zu Version 4.0 sonst unverändert.
+- **Cockpit, `edigen`:** Optionen `--pid-vorlage` und `--ebd-vorlage`. Nennt die Anwendungsübersicht kein EBD je Prozessschritt (3.3), wird es aus einer Fassung mit dieser Spalte (4.0) übernommen – nur bei gleichem Schritt (Prüfidentifikator, Sequenzdiagramm, Schritt, von, an, Sparte) und nur, wenn das EBD in beiden EBD-Dokumenten dieselbe prüfende Rolle und denselben Namen oder Abschnitt hat. `ebd_aus` nennt die Herkunft.
+- **Fehler behoben (AHB-Leser),** gefunden an den Dokumenten 202604:
+  - Status einer Segmentgruppe am Seitenende, deren Segment auf der Folgeseite steht: das Segment fehlte, die Gruppe trug „Muss Muss“ (INVOIC 1.0a, SG27 MOA).
+  - Zweiter Status am Spaltenrand („Soll [9]“) wurde als Code gelesen (ORDERS 1.1a, 17104).
+  - Breite Ausdrücke, die schon in der Spalte „Beschreibung“ beginnen (ORDERS 1.1a, S. 41–43, 121, 132), und umbrochene Codes mit folgendem Status (IFTSTA 2.0h, E_0286).
+  - `stand` kommt von der Titelseite, nicht mehr aus der Fußzeile (IFTSTA 2.0h: 23.06.2025 statt 01.04.2025).
+  - „Mus“ wird als „Muss“ gelesen und als Befund gemeldet (REQOTE 1.1, S. 30).
+- **Kern:** kein Leerzeichen mehr nach dem Umbruch in Uhrzeiten („0:|00“) und EDIFACT-Ausdrücken („STS+Z15+Z13+A99:|E_0286“).
+- **Cockpit, `verweise`:** Nennt eine Bedingung den Kapiteltitel statt der Spalte (UTILMD Strom 2.1 [292]), gilt das ganze Kapitel; Hinweis `spalte_ist_kapitel`.
+
 ## 0.15.1 – 24.12.2026
 
 - **Fehler behoben (PID-Leser):** Die für beide Sparten geltende Codeliste GS_002 fehlte unter `codelisten` (REMADV 33002, Mehr-/Mindermengenabrechnung zwischen NB und LF); in der Spalte `code` stand sie bereits.
