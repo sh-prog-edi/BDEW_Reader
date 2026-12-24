@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.19.0 – 24.12.2026
+
+- **Cockpit, neues Kommando `formatstand`:** liest alle Dokumente eines oder mehrerer Formatstände in einem Aufruf und schreibt die Dateien für den EdifactGenerator – dasselbe Ergebnis wie bisher acht einzelne Kommandos. Welche Fassungen zusammengehören, steht in einem Manifest (JSON), auf Wunsch mit Prüfsumme je Datei.
+  - Ein Dokument, das in mehreren Formatständen gilt, wird nur einmal gelesen; mehrere Dokumente gleichzeitig (`--jobs`).
+  - `--bericht` schreibt die Befunde je Dokument, dazu die Abgleiche AHB ↔ Anwendungsübersicht und AHB ↔ EBD-Dokument.
+  - Ist ein PDF nicht lesbar, bleibt der Zielordner unverändert (Exit 2).
+
 ## 0.18.0 – 24.12.2026
 
 - **Cockpit, `edigen`:** schreibt zusätzlich, Grundlage des Versionsvergleichs im EdifactGenerator:
