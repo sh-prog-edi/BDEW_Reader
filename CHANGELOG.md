@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.18.0 – 24.12.2026
+
+- **Cockpit, `edigen`:** schreibt zusätzlich, Grundlage des Versionsvergleichs im EdifactGenerator:
+  - `mig_dokument/<FV>/<FORMAT>.json`: das MIG, wie es im Dokument steht – Segmente mit Gruppe, Status, Wiederholbarkeit, Bemerkung und Beispiel, Datenelementgruppen, Datenelemente und Codes mit Erläuterung, dazu UNA, UNB und UNZ aus den Allgemeinen Festlegungen; auch für APERAK und CONTRL.
+  - `codelisten/<FV>.json` mit der neuen Option `--codelisten`: Tabellen mit den Texten ihrer Fußnoten und Kapiteltexte. Zwei Fassungen derselben Codeliste werden abgewiesen.
+- **Fehler behoben (Codelisten-Leser):** Zeile mit eigenen, gegen den Kopf verschobenen Spaltenrahmen; der Text war auf die falschen Spalten verteilt (Konfigurationen 1.3c S. 47, 9991 00000 240 4).
+- **Fehler behoben (Codelisten-Leser):** Fußzeile mit der Verbandsadresse stand in den Kapiteltexten (Standardlastprofile TU München 1.1 von 2015).
+
 ## 0.17.0 – 24.12.2026
 
 - **Cockpit, `edigen`:** schreibt mit `--ebd` zusätzlich `ebd/<FV>.json`: Prüfschritte mit Ergebnissen und Codelisten des EBD-Dokuments, Grundlage des Versionsvergleichs im EdifactGenerator.

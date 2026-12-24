@@ -69,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
     p_eg.add_argument("ahb", help="Ordner mit AHB-JSON (Kommando ahb)")
     p_eg.add_argument("mig", help="Ordner mit MIG-JSON (Kommando mig)")
     p_eg.add_argument("--ub", help="JSON der UB-Bedingungen (Kommando ub)")
+    p_eg.add_argument("--codelisten", nargs="+", metavar="JSON",
+                      help="JSON der Codelisten dieses Formatstands (Kommando codeliste), je Codeliste eine Fassung")
     p_eg.add_argument("--verweise", help="AHB_Codelisten.json (Kommando verweise)")
     p_eg.add_argument("--ebd", help="JSON des EBD-Dokuments (Kommando ebd)")
     p_eg.add_argument("--pid", help="JSON der Anwendungsübersicht (Kommando pid)")
@@ -275,6 +277,7 @@ def _edigen(args) -> int:
 
     from .ebd_vorlage import uebernimm_ebd
     from .edigen import Export, ebd_datei, formatname, mig_datei
+    from .vergleichsdaten import codelisten_datei, mig_dokument
     from .verknuepfung import ordne_mig_zu
 
     def datei(pfad: str | None, schema: str) -> dict | None:
@@ -339,8 +342,15 @@ def _edigen(args) -> int:
                 befunde.setdefault((name, *b.values()), []).append(fall["pruefi"])
         print(f"{name}: {len(faelle)} Prüfis, {zaehler['zeilen']} Zeilen, {zaehler['erlaubt']} Codelisten-Bezüge, "
               f"{zaehler['antwort']} EBD/Antwortcodelisten, {zaehler['prozess']} Prüfis mit Prozessschritten")
+    ziel_dok = Path(args.ausgabe) / "mig_dokument" / args.formatstand
+    ziel_dok.mkdir(parents=True, exist_ok=True)
     for mig in migs:
         schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig, service))
+        schreibe(ziel_dok / f"{formatname(mig['dokument'])}.json", mig_dokument(mig, service))
+    if args.codelisten:
+        (Path(args.ausgabe) / "codelisten").mkdir(exist_ok=True)
+        schreibe(Path(args.ausgabe) / "codelisten" / f"{args.formatstand}.json",
+                 codelisten_datei([datei(c, "bdew-reader/codeliste/") for c in args.codelisten]))
     if ebd:
         (Path(args.ausgabe) / "ebd").mkdir(exist_ok=True)
         schreibe(Path(args.ausgabe) / "ebd" / f"{args.formatstand}.json", ebd_datei(ebd))
