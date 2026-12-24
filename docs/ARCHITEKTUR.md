@@ -41,9 +41,9 @@ Die Service-Segmente stehen in den Allgemeinen Festlegungen; MSCONS führt UNB u
 - Abweichungen werden gemeldet, nicht stillschweigend aufgelöst. Nennt die Bemerkung der Allgemeinen Festlegungen zum Datenelement die Nachricht, gilt die Abweichung als begründet (Beispiel: UNB DE0026 – „In der Nachricht MSCONS ist eine Angabe erforderlich.“; MSCONS-MIG R, AF D).
 - Die Nr wird nicht erfunden; Segmente aus den Allgemeinen Festlegungen behalten deren Nr.
 
-## Manifest (geplant)
+## Manifest
 
-Das Cockpit liest ein Manifest, das festlegt, welche Dokumente und Fassungen zusammengehören (z. B. AHB UTILMD Strom 2.2 mit „Stand MIG“ S2.2), mit Prüfsumme je Datei. Die Auswahl trifft der Anwender.
+Das Kommando `formatstand` liest ein Manifest, das festlegt, welche Dokumente und Fassungen zu einem Formatstand gehören, auf Wunsch mit Prüfsumme je Datei. Die Auswahl trifft der Anwender bzw. der EdifactGenerator (Formatwache). Aufbau: README und `cockpit/formatstand.py`.
 
 ## Reihenfolge
 

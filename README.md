@@ -129,6 +129,24 @@ Ergebnis: `ausgabe\edigen\FV2610\<Prüfi>.json`, `ausgabe\edigen\mig\FV2610\<FOR
 
 Die Anwendungsübersicht 3.3 (Formatstand 202604) nennt kein EBD je Prozessschritt. Mit `--pid-vorlage ausgabe\pid\<PID 4.0>.json` und `--ebd-vorlage ausgabe\ebd\<EBD 4.3>.json` wird es aus der Fassung mit dieser Spalte übernommen, sofern Schritt und EBD in beiden Fassungen dieselben sind; `ebd_aus` nennt dann die Herkunft.
 
+Alles in einem Aufruf: `formatstand` liest sämtliche Dokumente laut Manifest und erledigt die Schritte oben selbst, auch für mehrere Formatstände.
+
+```powershell
+python -m bdew_reader.cockpit formatstand manifest.json --ausgabe ausgabe\edigen --bericht ausgabe\bericht.json
+```
+
+```json
+{"schema": "bdew-reader/manifest/1",
+ "formatstaende": {
+   "FV2610": {"dokumente": [
+     {"art": "ahb", "datei": "pdf/UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf", "sha256": "…"},
+     {"art": "mig", "datei": "pdf/12366.pdf", "name": "UTILMD_MIG_Strom_2_2_Fehlerkorrektur_20261119.pdf"},
+     {"art": "af", "datei": "pdf/Allgemeine_Festlegungen_6_1d_20260401.pdf"}]},
+   "FV2604": {"dokumente": [], "ebd_je_schritt_aus": "FV2610"}}}
+```
+
+`art`: `ahb`, `mig`, `codeliste` (beliebig viele), `af` (genau eines), `ebd` und `pid` (höchstens eines). Pfade gelten ab dem Ordner des Manifests. `name` (optional) ist der Dokumentname, unter dem gelesen wird – nötig, wenn der Dateiname Format, Sparte und Fassung nicht nennt. `sha256` (optional) wird vor dem Lesen geprüft. `ebd_je_schritt_aus` ersetzt `--pid-vorlage` und `--ebd-vorlage`. Exit 0: in Ordnung, 1: geschrieben, aber mit Befunden, 2: Fehler, Zielordner unverändert.
+
 EBD lesen und gegen die Verweise der AHB prüfen (vorher `ahb` in einen eigenen Ordner schreiben):
 
 ```powershell

@@ -1,0 +1,120 @@
+"""Kommando formatstand: Manifest, unlesbare Dokumente, Übernahme in den Zielordner."""
+
+import contextlib
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from bdew_reader.cockpit import formatstand  # noqa: E402
+from bdew_reader.cockpit.__main__ import main  # noqa: E402
+
+
+class MitOrdner(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.ordner = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def manifest(self, **staende):
+        datei = self.ordner / "manifest.json"
+        datei.write_text(json.dumps({"schema": formatstand.SCHEMA, "formatstaende": staende}), encoding="utf-8")
+        return datei
+
+    def dokument(self, art, datei, **mehr):
+        (self.ordner / datei).write_bytes(b"kein PDF " + datei.encode())
+        return {"art": art, "datei": datei, **mehr}
+
+    def stand(self):
+        return [self.dokument("ahb", "a.pdf", name="ORDERS_AHB_1_1b_20260401.pdf"), self.dokument("mig", "m.pdf"),
+                self.dokument("af", "af.pdf")]
+
+
+class TestManifest(MitOrdner):
+    def test_lesen(self):
+        m = formatstand.lies_manifest(self.manifest(FV2604={"dokumente": self.stand(), "ebd_je_schritt_aus": "FV2610"},
+                                                    FV2610={"dokumente": self.stand()}))
+        self.assertEqual([d["name"] for d in m["FV2604"]["dokumente"]], ["ORDERS_AHB_1_1b_20260401.pdf", "m.pdf", "af.pdf"])
+        self.assertEqual(m["FV2604"]["ebd_je_schritt_aus"], "FV2610")
+        self.assertTrue(m["FV2610"]["dokumente"][0]["datei"].is_file())        # relativ zum Manifest
+
+    def fehler(self, **staende):
+        with self.assertRaises(formatstand.ManifestFehler) as e:
+            formatstand.lies_manifest(self.manifest(**staende))
+        return str(e.exception)
+
+    def test_fehler_werden_gesammelt(self):
+        text = self.fehler(FV2610={"dokumente": [
+            self.dokument("ahb", "a.pdf"), self.dokument("af", "af1.pdf"), self.dokument("af", "af2.pdf"),
+            self.dokument("xlsx", "x.pdf"), self.dokument("ebd", "e.xlsx"), {"art": "pid", "datei": "fehlt.pdf"}],
+            "ebd_je_schritt_aus": "FV2704"})
+        for teil in ("2 Dokumente der Art af", "unbekannte Art 'xlsx'", "'e.xlsx': PDF", "fehlt.pdf fehlt",
+                     "kein Dokument der Art mig", "unbekannten Formatstand 'FV2704'"):
+            self.assertIn(teil, text)
+
+    def test_namen(self):
+        stand = self.stand()
+        self.assertIn("doppelt", self.fehler(FV2610={"dokumente": [*stand, {**stand[1]}]}))
+        stand[1]["name"] = "../m.pdf"
+        self.assertIn("einfachem Dateinamen", self.fehler(FV2610={"dokumente": stand}))
+        self.assertIn("Ordnername", self.fehler(**{"../FV": {"dokumente": self.stand()}}))
+
+    def test_schema(self):
+        datei = self.ordner / "m.json"
+        datei.write_text("{}", encoding="utf-8")
+        with self.assertRaisesRegex(formatstand.ManifestFehler, "Schema"):
+            formatstand.lies_manifest(datei)
+
+
+class TestLauf(MitOrdner):
+    def lauf(self, datei):
+        aus = io.StringIO()
+        with contextlib.redirect_stdout(aus):
+            code = main(["formatstand", str(datei), "--ausgabe", str(self.ordner / "aus"), "--arbeit", str(self.ordner / "arbeit"),
+                         "--jobs", "1", "--bericht", str(self.ordner / "bericht.json")])
+        return code, aus.getvalue()
+
+    def test_unlesbares_pdf(self):
+        code, text = self.lauf(self.manifest(FV2604={"dokumente": self.stand()}, FV2610={"dokumente": self.stand()}))
+        self.assertEqual(code, 2)
+        self.assertIn("nicht lesbar: ORDERS_AHB_1_1b_20260401.pdf, af.pdf, m.pdf; Ausgabe unverändert", text)
+        self.assertEqual(text.count("ORDERS_AHB_1_1b_20260401.pdf: nicht lesbar"), 1)      # in beiden Ständen, einmal gelesen
+        self.assertFalse((self.ordner / "aus").exists())
+        bericht = json.loads((self.ordner / "bericht.json").read_text(encoding="utf-8"))
+        self.assertEqual({d["ergebnis"] for d in bericht["dokumente"]}, {"nicht lesbar"})
+
+    def test_pruefsumme(self):
+        stand = self.stand()
+        stand[1]["sha256"] = hashlib.sha256(b"anderer Inhalt").hexdigest()
+        code, text = self.lauf(self.manifest(FV2610={"dokumente": stand}))
+        self.assertEqual(code, 2)
+        self.assertIn("m.pdf: Prüfsumme weicht vom Manifest ab", text)
+
+
+class TestUebernahme(MitOrdner):
+    def schreibe(self, pfad, layout=None):
+        p = self.ordner / pfad
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"meta": {"layout": layout}, "aus": pfad}), encoding="utf-8")
+
+    def test_alte_dateien(self):
+        for name, layout in (("35001", "pdf"), ("35002", "pdf"), ("99999", "tabs")):
+            self.schreibe(f"ziel/FV2610/{name}.json", layout)
+        self.schreibe("ziel/FV2604/11111.json", "pdf")
+        self.schreibe("ziel/mig/FV2610/ALT.json")
+        self.schreibe("neu/FV2610/35001.json", "pdf")
+        self.schreibe("neu/mig/FV2610/ORDERS.json")
+        formatstand.uebernimm(self.ordner / "neu", self.ordner / "ziel", "FV2610")
+        da = sorted(p.relative_to(self.ordner / "ziel").as_posix() for p in (self.ordner / "ziel").rglob("*.json"))
+        # 35002 gibt es nicht mehr; 99999 stammt nicht aus den PDF und bleibt
+        self.assertEqual(da, ["FV2604/11111.json", "FV2610/35001.json", "FV2610/99999.json", "mig/FV2610/ORDERS.json"])
+        self.assertIn("neu/", (self.ordner / "ziel/FV2610/35001.json").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

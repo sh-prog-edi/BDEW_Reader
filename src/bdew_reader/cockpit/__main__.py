@@ -7,12 +7,14 @@ Aufruf:
     python -m bdew_reader.cockpit ahb <pdf> [<pdf> ...] --ausgabe <ordner>
     python -m bdew_reader.cockpit ub <allgemeine-festlegungen.pdf> --ausgabe <ordner>
     python -m bdew_reader.cockpit verknuepfe <ahb-json-ordner> <mig-json-ordner> [--ub <ub-json>] --ausgabe <ordner>
-    bdew-reader seiten|mig|service|ahb|ub|verknuepfe …
+    python -m bdew_reader.cockpit formatstand <manifest.json> --ausgabe <ordner>
+    bdew-reader seiten|mig|service|ahb|ub|verknuepfe|formatstand …
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 
@@ -93,6 +95,15 @@ def main(argv: list[str] | None = None) -> int:
     p_pid.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Prüfis in beiden Richtungen abgleichen")
     p_pid.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
 
+    p_fs = unter.add_parser("formatstand", help="alle Dokumente eines Formatstands laut Manifest lesen und für den "
+                                                "EdifactGenerator ausgeben (alle Schritte in einem)")
+    p_fs.add_argument("manifest", help="JSON-Datei: welche Dokumente zu welchem Formatstand gehören")
+    p_fs.add_argument("--ausgabe", default="ausgabe/edigen", help="Zielordner (Standard: ausgabe/edigen)")
+    p_fs.add_argument("--arbeit", default="ausgabe/arbeit", help="Ordner für Zwischenergebnisse (Standard: ausgabe/arbeit)")
+    p_fs.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
+                      help="gleichzeitig gelesene Dokumente (Standard: Anzahl der Prozessoren)")
+    p_fs.add_argument("--bericht", metavar="JSON", help="Befunde je Dokument und Formatstand als JSON schreiben")
+
     args = parser.parse_args(argv)
     if hasattr(args, "pdf") and isinstance(args.pdf, list):
         args.pdf = _muster_aufloesen(args.pdf)
@@ -118,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
         return _codelisten(_fassungen_dokumente(args.pdf, args.alle_fassungen), args.ausgabe)
     if args.kommando == "verweise":
         return _verweise(args.ahb, args.codelisten, args.ausgabe)
+    if args.kommando == "formatstand":
+        from .formatstand import lauf
+        return lauf(args.manifest, args.ausgabe, args.arbeit, max(1, args.jobs), args.bericht)
     if args.kommando == "edigen":
         return _edigen(args)
     if args.kommando == "ebd":
