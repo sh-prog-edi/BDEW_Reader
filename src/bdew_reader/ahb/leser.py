@@ -12,6 +12,7 @@ from pathlib import Path
 
 from bdew_reader.kern import lies_fusszeile, lies_seiten, zeilen
 from bdew_reader.kern.text import trenne_zeichen
+from bdew_reader.kern.titelblatt import datum
 
 from .anwendungsfaelle import baue_anwendungsfaelle, operanden_der_faelle
 from .verweise import Verweissammlung
@@ -67,6 +68,10 @@ def lies_ahb(pfad: str | Path) -> dict:
         version = version or fuss.version
         stand = stand or fuss.stand
         if seite.nummer == 1:
+            # Lesefassung mit Fehlerkorrekturen: „Stand:“ des Titelblatts; die Fußzeile kann noch das
+            # Datum der Grundfassung tragen (IFTSTA 2.0h Stand 23.06.2025, Fußzeile 01.04.2025)
+            stand = next((datum(m.group(1)) for z in zeilen(seite.woerter)
+                          if (m := re.match(r"Stand:\s*(\S.*)$", " ".join(w.text for w in z)))), "") or stand
             for z in zeilen(seite.woerter):
                 m = _STAND_MIG.search(" ".join(w.text for w in z))
                 if m:

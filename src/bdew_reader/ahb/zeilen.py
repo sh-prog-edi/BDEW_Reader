@@ -173,10 +173,14 @@ class Zeilenleser:
         self.tabellen: list[Tabelle] = []
         self._zeile: Zeile | None = None
         self._offen = False           # laufende Zeile kann fortgesetzt werden
+        self._verwaist: dict[str, list[Wort]] = {}    # Status einer Segmentzeile, die erst auf der nächsten Seite steht
         self._kontext = {"gruppe": "", "segment": "", "nr": "", "de": ""}
 
     # -- Steuerung ---------------------------------------------------------
     def _abschliessen(self) -> None:
+        if self._zeile is not None and self._verwaist:
+            self._status_anhaengen(self._verwaist)
+        self._verwaist = {}
         if self._zeile is not None:
             self.tabellen[-1].zeilen.append(self._zeile)
         self._zeile = None
@@ -240,9 +244,20 @@ class Zeilenleser:
             else:
                 besch.append(w)
 
-        # Wörter einer Zelle stehen dicht beieinander; die Spalten sind nicht immer gleich
-        # breit, daher wird jede Gruppe als Ganzes über ihre Mitte zugeordnet
         texte = [w.text for w in struktur]
+        # Einzige Prüfi-Spalte, Ausdruck breiter als die Spalte: Er beginnt schon an der Kante der
+        # „Beschreibung“ (ORDERS 1.1a S. 41: „SG29 | Muss ([130] ⊻ …“ bei 188 pt, Spalte ab 314) und
+        # läuft in der nächsten Zeile dort weiter. Segmentgruppen haben keine Beschreibung.
+        if besch and len(kopf.spalten) == 1:
+            beginnt = (len(texte) == 1 and _SG.match(texte[0]) and len(besch) > 1
+                       and _STATUSWORT.match(besch[0].text) and besch[1].text[:1] in "[(")
+            weiter = (not texte and self._offen and self._zeile is not None and self._zeile.art == "segmentgruppe"
+                      and self._zeile.status and not self._zeile.beschreibung
+                      and all(_ist_statuszeichen(w.text) and not _STATUSWORT.match(w.text) for w in besch))
+            if beginnt or weiter:
+                statuswoerter = besch + statuswoerter
+                besch = []
+
         strukturell = bool(texte) and all(_SG.match(t) or _SEGMENT.match(t) or _NR.match(t) or _DE.match(t)
                                           for t in texte)
         # „ÜT der Lieferanmeldung des | LFN“: ein Rest aus drei Großbuchstaben sieht aus wie ein
@@ -250,7 +265,10 @@ class Zeilenleser:
         if (strukturell and len(texte) == 1 and _SEGMENT.match(texte[0]) and not besch and not statuswoerter
                 and self._zeile is not None and self._zeile.art == "abschnitt" and self._offen):
             strukturell = False
-        code_start = (bool(besch) and _ist_fett(besch[0])
+        # „Soll [9]“ fett an der Kante (ORDERS 1.1a S. 24) ist ein Status, kein Code
+        status_an_kante = (len(kopf.spalten) == 1 and len(besch) > 1 and _STATUSWORT.match(besch[0].text)
+                           and besch[1].text[:1] in "[(")
+        code_start = (bool(besch) and _ist_fett(besch[0]) and not status_an_kante
                       and besch[0].x0 <= kopf.beschreibung_x + CODE_TOLERANZ)
 
         # Wörter einer Zelle stehen dicht beieinander; die Spalten sind nicht immer gleich
@@ -288,18 +306,20 @@ class Zeilenleser:
             self._status_anhaengen(status)
             return
 
-        # umbrochener Code („ORDER|S“): fett an der Kante, ohne Status, Code reicht bis zum Rand
-        if (code_start and not strukturell and not status and self._zeile is not None and self._offen
+        # umbrochener Code („ORDER|S“): fett an der Kante, ohne eigenen Status, Code reicht bis zum
+        # Rand; daneben kann der Ausdruck weiterlaufen (IFTSTA 2.0h S. 42: „E_028|6“, „S [155] ∧ | [26]“)
+        eigener_status = any(_STATUSWORT.match(ws[0].text) for ws in status.values())
+        if (code_start and not strukturell and not eigener_status and self._zeile is not None and self._offen
                 and self._zeile.code and self._zeile._code_x1 >= kopf.beschreibung_x + CODE_UMBRUCH_BREITE):
             self._zeile.code += besch[0].text
             self._zeile._code_x1 = besch[0].x1
             rest = besch[1:]
             if rest:
                 self._besch_anhaengen(rest, erste_spalte)
+            self._status_anhaengen(status)
             return
 
         if strukturell or code_start:
-            self._abschliessen()
             zeile = Zeile(seite=seitennr, art="code")
             if strukturell:
                 self._struktur(zeile, texte)
@@ -309,6 +329,12 @@ class Zeilenleser:
                 zeile.code = besch[0].text
                 zeile._code_x1 = besch[0].x1
                 besch = besch[1:]
+            verwaist, self._verwaist = self._verwaist, {}
+            if verwaist and zeile.art == "segment" and not status:
+                status = verwaist
+            elif verwaist:
+                self._status_anhaengen(verwaist)      # gehört doch zur vorigen Zeile
+            self._abschliessen()
             self._zeile = zeile
             self._offen = True
             if besch:
@@ -318,6 +344,12 @@ class Zeilenleser:
 
         # Fortsetzung
         if self._zeile is None or not self._offen:
+            return
+        # Segmentzeile am Seitenende getrennt: Ihr „Muss“ steht noch auf dieser Seite unter dem Status
+        # der Segmentgruppe, „SG27 MOA 00041“ erst auf der nächsten (INVOIC 1.0a S. 18/19)
+        if (self._zeile.art == "segmentgruppe" and self._zeile.status and status and not besch
+                and all(len(ws) == 1 and _STATUSWORT.match(ws[0].text) for ws in status.values())):
+            self._verwaist = status
             return
         # Satzfehler im PDF: weiterer Status einer Segment(gruppen)zeile steht in der Spalte
         # „Beschreibung“ (INVOIC S. 27/28: „Soll [19] ∧ [1]“ bei 178 pt). Eindeutig nur bei

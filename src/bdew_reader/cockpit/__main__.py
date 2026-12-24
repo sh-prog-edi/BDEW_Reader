@@ -72,6 +72,9 @@ def main(argv: list[str] | None = None) -> int:
     p_eg.add_argument("--verweise", help="AHB_Codelisten.json (Kommando verweise)")
     p_eg.add_argument("--ebd", help="JSON des EBD-Dokuments (Kommando ebd)")
     p_eg.add_argument("--pid", help="JSON der Anwendungsübersicht (Kommando pid)")
+    p_eg.add_argument("--pid-vorlage", help="neuere Anwendungsübersicht mit EBD je Prozessschritt; nur, wenn --pid keine "
+                                            "nennt (Version 3.3), zusammen mit --ebd und --ebd-vorlage")
+    p_eg.add_argument("--ebd-vorlage", help="JSON des EBD-Dokuments zur --pid-vorlage")
     p_eg.add_argument("--service", help="JSON der Service-Segmente (Kommando service): UNA, UNB, UNZ je Format")
     p_eg.add_argument("--formatstand", required=True, help="Ordnername des Formatstands, z. B. FV2610")
     p_eg.add_argument("--ausgabe", default="ausgabe/edigen", help="Zielordner (Standard: ausgabe/edigen)")
@@ -270,6 +273,7 @@ def _edigen(args) -> int:
     from collections import Counter
     from pathlib import Path
 
+    from .ebd_vorlage import uebernimm_ebd
     from .edigen import Export, formatname, mig_datei
     from .verknuepfung import ordne_mig_zu
 
@@ -281,9 +285,22 @@ def _edigen(args) -> int:
             raise SystemExit(f"{pfad}: erwartet Schema {schema}…, gefunden {d.get('schema')}")
         return d
 
+    ebd, pid = datei(args.ebd, "bdew-reader/ebd/"), datei(args.pid, "bdew-reader/pid/")
+    if args.pid_vorlage:
+        if not (pid and ebd and args.ebd_vorlage):
+            raise SystemExit("--pid-vorlage braucht --pid, --ebd und --ebd-vorlage")
+        z = uebernimm_ebd(pid, datei(args.pid_vorlage, "bdew-reader/pid/"), ebd,
+                          datei(args.ebd_vorlage, "bdew-reader/ebd/"))
+        print(f"EBD je Prozessschritt aus der Vorlage: {z['uebernommen']} Schritte, {z['nicht_in_der_vorlage']} nicht in "
+              f"der Vorlage, {z['ohne_sequenzdiagramm']} ohne Sequenzdiagramm")
+        for x in z["schluessel_abweichend"]:
+            print(f"  Hinweis: {x['pruefi']} Lfd. Nr. {x['lfd_nr']}: {x['schluessel']} in beiden EBD-Dokumenten verschieden, "
+                  "nicht übernommen")
+    elif pid and "code" in pid.get("spalten_fehlend", []):
+        print(f"  Hinweis: Anwendungsübersicht {pid['dokument']['version']} nennt keine EBD je Prozessschritt "
+              "(--pid-vorlage, --ebd-vorlage)")
     export = Export(ub=datei(args.ub, "bdew-reader/ub/"),
-                    verweise=datei(args.verweise, "bdew-reader/verknuepfung-ahb-codelisten/"),
-                    ebd=datei(args.ebd, "bdew-reader/ebd/"), pid=datei(args.pid, "bdew-reader/pid/"))
+                    verweise=datei(args.verweise, "bdew-reader/verknuepfung-ahb-codelisten/"), ebd=ebd, pid=pid)
     ahbs = [d for _, d in _lies_json(args.ahb, "bdew-reader/ahb/")]
     migs = [d for _, d in _lies_json(args.mig, "bdew-reader/mig/")]
     service = datei(args.service, "bdew-reader/servicesegmente/")

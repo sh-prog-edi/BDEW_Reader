@@ -286,12 +286,19 @@ def _loese_auf(b: dict, text: str, listen: Codelisten, melde, verwendet: list[st
         return e
 
     tabellen = _tabellen(liste, nummern)
+    kapitelnamen: list[str] = []
     if not tabellen:
         texte = [x for k in liste["kapitel"] if any(_unter(k["nummer"], n) for n in nummern) for x in k["text"]]
         melde("kapitel_ohne_tabelle", f"Kapitel {', '.join(nummern)} ohne Tabelle: {' '.join(texte)[:160]}")
     else:
         for name in dict.fromkeys(b["spalten"]):
             gefunden = list(dict.fromkeys(s for t in tabellen for s in _spalten(t, name)))
+            # „im Kapitel 6.1 "Anmeldung …" in der Spalte "Anmeldung …"“ (UTILMD Strom 2.1 [292]): Als
+            # Spalte ist die Überschrift des Kapitels genannt, sie grenzt nicht weiter ein
+            if not gefunden and any(_norm(name) and _norm(name) in _norm(k["titel"]) for k in e["kapitel"]):
+                melde("spalte_ist_kapitel", f"Spalte „{name}“ ist die Überschrift des Kapitels {', '.join(nummern)}")
+                kapitelnamen.append(name)
+                continue
             e["spalten"].append({"im_ahb": name, "spalten": gefunden})
             if not gefunden:
                 e["offen"].append("spalte")
@@ -302,7 +309,7 @@ def _loese_auf(b: dict, text: str, listen: Codelisten, melde, verwendet: list[st
             e["offen"].append(grund)
     codespalten = _codespalten(tabellen)
     for name in b["ohne_filter"]:
-        if any(s in codespalten for t in tabellen for s in _spalten(t, name)):
+        if name in kapitelnamen or any(s in codespalten for t in tabellen for s in _spalten(t, name)):
             continue
         e["offen"].append("erlaeuterung" if name == "Erläuterung" else "spalte_nicht_ausgewertet")
     e["offen"] = list(dict.fromkeys(e["offen"]))
@@ -377,7 +384,7 @@ def _verwendung(ahb: dict) -> dict[int, list[str]]:
     return {n: sorted(p) for n, p in ergebnis.items()}
 
 
-HINWEISE = {"kapitel_titel_abweichend", "kapitel_ohne_tabelle", "pruefi_ohne_code"}
+HINWEISE = {"spalte_ist_kapitel", "kapitel_titel_abweichend", "kapitel_ohne_tabelle", "pruefi_ohne_code"}
 
 
 def _bezeichnungen(codelisten: list[dict], bezuege: list[dict]) -> dict[str, dict[str, dict]]:

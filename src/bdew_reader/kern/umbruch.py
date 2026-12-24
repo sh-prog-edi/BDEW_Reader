@@ -178,4 +178,8 @@ def verbinde_zeile(vorher: str, danach: str, wortschatz: Wortschatz | None = Non
     # „Syntaxfehler|-meldung“ (nicht bei einem Aufzählungsstrich „- Marktlokationen“)
     if vorher and danach.startswith("-") and danach[1:2].isalpha() and vorher[-1].isalpha():
         return vorher + danach
+    # Uhrzeit „1.1.2026 0:|00“ und EDIFACT-Angabe „STS+Z15+Z13+A99:|E_0286“ nach dem Doppelpunkt getrennt
+    letztes = vorher.rsplit(" ", 1)[-1]
+    if re.fullmatch(r"\d{1,2}:", letztes) and re.match(r"\d\d(?!\d)", danach) or re.fullmatch(r"[A-Z]{3}\+\S*:", letztes):
+        return vorher + danach
     return verbinde(vorher, danach)

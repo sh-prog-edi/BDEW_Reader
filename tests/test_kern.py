@@ -10,12 +10,14 @@ from bdew_reader.kern import (  # noqa: E402
     Fundstelle, Seite, Wort, ist_grau, ist_weiss, lies_fusszeile, normalisiere, verbinde, zeilen, zeilentext,
 )
 from bdew_reader.kern.seite import schriftname  # noqa: E402
+from bdew_reader.kern.umbruch import verbinde_zeile  # noqa: E402
 
 
 def w(text, x0, oben, schrift="Calibri", groesse=10.0, breite=None):
     breite = breite if breite is not None else 5.0 * len(text)
     return Wort(text=text, x0=x0, x1=x0 + breite, oben=oben, unten=oben + groesse,
                 schrift=schrift, groesse=groesse)
+
 
 
 class TestText(unittest.TestCase):
@@ -124,6 +126,17 @@ class TestFundstelle(unittest.TestCase):
         f = Fundstelle("UTILMD_MIG_Strom_S2_2_Fehlerkorrektur_20261119.pdf", "S2.2", "19.11.2026", 62)
         self.assertEqual(f.als_dict()["seite"], 62)
         self.assertIn("S. 62", str(f))
+
+
+class TestDoppelpunktAmZeilenende(unittest.TestCase):
+    def test_uhrzeit_und_edifact(self):
+        self.assertEqual(verbinde_zeile("Wenn DTM+155 ≥ 1.1.2026 0:", "00 gesetzlicher"), "Wenn DTM+155 ≥ 1.1.2026 0:00 gesetzlicher")
+        self.assertEqual(verbinde_zeile("Wenn STS+Z15+Z13+A99:", "E_0286 in dieser"), "Wenn STS+Z15+Z13+A99:E_0286 in dieser")
+
+    def test_gewoehnlicher_doppelpunkt(self):
+        self.assertEqual(verbinde_zeile("[903] Format:", "Möglicher Wert: 1"), "[903] Format: Möglicher Wert: 1")
+        self.assertEqual(verbinde_zeile("Möglicher Wert:", "1"), "Möglicher Wert: 1")
+        self.assertEqual(verbinde_zeile("im DE3155:", "15 Zeichen"), "im DE3155: 15 Zeichen")
 
 
 if __name__ == "__main__":

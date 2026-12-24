@@ -56,7 +56,8 @@ def zerlege(text: str) -> list[str]:
 # Im Dokument steht vereinzelt der Buchstabe „V“ statt ∨ (INVOIC S. 52)
 _ERSATZ_OPERATOR = {"V": "∨"}
 # … und ein kleines „x“ statt des Operanden X (PARTIN S. 80)
-_ERSATZ_STATUS = {"x": "X"}
+# … oder „Mus“ statt „Muss“ (REQOTE 1.1 S. 30)
+_ERSATZ_STATUS = {"x": "X", "Mus": "Muss"}
 
 
 def _operand(token: str) -> dict | None:
