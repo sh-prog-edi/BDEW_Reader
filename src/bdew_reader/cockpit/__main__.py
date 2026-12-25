@@ -291,7 +291,7 @@ def _edigen(args) -> int:
 
     from . import ablage
     from .ebd_vorlage import uebernimm_ebd
-    from .edigen import Export, ebd_datei, formatname, mig_datei
+    from .edigen import Export, ahb_dokument, ebd_datei, formatname, mig_datei
     from .vergleichsdaten import codelisten_datei, mig_dokument
     from .verknuepfung import ordne_mig_zu
 
@@ -337,7 +337,8 @@ def _edigen(args) -> int:
         name = ahb["dokument"]["datei"]
         faelle = [f for f in ahb["anwendungsfaelle"] if f.get("pruefi")]
         if not faelle:
-            print(f"{name}: ohne Prüfidentifikatoren, nicht ausgegeben")
+            schreibe(ablage.ahb_dokument(fv, formatname(ahb["dokument"])), ahb_dokument(ahb))
+            print(f"{name}: ohne Prüfidentifikatoren, {len(ahb['anwendungsfaelle'])} Anwendungsfälle in einer Datei")
             continue
         mig, grund = ordne_mig_zu(ahb, migs)
         if mig is None:

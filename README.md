@@ -125,12 +125,13 @@ Alles je Prüfidentifikator für den EdifactGenerator zusammenführen:
 python -m bdew_reader.cockpit edigen ausgabe\ahb ausgabe\mig --ub ausgabe\ub\<AF>_UB.json --verweise ausgabe\verweise\AHB_Codelisten.json --ebd ausgabe\ebd\<EBD>.json --pid ausgabe\pid\<PID>.json --service ausgabe\<AF>_Servicesegmente.json --codelisten (Get-ChildItem ausgabe\codelisten\*.json).FullName --formatstand FV2610 --ausgabe ausgabe\edigen
 ```
 
-Ergebnis unter `ausgabe\edigen`, gegliedert nach Formatstand, Gruppierung und Nachricht wie die Zwischendaten (`ahbdaten`) des EdifactGenerators. `mig` ist für die Formulare aufbereitet, `mig_dokument` gibt das Dokument vollständig wieder (Versionsvergleich). Bei `--codelisten` je Codeliste nur die im Formatstand gültige Fassung angeben. Die Optionen sind einzeln weglassbar; dann fehlen nur die zugehörigen Angaben. APERAK und CONTRL haben keine Prüfidentifikatoren und werden nicht je Fall ausgegeben.
+Ergebnis unter `ausgabe\edigen`, gegliedert nach Formatstand, Gruppierung und Nachricht wie die Zwischendaten (`ahbdaten`) des EdifactGenerators. `mig` ist für die Formulare aufbereitet, `mig_dokument` gibt das Dokument vollständig wieder (Versionsvergleich). Bei `--codelisten` je Codeliste nur die im Formatstand gültige Fassung angeben. Die Optionen sind einzeln weglassbar; dann fehlen nur die zugehörigen Angaben. APERAK und CONTRL haben keine Prüfidentifikatoren; ihre Anwendungsfälle stehen zusammen in `ahb_dokument.json`.
 
 ```
 FV2610\Stammdaten\UTILMD\Strom\ahb\55001.json
 FV2610\Stammdaten\UTILMD\Strom\mig.json
 FV2610\Stammdaten\UTILMD\Strom\mig_dokument.json
+FV2610\Servicenachrichten\APERAK\ahb_dokument.json
 FV2610\Codelisten\codelisten.json
 FV2610\Codelisten\EBD\ebd.json
 ```

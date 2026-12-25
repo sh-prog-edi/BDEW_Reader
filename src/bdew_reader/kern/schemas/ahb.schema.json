@@ -283,6 +283,32 @@
           }
         }
       }
+    },
+    "fehlercode_hinweise": {
+      "type": "array",
+      "description": "Absätze des Fließtexts, die einen Fehlercode nennen (APERAK, CONTRL)",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "text",
+          "seiten"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "seiten": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

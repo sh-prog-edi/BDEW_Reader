@@ -194,6 +194,7 @@ EDIFACT Struktur   Beschreibung   Kündigung   Bestätigung   Ablehnung   Beding
   - APERAK: keine Prüfi-Zeile (Spalten „Fehlermeldung“, „Anerkennungsmeldung“)
   - CONTRL: Zeile „Prüfidentifikator“ vorhanden, aber leer (3 Spalten)
   - → Spalten dort über die Anwendungsfall-Namen bestimmen.
+  - Aussagen zu einzelnen Fehlercodes stehen zum Teil nur im Fließtext (CONTRL S. 20 und 22/23: Code 26). Fließtext 12 pt, Zeilenabstand 16 pt, Absätze durch eine größere Lücke oder „›“ getrennt.
 - Der Kopf wiederholt sich **meist** auf jeder Folgeseite – aber nicht immer: 55 Fortsetzungsseiten ohne Kopf (UTILMD Strom 51, MSCONS 2, APERAK 1, PRICAT 1). Ebenso kann der Anfang einer Seite die Tabelle der Vorseite fortsetzen, bevor weiter unten ein neuer Kopf steht.
 - Der Kopf ist bis zu **13 Zeilen** hoch (lange Anwendungsfall-Namen).
 - In einzelnen Tabellen **fehlt die Überschrift „Bedingung“**, obwohl die Spalte gefüllt ist (UTILMD Strom 41 Seiten, UTILMD Gas 5 Seiten, z. B. Gas S. 117–119, Prüfi 44175/44176). Tabellen ganz ohne Bedingungen haben gar keine Spalte.

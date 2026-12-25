@@ -1,6 +1,7 @@
 """Ablage der Dateien für den EdifactGenerator: Formatstand / Gruppierung / Nachricht.
 
     FV2610/Stammdaten/UTILMD/Strom/ahb/55001.json     je Prüfidentifikator
+    FV2610/Servicenachrichten/APERAK/ahb_dokument.json  AHB ohne Prüfidentifikatoren (APERAK, CONTRL)
     FV2610/Stammdaten/UTILMD/Strom/mig.json           Segmentaufbau für die Formulare
     FV2610/Stammdaten/UTILMD/Strom/mig_dokument.json  MIG, wie es im Dokument steht
     FV2610/Codelisten/codelisten.json                 eigenständige Codelisten
@@ -35,6 +36,10 @@ def nachrichtenordner(formatname: str) -> Path:
 
 def pruefi(fv: str, formatname: str, nummer: str) -> Path:
     return Path(fv) / nachrichtenordner(formatname) / "ahb" / f"{nummer}.json"
+
+
+def ahb_dokument(fv: str, formatname: str) -> Path:
+    return Path(fv) / nachrichtenordner(formatname) / "ahb_dokument.json"
 
 
 def mig(fv: str, formatname: str) -> Path:

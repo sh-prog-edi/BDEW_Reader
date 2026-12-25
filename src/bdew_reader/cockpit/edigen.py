@@ -175,6 +175,21 @@ def formatname(dokument: dict) -> str:
     return dokument["format"] + (f"_{sparte.upper()}" if sparte else "")
 
 
+def ahb_dokument(ahb: dict) -> dict:
+    """AHB ohne Prüfidentifikatoren (APERAK, CONTRL): Anwendungsfälle mit ihren Zeilen, wie sie im Dokument
+    stehen, alle Bedingungen und die Aussagen des Fließtexts zu Fehlercodes."""
+    def zeile(z: dict) -> dict:
+        return {**{k: v for k, v in z.items() if k != "status"}, "status": z.get("status", {}).get("text", "")}
+
+    return {"schema": "bdew-reader/edigen-ahb/1",
+            "meta": {"format": ahb["dokument"]["format"], "version": ahb["dokument"]["version"],
+                     "quelle": quellenangabe(ahb["dokument"], "AHB"), "layout": "pdf"},
+            "anwendungsfaelle": [{"name": f["name"], "zeilen": [zeile(z) for z in f["zeilen"]]}
+                                 for f in ahb["anwendungsfaelle"]],
+            "bedingungen": {str(b["nr"]): b["text"] for b in ahb["bedingungen"]},
+            "fehlercode_hinweise": ahb.get("fehlercode_hinweise", [])}
+
+
 # --- Anwendungsfall -----------------------------------------------------------------
 
 def _nummern(x, schluessel: str) -> set[int]:
