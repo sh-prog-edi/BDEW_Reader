@@ -21,6 +21,9 @@ def w(text, x0, oben, schrift="Calibri", groesse=10.0, breite=None):
 
 
 class TestText(unittest.TestCase):
+    def test_brueche(self):
+        self.assertEqual(normalisiere("¼ h-Werte, 1/4 h"), "¼ h-Werte, 1/4 h")
+
     def test_ligaturen(self):
         self.assertEqual(normalisiere("Veröﬀentlichung"), "Veröffentlichung")
         self.assertEqual(normalisiere("ﬁnal ﬂach"), "final flach")

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bdew_reader.kern import Seite, Wort  # noqa: E402
 from bdew_reader.kern.seite import schliesse_wortluecken  # noqa: E402
-from bdew_reader.kern.umbruch import Wortschatz, verbinde_zeile  # noqa: E402
+from bdew_reader.kern.umbruch import Wortschatz, berichtige_trennung, verbinde_zeile  # noqa: E402
 
 
 def wort(text, x0, x1, oben=0.0, groesse=12.0, schrift="Calibri"):
@@ -34,6 +34,24 @@ class TestWortluecken(unittest.TestCase):
         self.assertEqual(self.texte(wort("Teil", 10, 30), wort("Eins", 30.5, 50)), ["Teil", "Eins"])
         self.assertEqual(self.texte(wort("Teil", 10, 30, schrift="Calibri-Bold"), wort("eins", 30.5, 50)), ["Teil", "eins"])
         self.assertEqual(self.texte(wort("Teil", 10, 30), wort("eins", 30.5, 50, groesse=8)), ["Teil", "eins"])
+
+
+    def test_luecke_in_der_zahl(self):
+        self.assertEqual(self.texte(wort("01.0", 10, 30), wort("6.2025", 30.4, 60), wort("0", 64, 69), wort("0:00", 69.3, 90)),
+                         ["01.06.2025", "00:00"])
+
+
+class TestTrennung(unittest.TestCase):
+    WOERTER = {"Artikel-ID", "MaBiS-ZP", "Ad-hoc-Steuerkanal", "Gruppenartikel", "INVOIC", "hoc-Steuerkanal", "Adhoc"}
+
+    def test_berichtigt(self):
+        for alt, neu in (("die Ar-tikel-ID, wenn", "die Artikel-ID, wenn"), ("(Ma-BiS-ZP)?", "(MaBiS-ZP)?"),
+                         ("Grup-penartikel-ID", "Gruppenartikel-ID"), ("in der IN-VOIC", "in der INVOIC")):
+            self.assertEqual(berichtige_trennung(alt, self.WOERTER), neu)
+
+    def test_bleibt(self):
+        for text in ("Artikel-ID", "Ad-hoc-Steuerkanal", "Ein- und Auszug", "Kopf-Ebene", "gibt es - nicht"):
+            self.assertEqual(berichtige_trennung(text, self.WOERTER), text)
 
 
 class TestWortschatz(unittest.TestCase):

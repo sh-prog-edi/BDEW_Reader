@@ -131,6 +131,26 @@ def wortschatz_der_seite(seite: Seite) -> tuple[set[str], set[str], set[str]]:
     return alle, mitten, vollstaendig
 
 
+_STRICH = re.compile(r"(?<=[A-Za-zÄÖÜäöüß])-(?: (?=[a-zäöüß]))?(?=[A-Za-zÄÖÜäöüß])")
+
+
+def berichtige_trennung(text: str, woerter: set[str]) -> str:
+    """Nimmt einen Trennstrich vom Zeilenende heraus, der in einem Wort mit eigenem Bindestrich stehen
+    geblieben ist: „Ar-tikel-ID“ → „Artikel-ID“, „Ma-BiS-ZP“ → „MaBiS-ZP“ (``verbinde_zeile`` lässt ihn dort
+    stehen, weil auch „Ad-|hoc-Steuerkanal“ so umbricht).
+
+    ``woerter`` sind die Wörter des Dokuments, wie sie in einer Zeile stehen. Geändert wird nur, wenn das Wort
+    mit dem Strich dort nicht vorkommt, das Wort ohne ihn aber schon – ganz oder bis zum nächsten Bindestrich."""
+    for m in reversed(list(_STRICH.finditer(text))):
+        links = re.search(r"[^\s/(]*$", text[:m.start()])[0]
+        rechts = re.match(r"[^\s/)]*", text[m.end():])[0]
+        mit, ohne = _wortkern(links + "-" + rechts), _wortkern(links + rechts)
+        teil = _letzter_teil(_wortkern(links)) + _wortkern(rechts.split("-", 1)[0])
+        if mit not in woerter and (ohne in woerter or teil in woerter):
+            text = text[:m.start()] + text[m.end():]
+    return text
+
+
 class Wortschatz:
     """Wörter eines ganzen Dokuments, für Umbrüche ohne Trennstrich in Tabellenzellen, deren
     Rand nicht bekannt ist („Überführungszeitreih|en“, „Ebe|ne“)."""

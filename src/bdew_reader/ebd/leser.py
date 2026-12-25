@@ -28,7 +28,7 @@ from bdew_reader.kern.tabelle import (
     zeilen_bereinigen,
 )
 from bdew_reader.kern.titelblatt import titelblatt
-from bdew_reader.kern.umbruch import verbinde_zeile
+from bdew_reader.kern.umbruch import berichtige_trennung, verbinde_zeile, wortschatz_der_seite
 
 SCHEMA = "bdew-reader/ebd/1"
 
@@ -261,8 +261,10 @@ def lies_ebd(pfad: str | Path) -> dict:
 
     inhalt = Inhaltsverzeichnis()
     codes_im_pdf: dict[int, set[str]] = {}
+    wortschatz: set[str] = set()
     for seite in lies_seiten(pfad):
         seite.woerter = schliesse_wortluecken(seite.woerter)
+        wortschatz |= wortschatz_der_seite(seite)[0]
         seitenzahl += 1
         if seite.nummer == 1:
             dokument = titelblatt(seite)
@@ -387,6 +389,8 @@ def lies_ebd(pfad: str | Path) -> dict:
     }
     for e in ergebnis["ebd"] + ergebnis["codelisten"]:
         e.pop("art", None)
+    for art in ("ebd", "codelisten", "fussnoten"):
+        ergebnis[art] = _berichtige(ergebnis[art], wortschatz)
     ergebnis["pruefung"] = _pruefe(ergebnis, befunde)
     gefunden: dict[str, int] = {k["nummer"]: k["seite"] for k in kapitel}
     for e in eintraege:
@@ -395,6 +399,18 @@ def lies_ebd(pfad: str | Path) -> dict:
     if ergebnis["pruefung"]["kapitel_fehlt"]:
         ergebnis["pruefung"]["in_ordnung"] = False
     return ergebnis
+
+
+def _berichtige(wert, wortschatz: set[str]):
+    """Alle Texte eines Ergebnisses: stehen gebliebene Trennstriche (``berichtige_trennung``) und der
+    Abstand vor dem Doppelpunkt („Hinweis : z. B.“, andere Schrift im PDF)."""
+    if isinstance(wert, str):
+        return re.sub(r"(?<=[a-zäöüß]) :(?=\s|$)", ":", berichtige_trennung(wert, wortschatz))
+    if isinstance(wert, list):
+        return [_berichtige(w, wortschatz) for w in wert]
+    if isinstance(wert, dict):
+        return {k: _berichtige(w, wortschatz) for k, w in wert.items()}
+    return wert
 
 
 def _pruefe(e: dict, befunde: list[dict]) -> dict:
