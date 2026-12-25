@@ -224,6 +224,8 @@ class TestPakete(unittest.TestCase):
         self.assertEqual((p1.voraussetzung, p1.bedingungen, p1.hinweis), ("", [], "Hinweis: Standardpaket"))
         self.assertEqual((p2.voraussetzung, p2.bedingungen), ("[301] ⊻ [315]", [301, 315]))
         self.assertEqual((p3.voraussetzung, p3.bedingungen), ("[315] ∧ [2014]", [2014]))
+        self.assertEqual([p.text for p in pakete], ["Hinweis: Standardpaket", "[301] Wenn BGM+E03 vorhanden\n[315] Wenn BGM+Z88",
+                                                    "[2014] Mindestens einmal"])
         self.assertEqual(texte, [(301, "Wenn BGM+E03 vorhanden", 8), (315, "Wenn BGM+Z88", 8),
                                  (2014, "Mindestens einmal", 9)])
         # Übersicht endet an der Kapitelüberschrift, Fließtext danach wird nicht gelesen

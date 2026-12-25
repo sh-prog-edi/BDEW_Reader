@@ -144,6 +144,8 @@ def lies_ahb(pfad: str | Path) -> dict:
         katalog.setdefault(nr, Bedingung(nr=nr)).fuege_hinzu(text, s, ort)
     for p in pakete:
         p.hinweis = trenne_zeichen(loese_umbrueche(p.hinweis, wortschatz, mitten, vollstaendig))
+        for eintrag in p.texte:
+            eintrag[1] = trenne_zeichen(loese_umbrueche(eintrag[1], wortschatz, mitten, vollstaendig))
 
     # Paketvoraussetzungen verwenden ebenfalls Bedingungen
     for p in pakete:

@@ -99,10 +99,17 @@ class Paket:
     bedingungen: list[int] = field(default_factory=list)
     hinweis: str = ""                 # Text ohne Bedingungsnummer (z. B. beim Standardpaket [1P])
     seite: int = 0
+    texte: list[list] = field(default_factory=list)   # [Nummer, Text, Seite] wie in der Übersicht
+
+    @property
+    def text(self) -> str:
+        """Spalte „Bedingungen“ im Wortlaut der Übersicht, je Bedingung eine Zeile. Der Katalog kann eine
+        andere Fassung führen: Dieselbe Bedingung steht in Übersicht und Tabelle nicht immer gleich."""
+        return "\n".join([self.hinweis] * bool(self.hinweis) + [f"[{nr}] {text}" for nr, text, _ in self.texte])
 
     def als_dict(self) -> dict:
         return {"nr": f"{self.nr}P", "voraussetzung": self.voraussetzung,
-                "bedingungen": self.bedingungen, "hinweis": self.hinweis, "seite": self.seite}
+                "bedingungen": self.bedingungen, "hinweis": self.hinweis, "text": self.text, "seite": self.seite}
 
 
 @dataclass
@@ -504,6 +511,7 @@ def lies_paketseiten(seiten: list[tuple[Seite, Paketkopf]]) -> tuple[list[Paket]
                 if m and bed[0].x0 <= kopf.bedingungen_x + ANFANG_TOLERANZ:
                     nr = int(m.group(1))
                     texte.append([nr, " ".join(w.text for w in bed[1:]), seite.nummer])
+                    p.texte.append(texte[-1])       # derselbe Eintrag, Folgezeilen gelten für beide
                     if nr not in p.bedingungen:
                         p.bedingungen.append(nr)
                 elif texte and texte[-1][0] in p.bedingungen:

@@ -120,7 +120,8 @@ class TestDateien(unittest.TestCase):
     def test_pruefi(self):
         ahb = {"dokument": {"datei": "X_AHB.pdf", "format": "UTILMD", "version": "2.2", "stand": "19.11.2026"},
                "bedingungen": [{"nr": 10, "text": "Wenn EBD E_0622 …"}, {"nr": 67, "text": "Codes aus Codeliste"}],
-               "pakete": [{"nr": "1P", "voraussetzung": "", "bedingungen": []}, {"nr": "2P", "voraussetzung": "[67]", "bedingungen": [67]}]}
+               "pakete": [{"nr": "1P", "voraussetzung": "", "bedingungen": [], "text": "Hinweis"},
+                          {"nr": "2P", "voraussetzung": "[67]", "bedingungen": [67], "text": "[67] Codes"}]}
         seg = {"seite": 9, "art": "segment", "gruppe": "SG4", "segment": "STS", "nr": "00033",
                "status": {"text": "Muss [10] [UB1]", "teile": [{"status": "Muss", "ausdruck": {"folge": [{"bedingung": 10}, {"ub": 1}]}}]}}
         letzte = {**ZEILEN[3], "status": {"text": "X [2P0..1]", "teile": [{"status": "X", "ausdruck": {"paket": 2}}]}}
@@ -145,6 +146,7 @@ class TestDateien(unittest.TestCase):
 
         self.assertEqual(d["meta"]["quelle"], "UTILMD AHB 2.2 Stand 19.11.2026")
         self.assertEqual(d["pakete"], {"1P": "--", "2P": "[67]"})
+        self.assertEqual(d["paket_texte"], {"1P": "Hinweis", "2P": "[67] Codes"})
         z = d["lines"]
         self.assertEqual([(x["index"], x["segment_code"], x["data_element"], x["value_pool_entry"]) for x in z], [
             (1, None, None, None), (2, "STS", None, None), (3, "STS", "9015", None), (4, "STS", "9015", "7"),
