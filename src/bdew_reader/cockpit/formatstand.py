@@ -212,19 +212,20 @@ def baue_formatstand(fv: str, manifest: dict[str, dict], gelesen: dict, arbeit: 
     if code:
         befunde.append("Ausgabe für den EdifactGenerator mit Befunden (siehe Protokoll)")
     uebernimm(basis / "edigen", ausgabe, fv)
-    return {"befunde": befunde, "pruefis": len(list((ausgabe / fv).glob("*.json")))}
+    return {"befunde": befunde, "pruefis": len(list((basis / "edigen" / fv).glob("**/ahb/*.json")))}
 
 
 def uebernimm(quelle: Path, ausgabe: Path, fv: str) -> None:
     """Fertige Ausgabe in den Zielordner legen. Dateien früherer Läufe, die es nicht mehr gibt, entfallen –
     aber nur solche, die aus den PDF stammen (``meta.layout``); fremde Dateien bleiben liegen."""
-    for datei in sorted((ausgabe / fv).glob("*.json")):
-        if not (quelle / fv / datei.name).exists():
+    for datei in sorted((ausgabe / fv).glob("**/ahb/*.json")):
+        if not (quelle / datei.relative_to(ausgabe)).exists():
             meta = json.loads(datei.read_text(encoding="utf-8")).get("meta") or {}
             if meta.get("layout") == "pdf":
                 datei.unlink()
-    for teil in ("mig", "mig_dokument"):
-        shutil.rmtree(ausgabe / teil / fv, ignore_errors=True)
+    for name in ("mig.json", "mig_dokument.json"):
+        for datei in (ausgabe / fv).rglob(name):
+            datei.unlink()
     for datei in sorted(quelle.rglob("*.json")):
         ziel = ausgabe / datei.relative_to(quelle)
         ziel.parent.mkdir(parents=True, exist_ok=True)

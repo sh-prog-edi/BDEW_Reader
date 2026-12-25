@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.20.0 – 25.12.2026
+
+- **Cockpit, `edigen` und `formatstand`: neue Ablage** nach Formatstand, Gruppierung und Nachricht (`cockpit/ablage.py`), z. B. `FV2610/Stammdaten/UTILMD/Strom/ahb/55001.json`, daneben `mig.json` und `mig_dokument.json`; Codelisten und EBD unter `FV2610/Codelisten/`. Der Inhalt der Dateien ist unverändert. **Nicht abwärtskompatibel:** Der EdifactGenerator braucht den Stand vom 25.12.2026.
+
 ## 0.19.0 – 24.12.2026
 
 - **Cockpit, neues Kommando `formatstand`:** liest alle Dokumente eines oder mehrerer Formatstände in einem Aufruf und schreibt die Dateien für den EdifactGenerator – dasselbe Ergebnis wie bisher acht einzelne Kommandos. Welche Fassungen zusammengehören, steht in einem Manifest (JSON), auf Wunsch mit Prüfsumme je Datei.
