@@ -145,6 +145,9 @@ def ebd_datei(ebd: dict) -> dict:
             zeile = {k: v for k, v in x.items() if k != "seite"}
             if zeile not in ziel["eintraege"]:
                 ziel["eintraege"].append(zeile)
+        for t in e.get("text") or []:             # „Hinweis: …“, „Es ist die Codeliste G_0079 zu nutzen.“
+            if t not in ziel.setdefault("text", []):
+                ziel["text"].append(t)
     return {
         "schema": "bdew-reader/edigen-ebd/1",
         "dokument": ebd["dokument"],

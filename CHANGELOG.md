@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.22.0 – 25.12.2026
+
+- **EBD:** Trennstriche vom Zeilenende in Wörtern mit eigenem Bindestrich werden herausgenommen, wenn das Dokument das Wort sonst ohne ihn schreibt („Ar-tikel-ID“ → „Artikel-ID“, „Ma-BiS-ZP“ → „MaBiS-ZP“; rund 90 Stellen je Fassung). „Ad-hoc-Steuerkanal“ und Ähnliches bleibt.
+- **EBD, Codelisten:** Zahlen mit winziger Lücke im PDF werden zusammengefügt („01.0 6.2025“ → „01.06.2025“).
+- **Kern:** „¼“, „½“ und „¾“ bleiben ein Zeichen statt „1⁄4“.
+- **Cockpit, `edigen` und `formatstand`:** `text` je Codeliste des EBD-Dokuments, wenn das Kapitel einen hat („Hinweis: Die Prüfungen …“, „Es ist die Codeliste G_0079 zu nutzen.“).
+
 ## 0.21.0 – 25.12.2026
 
 - **AHB, Paketkatalog:** `text` je Paket mit dem Wortlaut der „Übersicht der Pakete“. Der Bedingungskatalog führt je Nummer eine Fassung; Übersicht und Anwendungstabelle eines AHB schreiben dieselbe Bedingung nicht immer gleich (z. B. MSCONS AHB 3.1g, [492]).

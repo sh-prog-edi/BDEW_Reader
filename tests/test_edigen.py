@@ -112,6 +112,10 @@ class TestDateien(unittest.TestCase):
         d = ebd_datei({"dokument": {"version": "4.3"}, "ebd": [{"code": "E_0003", "name": "Prüfen", "abschnitt": "AD", "seiten": [5, 6],
             "schritte": [{"nr": "1", "frage": "Fristgerecht?", "ergebnisse": [], "seiten": [5]}]}],
             "codelisten": [{**liste, "abschnitt": "A"}, {**liste, "abschnitt": "B"}]})
+        self.assertNotIn("text", d["codelisten"]["G_0011"])
+        verweis = {"code": "G_0088", "name": "Stornierung", "abschnitt": "", "text": ["Es ist die Codeliste G_0079 zu nutzen."]}
+        d2 = ebd_datei({"dokument": {}, "ebd": [], "codelisten": [verweis, verweis]})
+        self.assertEqual(d2["codelisten"]["G_0088"]["text"], ["Es ist die Codeliste G_0079 zu nutzen."])
         self.assertEqual(d["ebd"]["E_0003"], {"name": "Prüfen", "abschnitt": "AD", "rolle": "", "seite": 5, "text": [],
                                               "schritte": [{"nr": "1", "frage": "Fristgerecht?", "ergebnisse": []}]})
         self.assertEqual(d["codelisten"], {"G_0011": {"name": "Antwort", "abschnitte": ["A", "B"],

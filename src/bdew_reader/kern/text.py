@@ -17,6 +17,7 @@ _ERSATZ = {
     "\u00ad": "",   # weicher Trennstrich
     "\u200b": "",   # Leerzeichen ohne Breite
     "\ufeff": "",   # Byte-Order-Mark
+    "1\u20444": "¼", "1\u20442": "½", "3\u20444": "¾",   # NFKC zerlegt „¼ h-Werte“ in „1⁄4 h-Werte“
 }
 
 

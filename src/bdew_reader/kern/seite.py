@@ -189,7 +189,7 @@ WORTLUECKE = 0.08
 def schliesse_wortluecken(woerter: list[Wort]) -> list[Wort]:
     """Fügt Teile eines Wortes zusammen, die im PDF einen winzigen Abstand haben. Sie folgen in der
     Zeichenreihenfolge nicht immer aufeinander, deshalb nach Lage: gleiche Zeile, gleiche Schrift,
-    und der rechte Teil beginnt mit einem Kleinbuchstaben.
+    und der rechte Teil beginnt mit einem Kleinbuchstaben oder setzt eine Zahl fort („01.0|6.2025 0|0:00“).
 
     Nur für Dokumente, deren Tabellenzellen Abstand zum Rand halten (Codelisten, EBD). Im Kopf der
     AHB-Tabellen stoßen umbrochene Wörter benachbarter Spalten fast aneinander („Lokationsb|ündelstruk“)."""
@@ -197,7 +197,9 @@ def schliesse_wortluecken(woerter: list[Wort]) -> list[Wort]:
     verbraucht: set[int] = set()
     for zeile in zeilen(woerter, 1.0):
         for v, w in zip(zeile, zeile[1:]):
-            if (v.text[-1:].isalpha() and w.text[:1].islower() and v.groesse and not v.gedreht and not w.gedreht
+            wort = v.text[-1:].isalpha() and w.text[:1].islower()
+            zahl = v.text[-1:].isdigit() and w.text[:1].isdigit()
+            if ((wort or zahl) and v.groesse and not v.gedreht and not w.gedreht
                     and abs(v.groesse - w.groesse) < 0.1 and v.fett == w.fett
                     and -1.0 < w.x0 - v.x1 < WORTLUECKE * v.groesse):
                 rechts_von[id(v)] = w
