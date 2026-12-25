@@ -11,6 +11,7 @@ from bdew_reader.ahb.ausdruck import parse_zelle  # noqa: E402
 from bdew_reader.ahb.katalog import (  # noqa: E402
     UMBRUCH, finde_tabellenkoepfe, finde_tabellenkopf, loese_umbrueche,
 )
+from bdew_reader.ahb.fliesstext import Fliesstext  # noqa: E402
 from bdew_reader.ahb.verweise import Verweissammlung, finde_verweise  # noqa: E402
 from bdew_reader.ahb.zeilen import Zeilenleser  # noqa: E402
 from bdew_reader.kern import Seite, Wort  # noqa: E402
@@ -91,6 +92,36 @@ class TestKopf(unittest.TestCase):
         s = seite(43, *KOPF, zeile(133, ("Text", 60)), *zweiter)
         k1, k2 = finde_tabellenkoepfe(s)
         self.assertEqual((k1.bis, k2.oben), (498, 498))
+
+
+def satz(oben, text, x0=87.5):
+    """Zeile Fließtext, 12 pt."""
+    woerter = []
+    for t in text.split():
+        woerter.append((t, x0))
+        x0 += 5.0 * len(t) + 3
+    return zeile(oben, *woerter, groesse=12.0)
+
+
+class TestFehlercodeHinweise(unittest.TestCase):
+    def test_absatz_ueber_den_seitenwechsel_und_wiederholung(self):
+        kopf, fuss = zeile(44, ("CONTRL", 69), groesse=7.0), zeile(800, ("Seite", 69), groesse=7.0)
+        f = Fliesstext()
+        f.nimm(seite(20, kopf, satz(107, "Übertragungsdatei zu prozessieren."), satz(129, "› Keine Meldung mit dem Fehler-", 69.5),
+                     satz(145, "code 26 (= Duplikat gefunden) versenden."), satz(167, "› Auf eine CONTRL ist keine CONTRL zu senden.", 69.5), fuss))
+        f.nimm(seite(22, satz(740, "› Keine Meldung mit dem Fehlercode", 69.5), fuss))
+        f.nimm(seite(23, kopf, satz(75, "26 (= Duplikat gefunden) versenden.")))
+        self.assertEqual(f.fehlercode_hinweise(), [
+            {"code": "26", "text": "Keine Meldung mit dem Fehlercode 26 (= Duplikat gefunden) versenden.", "seiten": [20, 22]}])
+
+    def test_mehrere_codes_und_andere_zahlen(self):
+        f = Fliesstext()
+        f.nimm(seite(15, satz(100, "Dabei werden die Fehlercodes Z24, Z25 und Z26 genutzt."), satz(130, "Ein genauer Fehlercode ist zu verwenden."),
+                     satz(160, "Der Fehlercode 2.4 ist keiner.")))
+        f.unterbrich()
+        f.nimm(seite(17, satz(100, "Fehlercode Z33 gilt.")))
+        self.assertEqual([(h["code"], h["seiten"]) for h in f.fehlercode_hinweise()],
+                         [("Z24", [15]), ("Z25", [15]), ("Z26", [15]), ("Z33", [17])])
 
 
 class TestZeilen(unittest.TestCase):

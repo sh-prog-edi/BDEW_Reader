@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from bdew_reader.cockpit.edigen import datenelemente, ebd_datei, Export, mig_datei, ordne_stellen_zu, quellenangabe  # noqa: E402
+from bdew_reader.cockpit.edigen import ahb_dokument, datenelemente, ebd_datei, Export, mig_datei, ordne_stellen_zu, quellenangabe  # noqa: E402
 
 
 def de(bez, stelle, name, codes=(), anwendung="", fmt="an..3"):
@@ -106,6 +106,17 @@ class TestDateien(unittest.TestCase):
         fall = {"zeilen": [{"seite": 9, "art": "segmentgruppe", "gruppe": "SG4"}, *ZEILEN[:3]]}
         Export()._zeilen(fall, MIG, {}, befunde)
         self.assertEqual(befunde, [{"art": "segmentzeile_fehlt", "nr": "00033", "segment": "STS"}])
+
+    def test_ahb_ohne_pruefis(self):
+        fall = {"name": "Fehlermeldung", "seiten": [26], "zeilen": [
+            {"seite": 26, "art": "segmentgruppe", "gruppe": "SG2"}, zeile("segment", text="Muss [8]")]}
+        d = ahb_dokument({"dokument": {"datei": "APERAK_AHB_1_1_20261001.pdf", "format": "APERAK", "version": "1.1", "stand": "01.04.2026"},
+                          "anwendungsfaelle": [fall], "bedingungen": [{"nr": 8, "text": "Wenn …"}],
+                          "fehlercode_hinweise": [{"code": "26", "text": "…", "seiten": [20]}]})
+        self.assertEqual((d["schema"], d["meta"]["quelle"], d["bedingungen"]),
+                         ("bdew-reader/edigen-ahb/1", "APERAK AHB 1.1 Stand 01.04.2026", {"8": "Wenn …"}))
+        self.assertEqual([z["status"] for z in d["anwendungsfaelle"][0]["zeilen"]], ["", "Muss [8]"])
+        self.assertEqual(d["fehlercode_hinweise"][0]["code"], "26")
 
     def test_ebd(self):
         liste = {"code": "G_0011", "name": "Antwort", "eintraege": [{"Code": "E17", "Name": "Frist", "seite": 7}]}

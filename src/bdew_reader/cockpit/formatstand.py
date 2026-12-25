@@ -223,7 +223,7 @@ def uebernimm(quelle: Path, ausgabe: Path, fv: str) -> None:
             meta = json.loads(datei.read_text(encoding="utf-8")).get("meta") or {}
             if meta.get("layout") == "pdf":
                 datei.unlink()
-    for name in ("mig.json", "mig_dokument.json"):
+    for name in ("mig.json", "mig_dokument.json", "ahb_dokument.json"):
         for datei in (ausgabe / fv).rglob(name):
             datei.unlink()
     for datei in sorted(quelle.rglob("*.json")):

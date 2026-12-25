@@ -13,8 +13,10 @@ from pathlib import Path
 from bdew_reader.kern import lies_fusszeile, lies_seiten, zeilen
 from bdew_reader.kern.text import trenne_zeichen
 from bdew_reader.kern.titelblatt import datum
+from bdew_reader.kern.umbruch import berichtige_trennung
 
 from .anwendungsfaelle import baue_anwendungsfaelle, operanden_der_faelle
+from .fliesstext import Fliesstext
 from .verweise import Verweissammlung
 from .zeilen import Zeilenleser
 from .katalog import (
@@ -48,6 +50,7 @@ def lies_ahb(pfad: str | Path) -> dict:
     seitenzahl = 0
 
     zl = Zeilenleser()
+    fliesstext = Fliesstext()
 
     # Bedingungstexte: aufgenommen wird am Ende, wenn der Wortschatz für die Umbrüche vollständig ist
     fundstellen: list[tuple[int, str, int, str]] = []
@@ -81,6 +84,7 @@ def lies_ahb(pfad: str | Path) -> dict:
         paketkopf = finde_paketkopf(seite)
         if paketkopf is not None:
             zl.tabelle_endet()
+            fliesstext.unterbrich()
             paketseiten.append(seite.nummer)
             paketseiten_mit_kopf.append((seite, paketkopf))
             continue
@@ -104,7 +108,9 @@ def lies_ahb(pfad: str | Path) -> dict:
                     pruefis.append(p)
         if not bereiche:
             zl.tabelle_endet()
+            fliesstext.nimm(seite)
             continue
+        fliesstext.unterbrich()
         tabellenseiten.append(seite.nummer)
         for i, bereich in enumerate(bereiche):
             zl.lies(seite, bereich)
@@ -178,7 +184,7 @@ def lies_ahb(pfad: str | Path) -> dict:
     ergebnis["pruefung"]["fortsetzungsseiten"] = fortsetzungsseiten
     for tab in zl.tabellen:
         for s in tab.spalten:
-            s.name = loese_umbrueche(s.name, wortschatz, mitten, vollstaendig)
+            s.name = berichtige_trennung(loese_umbrueche(s.name, wortschatz, mitten, vollstaendig), wortschatz)
             s.kommunikation = loese_umbrueche(s.kommunikation, wortschatz, mitten, vollstaendig)
         for z in tab.zeilen:
             z.beschreibung = loese_umbrueche(z.beschreibung, wortschatz, mitten, vollstaendig)
@@ -199,6 +205,7 @@ def lies_ahb(pfad: str | Path) -> dict:
                     stelle["code"] = z.code
                 verweise.aus_text(f"{z.code} {z.beschreibung}", stelle)
     ergebnis["verweise"] = verweise.als_dict()
+    ergebnis["fehlercode_hinweise"] = fliesstext.fehlercode_hinweise()
 
     # Prüfung der Anwendungsfälle
     pr = ergebnis["pruefung"]

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from bdew_reader.kern import Seite, ist_grau, lies_fusszeile, lies_seiten
+from bdew_reader.kern.umbruch import schliesse_bindestrich, wortschatz_der_seite
 
 from .anreicherung import reichere_an
 from .layout import ist_aenderungshistorie, ist_layoutseite, lies_layout
@@ -21,6 +22,16 @@ def _ohne_legende(seite: Seite) -> Seite:
     """Entfernt die graue Legende am Seitenende."""
     return Seite(seite.nummer, seite.breite, seite.hoehe,
                  [w for w in seite.woerter if not ist_grau(w.farbe)])
+
+
+def _berichtige_codes(segmente: list, woerter: set[str]) -> None:
+    """Texte der Codes: Leerzeichen hinter dem Bindestrich („MP- ID“, CONTRL 2.0b, UCI DE0085 Code 23)."""
+    for s in segmente:
+        for e in s.elemente:
+            for d in (e, *e.komponenten):
+                for c in d.codes:
+                    c.name = schliesse_bindestrich(c.name, woerter)
+                    c.beschreibung = schliesse_bindestrich(c.beschreibung, woerter)
 
 
 def lies_mig(pfad: str | Path) -> dict:
@@ -54,6 +65,7 @@ def lies_mig(pfad: str | Path) -> dict:
     baum = baue_baum(eintraege)
     pfade = segmentpfade(baum)
     segmente, w_layout = lies_layout(layout_seiten)
+    _berichtige_codes(segmente, set().union(*(wortschatz_der_seite(s)[0] for s in layout_seiten)))
     reichere_an(segmente)
 
     m = _FORMAT.match(pfad.name)

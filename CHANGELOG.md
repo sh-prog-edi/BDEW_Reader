@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.23.0 – 25.12.2026
+
+- **Cockpit, `edigen` und `formatstand`:** APERAK und CONTRL werden ausgegeben: `FV2610/Servicenachrichten/APERAK/ahb_dokument.json` mit den Anwendungsfällen, ihren Zeilen, allen Bedingungen und den Hinweisen zu Fehlercodes. Beide AHB haben keine Prüfidentifikatoren und fehlten bisher.
+- **AHB:** `fehlercode_hinweise` – Absätze des Fließtexts, die einen Fehlercode nennen (CONTRL AHB 1.0 S. 20: Code 26 beim erneuten Einspielen).
+- **AHB:** Namen der Anwendungsfälle ohne Trennstrich vom Zeilenende, wenn das Dokument das Wort sonst zusammenschreibt: „Syntaxfehlermeldung in der Nachricht“ (CONTRL), „Antwort auf Stammdatenänderung“ (55076), „Bilanzierungsgebiets-clearingliste“ (55195, 55196).
+- **MIG:** Leerzeichen hinter dem Bindestrich entfällt in Namen und Erläuterungen der Codes, wenn das Dokument das Wort sonst ohne schreibt („MP- ID“ → „MP-ID“, CONTRL MIG 2.0b S. 7; das Leerzeichen steht so im PDF).
+
 ## 0.22.0 – 25.12.2026
 
 - **EBD:** Trennstriche vom Zeilenende in Wörtern mit eigenem Bindestrich werden herausgenommen, wenn das Dokument das Wort sonst ohne ihn schreibt („Ar-tikel-ID“ → „Artikel-ID“, „Ma-BiS-ZP“ → „MaBiS-ZP“; rund 90 Stellen je Fassung). „Ad-hoc-Steuerkanal“ und Ähnliches bleibt.

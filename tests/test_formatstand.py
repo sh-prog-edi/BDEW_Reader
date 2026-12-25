@@ -100,6 +100,7 @@ class TestAblage(unittest.TestCase):
     def test_pfade(self):
         for ort, soll in ((ablage.pruefi("FV2610", "UTILMD_STROM", "55001"), "FV2610/Stammdaten/UTILMD/Strom/ahb/55001.json"),
                           (ablage.mig("FV2610", "UTILMD_GAS"), "FV2610/Stammdaten/UTILMD/Gas/mig.json"),
+                          (ablage.ahb_dokument("FV2610", "CONTRL"), "FV2610/Servicenachrichten/CONTRL/ahb_dokument.json"),
                           (ablage.mig_dokument("FV2604", "COMDIS"), "FV2604/Rechnungsstellung/COMDIS/mig_dokument.json"),
                           (ablage.mig("FV2610", "NEUNEU"), "FV2610/Weitere/NEUNEU/mig.json"),
                           (ablage.codelisten("FV2610"), "FV2610/Codelisten/codelisten.json"),

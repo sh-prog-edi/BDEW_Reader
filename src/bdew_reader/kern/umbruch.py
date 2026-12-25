@@ -151,6 +151,15 @@ def berichtige_trennung(text: str, woerter: set[str]) -> str:
     return text
 
 
+_LUECKE_NACH_STRICH = re.compile(r"([A-Za-zÄÖÜäöüß]+-) ([A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*)")
+
+
+def schliesse_bindestrich(text: str, woerter: set[str]) -> str:
+    """Nimmt ein Leerzeichen hinter dem Bindestrich heraus, das das Dokument an anderen Stellen nicht setzt:
+    „MP- ID“ → „MP-ID“. „Ein- und Auszug“ bleibt, ebenso Wörter, die nur mit Leerzeichen vorkommen."""
+    return _LUECKE_NACH_STRICH.sub(lambda m: m[1] + m[2] if m[1] + m[2] in woerter else m[0], text)
+
+
 class Wortschatz:
     """Wörter eines ganzen Dokuments, für Umbrüche ohne Trennstrich in Tabellenzellen, deren
     Rand nicht bekannt ist („Überführungszeitreih|en“, „Ebe|ne“)."""

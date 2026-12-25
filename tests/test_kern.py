@@ -10,7 +10,7 @@ from bdew_reader.kern import (  # noqa: E402
     Fundstelle, Seite, Wort, ist_grau, ist_weiss, lies_fusszeile, normalisiere, verbinde, zeilen, zeilentext,
 )
 from bdew_reader.kern.seite import schriftname  # noqa: E402
-from bdew_reader.kern.umbruch import verbinde_zeile  # noqa: E402
+from bdew_reader.kern.umbruch import schliesse_bindestrich, verbinde_zeile  # noqa: E402
 
 
 def w(text, x0, oben, schrift="Calibri", groesse=10.0, breite=None):
@@ -21,6 +21,11 @@ def w(text, x0, oben, schrift="Calibri", groesse=10.0, breite=None):
 
 
 class TestText(unittest.TestCase):
+    def test_luecke_hinter_bindestrich(self):
+        woerter = {"MP-ID", "Ein-", "und", "Auszug", "Use-", "Case"}
+        self.assertEqual(schliesse_bindestrich("(MP- ID bei Empfänger)", woerter), "(MP-ID bei Empfänger)")
+        self.assertEqual(schliesse_bindestrich("Ein- und Auszug, Use- Case", woerter), "Ein- und Auszug, Use- Case")
+
     def test_brueche(self):
         self.assertEqual(normalisiere("¼ h-Werte, 1/4 h"), "¼ h-Werte, 1/4 h")
 
