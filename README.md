@@ -80,7 +80,7 @@ Die AHB-JSON-Datei enthält:
 - `dokument`: Datei, Format, Version, Stand, „Stand MIG“ laut Titelblatt, Seitenzahl
 - `pruefidentifikatoren`: alle Prüfis des AHB
 - `bedingungen`: Katalog je Nummer – Art (Voraussetzung, Hinweis, Format, Wiederholbarkeit), Text, Fundseiten, abweichende Fassungen
-- `pakete`: Paketkatalog – Voraussetzung, Bedingungen, Hinweis
+- `pakete`: Paketkatalog – Voraussetzung, Bedingungen, Hinweis, `text` (Spalte „Bedingungen“ im Wortlaut der Übersicht)
 - `anwendungsfaelle`: je Prüfi Name, Kommunikation, Seiten und Zeilen (Abschnitt, Segmentgruppe, Segment, Datenelement, Code mit Nr, DE, Code, Beschreibung) mit Status als Text und Baum, z. B.
   `"Muss [2061] ∧ ([479] ⊻ [480])"` → `{"und": [{"bedingung": 2061}, {"xoder": [{"bedingung": 479}, {"bedingung": 480}]}]}`
 - `verweise`: EBD (`E_nnnn`), Codelisten mit Nummer (`G_nnnn`, `S_nnnn`) und benannte Codelisten, jeweils mit Fundstellen

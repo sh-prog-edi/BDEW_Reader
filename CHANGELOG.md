@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.21.0 – 25.12.2026
+
+- **AHB, Paketkatalog:** `text` je Paket mit dem Wortlaut der „Übersicht der Pakete“. Der Bedingungskatalog führt je Nummer eine Fassung; Übersicht und Anwendungstabelle eines AHB schreiben dieselbe Bedingung nicht immer gleich (z. B. MSCONS AHB 3.1g, [492]).
+- **Cockpit, `edigen` und `formatstand`:** `paket_texte` je Prüfidentifikator. Bestehende Felder sind unverändert.
+
 ## 0.20.0 – 25.12.2026
 
 - **Cockpit, `edigen` und `formatstand`: neue Ablage** nach Formatstand, Gruppierung und Nachricht (`cockpit/ablage.py`), z. B. `FV2610/Stammdaten/UTILMD/Strom/ahb/55001.json`, daneben `mig.json` und `mig_dokument.json`; Codelisten und EBD unter `FV2610/Codelisten/`. Der Inhalt der Dateien ist unverändert. **Nicht abwärtskompatibel:** Der EdifactGenerator braucht den Stand vom 25.12.2026.

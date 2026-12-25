@@ -367,6 +367,7 @@ class Export:
                      "quelle": quellenangabe(ahb["dokument"], "AHB"), "vorrang": True, "layout": "pdf"},
             "bedingungen": {str(n): t for n, t in sorted(texte.items())},
             "pakete": {p["nr"]: p["voraussetzung"] or "--" for p in ahb["pakete"]},
+            "paket_texte": {p["nr"]: p["text"] for p in ahb["pakete"]},
             "lines": zeilen,
             "quellen": quellen,
             "erlaubte_codes": erlaubt,
