@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from bdew_reader.cockpit import formatstand  # noqa: E402
+from bdew_reader.cockpit import ablage, formatstand  # noqa: E402
 from bdew_reader.cockpit.__main__ import main  # noqa: E402
 
 
@@ -96,6 +96,17 @@ class TestLauf(MitOrdner):
         self.assertIn("m.pdf: Prüfsumme weicht vom Manifest ab", text)
 
 
+class TestAblage(unittest.TestCase):
+    def test_pfade(self):
+        for ort, soll in ((ablage.pruefi("FV2610", "UTILMD_STROM", "55001"), "FV2610/Stammdaten/UTILMD/Strom/ahb/55001.json"),
+                          (ablage.mig("FV2610", "UTILMD_GAS"), "FV2610/Stammdaten/UTILMD/Gas/mig.json"),
+                          (ablage.mig_dokument("FV2604", "COMDIS"), "FV2604/Rechnungsstellung/COMDIS/mig_dokument.json"),
+                          (ablage.mig("FV2610", "NEUNEU"), "FV2610/Weitere/NEUNEU/mig.json"),
+                          (ablage.codelisten("FV2610"), "FV2610/Codelisten/codelisten.json"),
+                          (ablage.ebd("FV2610"), "FV2610/Codelisten/EBD/ebd.json")):
+            self.assertEqual(ort.as_posix(), soll)
+
+
 class TestUebernahme(MitOrdner):
     def schreibe(self, pfad, layout=None):
         p = self.ordner / pfad
@@ -104,16 +115,18 @@ class TestUebernahme(MitOrdner):
 
     def test_alte_dateien(self):
         for name, layout in (("35001", "pdf"), ("35002", "pdf"), ("99999", "tabs")):
-            self.schreibe(f"ziel/FV2610/{name}.json", layout)
-        self.schreibe("ziel/FV2604/11111.json", "pdf")
-        self.schreibe("ziel/mig/FV2610/ALT.json")
-        self.schreibe("neu/FV2610/35001.json", "pdf")
-        self.schreibe("neu/mig/FV2610/ORDERS.json")
+            self.schreibe(f"ziel/FV2610/Bestellvorgang/REQOTE/ahb/{name}.json", layout)
+        self.schreibe("ziel/FV2604/Bestellvorgang/REQOTE/ahb/11111.json", "pdf")
+        self.schreibe("ziel/FV2610/Weitere/ALT/mig.json")
+        self.schreibe("neu/FV2610/Bestellvorgang/REQOTE/ahb/35001.json", "pdf")
+        self.schreibe("neu/FV2610/Bestellvorgang/REQOTE/mig.json")
         formatstand.uebernimm(self.ordner / "neu", self.ordner / "ziel", "FV2610")
         da = sorted(p.relative_to(self.ordner / "ziel").as_posix() for p in (self.ordner / "ziel").rglob("*.json"))
         # 35002 gibt es nicht mehr; 99999 stammt nicht aus den PDF und bleibt
-        self.assertEqual(da, ["FV2604/11111.json", "FV2610/35001.json", "FV2610/99999.json", "mig/FV2610/ORDERS.json"])
-        self.assertIn("neu/", (self.ordner / "ziel/FV2610/35001.json").read_text(encoding="utf-8"))
+        self.assertEqual(da, [
+            "FV2604/Bestellvorgang/REQOTE/ahb/11111.json", "FV2610/Bestellvorgang/REQOTE/ahb/35001.json",
+            "FV2610/Bestellvorgang/REQOTE/ahb/99999.json", "FV2610/Bestellvorgang/REQOTE/mig.json"])
+        self.assertIn("neu/", (self.ordner / "ziel/FV2610/Bestellvorgang/REQOTE/ahb/35001.json").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

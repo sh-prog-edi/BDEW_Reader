@@ -289,6 +289,7 @@ def _edigen(args) -> int:
     from collections import Counter
     from pathlib import Path
 
+    from . import ablage
     from .ebd_vorlage import uebernimm_ebd
     from .edigen import Export, ebd_datei, formatname, mig_datei
     from .vergleichsdaten import codelisten_datei, mig_dokument
@@ -321,12 +322,12 @@ def _edigen(args) -> int:
     ahbs = [d for _, d in _lies_json(args.ahb, "bdew-reader/ahb/")]
     migs = [d for _, d in _lies_json(args.mig, "bdew-reader/mig/")]
     service = datei(args.service, "bdew-reader/servicesegmente/")
-    ziel = Path(args.ausgabe) / args.formatstand
-    ziel_mig = Path(args.ausgabe) / "mig" / args.formatstand
-    ziel.mkdir(parents=True, exist_ok=True)
-    ziel_mig.mkdir(parents=True, exist_ok=True)
+    fv = args.formatstand
+    ziel = Path(args.ausgabe) / fv
 
-    def schreibe(pfad: Path, d: dict) -> None:
+    def schreibe(ort: Path, d: dict) -> None:
+        pfad = Path(args.ausgabe) / ort
+        pfad.parent.mkdir(parents=True, exist_ok=True)
         pfad.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
     geschrieben: set[str] = set()
@@ -346,7 +347,7 @@ def _edigen(args) -> int:
         zaehler: Counter = Counter()
         for fall in faelle:
             d = export.pruefi_datei(ahb, mig, fall)
-            schreibe(ziel / f"{fall['pruefi']}.json", d)
+            schreibe(ablage.pruefi(fv, formatname(ahb["dokument"]), fall["pruefi"]), d)
             geschrieben.add(fall["pruefi"])
             zaehler["zeilen"] += len(d["lines"])
             zaehler["erlaubt"] += len(d["erlaubte_codes"])
@@ -356,18 +357,13 @@ def _edigen(args) -> int:
                 befunde.setdefault((name, *b.values()), []).append(fall["pruefi"])
         print(f"{name}: {len(faelle)} Prüfis, {zaehler['zeilen']} Zeilen, {zaehler['erlaubt']} Codelisten-Bezüge, "
               f"{zaehler['antwort']} EBD/Antwortcodelisten, {zaehler['prozess']} Prüfis mit Prozessschritten")
-    ziel_dok = Path(args.ausgabe) / "mig_dokument" / args.formatstand
-    ziel_dok.mkdir(parents=True, exist_ok=True)
     for mig in migs:
-        schreibe(ziel_mig / f"{formatname(mig['dokument'])}.json", mig_datei(mig, service))
-        schreibe(ziel_dok / f"{formatname(mig['dokument'])}.json", mig_dokument(mig, service))
+        schreibe(ablage.mig(fv, formatname(mig["dokument"])), mig_datei(mig, service))
+        schreibe(ablage.mig_dokument(fv, formatname(mig["dokument"])), mig_dokument(mig, service))
     if args.codelisten:
-        (Path(args.ausgabe) / "codelisten").mkdir(exist_ok=True)
-        schreibe(Path(args.ausgabe) / "codelisten" / f"{args.formatstand}.json",
-                 codelisten_datei([datei(c, "bdew-reader/codeliste/") for c in args.codelisten]))
+        schreibe(ablage.codelisten(fv), codelisten_datei([datei(c, "bdew-reader/codeliste/") for c in args.codelisten]))
     if ebd:
-        (Path(args.ausgabe) / "ebd").mkdir(exist_ok=True)
-        schreibe(Path(args.ausgabe) / "ebd" / f"{args.formatstand}.json", ebd_datei(ebd))
+        schreibe(ablage.ebd(fv), ebd_datei(ebd))
     for (name, art, *rest), pruefis in befunde.items():
         zeile = f"{name}: {' '.join(str(x) for x in rest if x)} ({', '.join(pruefis[:6])}{' …' if len(pruefis) > 6 else ''})"
         if art == "schluessel_nicht_im_ebd_dokument":
@@ -377,7 +373,7 @@ def _edigen(args) -> int:
             fehler += 1
     if service is None:
         print("  Hinweis: ohne --service fehlen UNA, UNB und UNZ in den MIG-Dateien (Ausnahme: MSCONS)")
-    alt = sorted(f.stem for f in ziel.glob("*.json") if f.stem not in geschrieben)
+    alt = sorted(f.stem for f in ziel.glob("**/ahb/*.json") if f.stem not in geschrieben)
     if alt:
         print(f"  Hinweis: im Zielordner liegen Dateien aus früheren Läufen: {', '.join(alt)}")
     print(f"  Ergebnis: {len(geschrieben)} Prüfis, {len(migs)} MIG, {'in Ordnung' if not fehler else 'PRÜFEN'} → {ziel}")
