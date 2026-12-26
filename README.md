@@ -134,6 +134,7 @@ FV2610\Stammdaten\UTILMD\Strom\mig_dokument.json
 FV2610\Servicenachrichten\APERAK\ahb_dokument.json
 FV2610\Codelisten\codelisten.json
 FV2610\Codelisten\EBD\ebd.json
+FV2610\aenderungen.json                 (nur formatstand)
 ```
 
 Die Anwendungsübersicht 3.3 (Formatstand 202604) nennt kein EBD je Prozessschritt. Mit `--pid-vorlage ausgabe\pid\<PID 4.0>.json` und `--ebd-vorlage ausgabe\ebd\<EBD 4.3>.json` wird es aus der Fassung mit dieser Spalte übernommen, sofern Schritt und EBD in beiden Fassungen dieselben sind; `ebd_aus` nennt dann die Herkunft.
@@ -155,6 +156,14 @@ python -m bdew_reader.cockpit formatstand manifest.json --ausgabe ausgabe\edigen
 ```
 
 `art`: `ahb`, `mig`, `codeliste` (beliebig viele), `af` (genau eines), `ebd` und `pid` (höchstens eines). Pfade gelten ab dem Ordner des Manifests. `name` (optional) ist der Dokumentname, unter dem gelesen wird – nötig, wenn der Dateiname Format, Sparte und Fassung nicht nennt. `sha256` (optional) wird vor dem Lesen geprüft. `ebd_je_schritt_aus` ersetzt `--pid-vorlage` und `--ebd-vorlage`. Exit 0: in Ordnung, 1: geschrieben, aber mit Befunden, 2: Fehler, Zielordner unverändert.
+
+Änderungshistorie (Änd-IDs) lesen, für Dokumente jeder Art:
+
+```powershell
+python -m bdew_reader.cockpit historie "UTILMD_AHB_Strom_2_2_Fehlerkorrektur_20261119.pdf" --ausgabe ausgabe\historie
+```
+
+Die JSON enthält `eintraege` (Änd-ID, Ort, Bisher, Neu, Grund, Status, Seite) und `pruefung`. Welche Einträge zu einer Fehlerkorrektur gehören, sagt allein der Status (`Fehler (19.11.2026)`): Manche Dokumente führen auch ältere Korrekturen weiter. `formatstand` fasst alle Dokumente in `aenderungen.json` zusammen.
 
 EBD lesen und gegen die Verweise der AHB prüfen (vorher `ahb` in einen eigenen Ordner schreiben):
 

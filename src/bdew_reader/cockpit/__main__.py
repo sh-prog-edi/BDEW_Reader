@@ -8,7 +8,8 @@ Aufruf:
     python -m bdew_reader.cockpit ub <allgemeine-festlegungen.pdf> --ausgabe <ordner>
     python -m bdew_reader.cockpit verknuepfe <ahb-json-ordner> <mig-json-ordner> [--ub <ub-json>] --ausgabe <ordner>
     python -m bdew_reader.cockpit formatstand <manifest.json> --ausgabe <ordner>
-    bdew-reader seiten|mig|service|ahb|ub|verknuepfe|formatstand …
+    python -m bdew_reader.cockpit historie <pdf> [<pdf> ...] --ausgabe <ordner>
+    bdew-reader seiten|mig|service|ahb|ub|verknuepfe|formatstand|historie …
 """
 
 from __future__ import annotations
@@ -95,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
     p_pid.add_argument("--ahb", help="Ordner mit AHB-JSON (Kommando ahb): Prüfis in beiden Richtungen abgleichen")
     p_pid.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
 
+    p_hi = unter.add_parser("historie", help="Änderungshistorie (Änd-IDs) am Ende eines Dokuments lesen")
+    p_hi.add_argument("pdf", nargs="+", help="Pfad zu einem oder mehreren BDEW-PDF jeder Art")
+    p_hi.add_argument("--ausgabe", default="ausgabe", help="Zielordner für die JSON-Dateien (Standard: ausgabe)")
+
     p_fs = unter.add_parser("formatstand", help="alle Dokumente eines Formatstands laut Manifest lesen und für den "
                                                 "EdifactGenerator ausgeben (alle Schritte in einem)")
     p_fs.add_argument("manifest", help="JSON-Datei: welche Dokumente zu welchem Formatstand gehören")
@@ -132,6 +137,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.kommando == "formatstand":
         from .formatstand import lauf
         return lauf(args.manifest, args.ausgabe, args.arbeit, max(1, args.jobs), args.bericht)
+    if args.kommando == "historie":
+        return _historie(args.pdf, args.ausgabe)
     if args.kommando == "edigen":
         return _edigen(args)
     if args.kommando == "ebd":
@@ -213,6 +220,31 @@ def _codelisten(pdfs: list[str], ausgabe: str) -> int:
         for b in p.get("fussnoten_ohne_trennung", []):
             print(f"  Hinweis: Hochzahlen ohne Trennung S. {b.get('seite', '')} {b['spalte']}: "
                   f"{'/'.join(b['gedruckt'])} gelesen als {', '.join(b['gelesen'])}")
+        print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
+        fehler += 0 if p["in_ordnung"] else 1
+    return 1 if fehler else 0
+
+
+def _historie(pdfs: list[str], ausgabe: str) -> int:
+    import json
+    from pathlib import Path
+
+    from bdew_reader.historie import lies_historie
+
+    ziel = Path(ausgabe)
+    ziel.mkdir(parents=True, exist_ok=True)
+    fehler = 0
+    for pdf in pdfs:
+        ergebnis = lies_historie(pdf)
+        datei = ziel / (Path(pdf).stem + "_Historie.json")
+        datei.write_text(json.dumps(ergebnis, ensure_ascii=False, indent=1), encoding="utf-8")
+        d, p = ergebnis["dokument"], ergebnis["pruefung"]
+        print(f"{Path(pdf).name}: Änderungshistorie"
+              + (f" ab S. {d['beginn']}, {len(ergebnis['eintraege'])} Einträge" if d["beginn"] else ""))
+        for b in p["befunde"]:
+            print(f"  Befund: {b}")
+        for h in p["hinweise"]:
+            print(f"  Hinweis: {h}")
         print(f"  Ergebnis: {'in Ordnung' if p['in_ordnung'] else 'PRÜFEN'} → {datei}")
         fehler += 0 if p["in_ordnung"] else 1
     return 1 if fehler else 0

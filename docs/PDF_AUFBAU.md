@@ -55,6 +55,10 @@ Anhang B: Messwerte AHB
 ### 1.4 Gliederung
 - Titelblatt → Disclaimer → Inhaltsverzeichnis (mit Startseiten der Kapitel) → Hauptteil → **Änderungshistorie** am Ende.
 - Änderungshistorie: Spalten **Änd-ID | Ort | Bisher | Neu | Grund der Anpassung | Status** (z. B. „Fehler (19.11.2026)“). Zeilen ohne Änd-ID gehören zur vorigen Zeile.
+- Die Tabelle reicht bis zur letzten Seite. Beginn = erste Seite, deren Text „Grund der Anpassung“, „Status“ und „Änd-“ oder „Lfd.“ enthält; das Inhaltsverzeichnis nennt nur die Überschrift.
+- „Bisher“ und „Neu“ stehen in einer zweiten Kopfzeile unter „Änderungen“. Auf manchen Folgeseiten fehlt der Kopf (UTILMD AHB Gas 1.1 S. 313) → Spalten der Vorseite gelten weiter.
+- Abweichungen: Codeliste der Standardlastprofile zählt „Ä001“ unter „Lfd. Nr.“; PRICAT AHB 2.1 hat „Änd-ID ....“ im Kopf; UTILMD MIG Gas 1.1 S. 168 hat einen Eintrag ohne Änd-ID; UTILMD AHB Strom 2.1 führt die Änd-ID 25241 zweimal (S. 1011/1012); ORDRSP AHB 1.1b S. 73 setzt den Punkt in „4.8“ in 12 pt zwischen Ziffern in 9 pt.
+- Ein Dokument kann mehrere Korrekturstände führen. Zur aktuellen Fassung gehören die Einträge, deren Status ihr Datum trägt.
 
 ### 1.5 Schriften
 - Calibri (Text), Calibri-Bold, Calibri-Italic, Courier New (Beispiele im MIG), Arial (vereinzelt).

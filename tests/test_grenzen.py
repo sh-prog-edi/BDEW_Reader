@@ -2,7 +2,7 @@
 
 Regeln:
 - kern: kein Import aus bdew_reader.<leser> oder bdew_reader.cockpit
-- mig, ahb, ebd, codelisten, pid: nur bdew_reader.kern (und das eigene Paket)
+- mig, ahb, ebd, codelisten, pid, historie: nur bdew_reader.kern (und das eigene Paket)
 - cockpit: darf alles
 """
 
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "bdew_reader"
-LESER = ("mig", "ahb", "ebd", "codelisten", "pid")
+LESER = ("mig", "ahb", "ebd", "codelisten", "pid", "historie")
 ALLE = ("kern", *LESER, "cockpit")
 
 

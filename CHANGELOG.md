@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.24.0 – 26.12.2026
+
+- **Änderungshistorie (neu, Paket `historie`):** liest die Tabelle am Ende jedes Dokuments – Änd-ID, Ort, Bisher, Neu, Grund, Status, Seite. Einträge über einen Seitenwechsel werden zusammengeführt. Geprüft an 78 Dokumenten der Formatstände 202604 und 202610 (AHB, MIG, EBD, Codelisten, Allgemeine Festlegungen, Anwendungsübersicht) mit 813 Einträgen.
+- **Cockpit:** Kommando `historie` für einzelne Dokumente; `formatstand` schreibt die Einträge aller Dokumente nach `FV2610/aenderungen.json`. Eine nicht lesbare Änderungshistorie ist ein Befund und hält die übrige Ausgabe nicht auf. Der Bericht nennt bei einem nicht lesbaren Dokument jetzt den Grund.
+- **Abhängigkeit:** `pypdfium2` steht jetzt ausdrücklich in `pyproject.toml`; `pdfplumber` bringt es ohnehin mit.
+
 ## 0.23.0 – 25.12.2026
 
 - **Cockpit, `edigen` und `formatstand`:** APERAK und CONTRL werden ausgegeben: `FV2610/Servicenachrichten/APERAK/ahb_dokument.json` mit den Anwendungsfällen, ihren Zeilen, allen Bedingungen und den Hinweisen zu Fehlercodes. Beide AHB haben keine Prüfidentifikatoren und fehlten bisher.
