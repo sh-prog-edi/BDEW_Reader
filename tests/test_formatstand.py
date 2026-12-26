@@ -87,6 +87,7 @@ class TestLauf(MitOrdner):
         self.assertFalse((self.ordner / "aus").exists())
         bericht = json.loads((self.ordner / "bericht.json").read_text(encoding="utf-8"))
         self.assertEqual({d["ergebnis"] for d in bericht["dokumente"]}, {"nicht lesbar"})
+        self.assertIn("m.pdf: nicht lesbar (", bericht["dokumente"][1]["befunde"][0])        # mit Grund
 
     def test_pruefsumme(self):
         stand = self.stand()
@@ -104,8 +105,22 @@ class TestAblage(unittest.TestCase):
                           (ablage.mig_dokument("FV2604", "COMDIS"), "FV2604/Rechnungsstellung/COMDIS/mig_dokument.json"),
                           (ablage.mig("FV2610", "NEUNEU"), "FV2610/Weitere/NEUNEU/mig.json"),
                           (ablage.codelisten("FV2610"), "FV2610/Codelisten/codelisten.json"),
-                          (ablage.ebd("FV2610"), "FV2610/Codelisten/EBD/ebd.json")):
+                          (ablage.ebd("FV2610"), "FV2610/Codelisten/EBD/ebd.json"),
+                          (ablage.aenderungen("FV2610"), "FV2610/aenderungen.json")):
             self.assertEqual(ort.as_posix(), soll)
+
+
+class TestAenderungen(MitOrdner):
+    def test_alle_dokumente(self):
+        ordner = self.ordner / "gelesen"
+        (ordner / formatstand.HISTORIE).mkdir(parents=True)
+        (ordner / formatstand.HISTORIE / "a_Historie.json").write_text(json.dumps({"eintraege": [{"id": "27360"}]}), encoding="utf-8")
+        a, m = ("ahb", "a.pdf", "1" * 64), ("mig", "m.pdf", "2" * 64)
+        erg = formatstand.aenderungen([{"art": k[0], "name": k[1], "schluessel": k} for k in (a, m)],
+                                      {a: {"ordner": ordner}, m: {"ordner": self.ordner / "leer"}})
+        self.assertEqual(erg["schema"], "bdew-reader/edigen-aenderungen/1")
+        self.assertEqual([(d["name"], d["sha256"], d["eintraege"]) for d in erg["dokumente"]],
+                         [("a.pdf", "1" * 64, [{"id": "27360"}]), ("m.pdf", "2" * 64, [])])
 
 
 class TestUebernahme(MitOrdner):

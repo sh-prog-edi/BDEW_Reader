@@ -11,7 +11,7 @@ Aus manuell ausgewählten, gültigen BDEW-Formatdokumenten (PDF) maschinenlesbar
 | Thema | Entscheidung |
 |---|---|
 | Quelle | Die PDF-Datei (allein gültiges Dokument), nur gültige Fassungen. Bei mehreren Fassungen gilt die jüngste Fehlerkorrektur bzw. außerordentliche Veröffentlichung. |
-| Aufbau | Ein Repository mit getrennten Paketen (`kern`, `mig`, `ahb`, `ebd`, `codelisten`, `pid`, `cockpit`). |
+| Aufbau | Ein Repository mit getrennten Paketen (`kern`, `mig`, `ahb`, `ebd`, `codelisten`, `pid`, `historie`, `cockpit`). |
 | Grenzen | Leser importieren nur `kern`, nie einander. Verknüpfung und Querprüfung nur im `cockpit`. Automatisch geprüft durch `tests/test_grenzen.py`. |
 | Ausgabe | JSON mit versioniertem JSON-Schema. Schemas liegen im `kern`. |
 | Rückverfolgbarkeit | Jeder Wert trägt eine Fundstelle: Dokument, Fassung, Stand, Seite. |
@@ -26,7 +26,8 @@ PDF ──► kern.seite (Wörter mit Koordinaten, Schrift, Farbe; bereinigt)
           ├─► ahb        ──► ahb/<Format>.json
           ├─► ebd        ──► ebd.json
           ├─► codelisten ──► codelisten/<Liste>.json
-          └─► pid        ──► pid.json
+          ├─► pid        ──► pid.json
+          └─► historie   ──► je Dokument die Änderungshistorie
                                │
                                ▼
                           cockpit (Manifest, Verknüpfung, Prüfbericht)

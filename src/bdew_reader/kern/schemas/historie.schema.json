@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bdew-reader/historie/1",
+  "title": "Änderungshistorie eines BDEW-Dokuments",
+  "type": "object",
+  "required": [
+    "schema",
+    "dokument",
+    "eintraege",
+    "pruefung"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bdew-reader/historie/1"
+    },
+    "dokument": {
+      "type": "object",
+      "required": [
+        "datei",
+        "seiten",
+        "beginn"
+      ],
+      "properties": {
+        "datei": {
+          "type": "string"
+        },
+        "seiten": {
+          "type": "integer"
+        },
+        "beginn": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "erste Seite der Tabelle"
+        }
+      }
+    },
+    "eintraege": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "ort",
+          "bisher",
+          "neu",
+          "grund",
+          "status",
+          "seite"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Änd-ID; „Ä001“ in der Codeliste der Standardlastprofile; leer, wenn das Dokument keine nennt"
+          },
+          "ort": {
+            "type": "string"
+          },
+          "bisher": {
+            "type": "string"
+          },
+          "neu": {
+            "type": "string"
+          },
+          "grund": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "z. B. „Genehmigt“, „Fehler (19.11.2026)“"
+          },
+          "seite": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "pruefung": {
+      "type": "object",
+      "required": [
+        "befunde",
+        "hinweise",
+        "in_ordnung"
+      ],
+      "properties": {
+        "befunde": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hinweise": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "in_ordnung": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

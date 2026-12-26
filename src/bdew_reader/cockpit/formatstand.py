@@ -32,6 +32,8 @@ from pathlib import Path
 
 SCHEMA = "bdew-reader/manifest/1"
 SCHEMA_BERICHT = "bdew-reader/bericht-formatstand/1"
+SCHEMA_AENDERUNGEN = "bdew-reader/edigen-aenderungen/1"
+HISTORIE = "historie"            # Unterordner je Dokument, getrennt von der JSON des Lesers
 EINZELN = {"af": (1, 1), "ebd": (0, 1), "pid": (0, 1)}
 ARTEN = {"ahb", "mig", "codeliste", *EINZELN}
 
@@ -116,6 +118,12 @@ def _lies(art: str, pdf: str, ziel: str) -> tuple[int, str]:
         except Exception as e:  # noqa: BLE001 – ein unlesbares Dokument soll die übrigen nicht aufhalten
             print(f"{Path(pdf).name}: nicht lesbar ({type(e).__name__}: {e})")
             code = 2
+        if code < 2:
+            try:
+                code = max(code, cockpit._historie([pdf], str(Path(ziel) / HISTORIE)))
+            except Exception as e:  # noqa: BLE001 – die Änd-IDs sind Beiwerk; ohne sie bleibt der Rest brauchbar
+                print(f"  Befund: Änderungshistorie nicht lesbar ({type(e).__name__}: {e})")
+                code = 1
     return code, ausgabe.getvalue()
 
 
@@ -157,9 +165,20 @@ def _json(ordner: Path, endung: str = "") -> Path:
     return treffer[0]
 
 
+def aenderungen(dokumente: list[dict], gelesen: dict) -> dict:
+    """Änderungshistorien aller Dokumente eines Formatstands; ``name`` und ``sha256`` wie im Manifest."""
+    eintraege = []
+    for d in dokumente:
+        datei = next((gelesen[d["schluessel"]]["ordner"] / HISTORIE).glob("*.json"), None)
+        eintraege.append({"art": d["art"], "name": d["name"], "sha256": d["schluessel"][2],
+                          "eintraege": json.loads(datei.read_text(encoding="utf-8"))["eintraege"] if datei else []})
+    return {"schema": SCHEMA_AENDERUNGEN, "dokumente": eintraege}
+
+
 def baue_formatstand(fv: str, manifest: dict[str, dict], gelesen: dict, arbeit: Path, ausgabe: Path) -> dict:
     """Ein Formatstand aus den gelesenen Dokumenten: Abgleiche und Ausgabe für den EdifactGenerator."""
     from . import __main__ as cockpit
+    from . import ablage
     from .ebd_ahb import pruefe_ahb_gegen_ebd
     from .pid_ahb import pruefe_pid_gegen_ahb
 
@@ -211,6 +230,8 @@ def baue_formatstand(fv: str, manifest: dict[str, dict], gelesen: dict, arbeit: 
         formatstand=fv, ausgabe=str(basis / "edigen")))
     if code:
         befunde.append("Ausgabe für den EdifactGenerator mit Befunden (siehe Protokoll)")
+    datei = basis / "edigen" / ablage.aenderungen(fv)
+    datei.write_text(json.dumps(aenderungen(manifest[fv]["dokumente"], gelesen), ensure_ascii=False, indent=1), encoding="utf-8")
     uebernimm(basis / "edigen", ausgabe, fv)
     return {"befunde": befunde, "pruefis": len(list((basis / "edigen" / fv).glob("**/ahb/*.json")))}
 
@@ -245,9 +266,11 @@ def lauf(manifest_datei: str, ausgabe: str, arbeit: str, jobs: int, bericht_date
         for d in stand["dokumente"]:
             g = gelesen[d["schluessel"]]
             zeilen = [z.strip() for z in g["ausgabe"].splitlines()]
+            if g["code"] < 2:                        # erste Zeile nennt nur Datei und Umfang
+                zeilen = [z for z in zeilen[1:] if not re.match(r"Hinweis|Ergebnis|\S+\.pdf: Änderungshistorie", z)]
             dokumente.append({"formatstand": fv, "art": d["art"], "name": d["name"],
                               "ergebnis": ("in Ordnung", "Befunde", "nicht lesbar")[g["code"]],
-                              "befunde": [z for z in zeilen[1:] if not re.match(r"Hinweis|Ergebnis", z)] if g["code"] else []})
+                              "befunde": zeilen if g["code"] else []})
     bericht = {"schema": SCHEMA_BERICHT, "dokumente": dokumente, "formatstaende": {}}
     unlesbar = sorted({d["name"] for d in dokumente if d["ergebnis"] == "nicht lesbar"})
     if not unlesbar:
