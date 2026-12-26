@@ -6,6 +6,7 @@
     FV2610/Stammdaten/UTILMD/Strom/mig_dokument.json  MIG, wie es im Dokument steht
     FV2610/Codelisten/codelisten.json                 eigenständige Codelisten
     FV2610/Codelisten/EBD/ebd.json                    EBD-Dokument
+    FV2610/anwendungsuebersicht.json                  Anwendungsübersicht der Prüfidentifikatoren
     FV2610/aenderungen.json                           Änderungshistorie (Änd-IDs) aller Dokumente
 
 Gruppierungen nach „Gruppierungen der EDI@Energy-Dokumente“ 2.2 (BDEW, 24.11.2025). COMDIS steht dort
@@ -61,3 +62,7 @@ def ebd(fv: str) -> Path:
 
 def aenderungen(fv: str) -> Path:
     return Path(fv, "aenderungen.json")
+
+
+def anwendungsuebersicht(fv: str) -> Path:
+    return Path(fv, "anwendungsuebersicht.json")

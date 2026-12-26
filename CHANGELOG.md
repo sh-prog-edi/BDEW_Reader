@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.25.0 – 26.12.2026
+
+- **Cockpit, `formatstand`:** gibt die Anwendungsübersicht der Prüfidentifikatoren vollständig aus: `FV2610/anwendungsuebersicht.json` (Schema `bdew-reader/pid/1`) mit Prozessschritten, Tupeln, Objekteigenschaften und erweiterter Zuordnungslogik. Verglichen mit der XLSX der Versionen 3.3 und 4.0: alle 1.371 und 1.351 Zeilen in gleicher Reihenfolge.
+- **Kern:** Der Bindestrich in „nicht-tranchiert“ bleibt am Zeilenende stehen (Anwendungsübersicht 4.0 S. 33, vorher „nichttranchiert“), ebenso in „nicht-unterbrechbare“ (UTILMD AHB Strom 2.1 S. 310). Steht das Wort im Dokument ohne Strich, gilt weiter die Silbentrennung.
+
 ## 0.24.0 – 26.12.2026
 
 - **Änderungshistorie (neu, Paket `historie`):** liest die Tabelle am Ende jedes Dokuments – Änd-ID, Ort, Bisher, Neu, Grund, Status, Seite. Einträge über einen Seitenwechsel werden zusammengeführt. Geprüft an 78 Dokumenten der Formatstände 202604 und 202610 (AHB, MIG, EBD, Codelisten, Allgemeine Festlegungen, Anwendungsübersicht) mit 813 Einträgen.

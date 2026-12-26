@@ -134,6 +134,7 @@ FV2610\Stammdaten\UTILMD\Strom\mig_dokument.json
 FV2610\Servicenachrichten\APERAK\ahb_dokument.json
 FV2610\Codelisten\codelisten.json
 FV2610\Codelisten\EBD\ebd.json
+FV2610\anwendungsuebersicht.json        (nur formatstand)
 FV2610\aenderungen.json                 (nur formatstand)
 ```
 

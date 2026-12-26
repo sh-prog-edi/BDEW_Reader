@@ -64,6 +64,14 @@ class TestWortschatz(unittest.TestCase):
         self.assertEqual(verbinde_zeile("Ebe", "ne", self.schatz), "Ebene")
         self.assertEqual(verbinde_zeile("Ebe", "ne"), "Ebe ne")                       # ohne Wortschatz keine Entscheidung
         self.assertEqual(verbinde_zeile("Mess", "werte", self.schatz), "Mess werte")   # beide stehen auch für sich
+
+    def test_bindestrich_nach_nicht(self):
+        self.assertEqual(verbinde_zeile("wird nicht-", "tranchiert abgebildet"), "wird nicht-tranchiert abgebildet")
+        self.assertEqual(verbinde_zeile("Marktlokation (nicht-", "tranchiert)"), "Marktlokation (nicht-tranchiert)")
+        self.assertEqual(verbinde_zeile("vernicht-", "tet"), "vernichttet")            # nur als eigenes Wort
+        schatz = Wortschatz()
+        schatz.alle = {"Nichtverfügbarkeit"}
+        self.assertEqual(verbinde_zeile("Nicht-", "verfügbarkeit", schatz), "Nichtverfügbarkeit")
         self.assertEqual(verbinde_zeile("Zei", "le", self.schatz), "Zei le")
 
 

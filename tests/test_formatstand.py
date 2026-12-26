@@ -106,7 +106,8 @@ class TestAblage(unittest.TestCase):
                           (ablage.mig("FV2610", "NEUNEU"), "FV2610/Weitere/NEUNEU/mig.json"),
                           (ablage.codelisten("FV2610"), "FV2610/Codelisten/codelisten.json"),
                           (ablage.ebd("FV2610"), "FV2610/Codelisten/EBD/ebd.json"),
-                          (ablage.aenderungen("FV2610"), "FV2610/aenderungen.json")):
+                          (ablage.aenderungen("FV2610"), "FV2610/aenderungen.json"),
+                          (ablage.anwendungsuebersicht("FV2610"), "FV2610/anwendungsuebersicht.json")):
             self.assertEqual(ort.as_posix(), soll)
 
 
