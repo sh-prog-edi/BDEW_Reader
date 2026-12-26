@@ -192,8 +192,11 @@ def verbinde_zeile(vorher: str, danach: str, wortschatz: Wortschatz | None = Non
     # Folgewort mit eigenem Bindestrich im Wort: Kette wie „Ad-|hoc-Steuerkanal“,
     # „Lieferanten-ausfall-arbeits-|summen-zeitreihe“, Strich bleibt
     kette = re.search(r"-[A-Za-zÄÖÜäöüß0-9]", erstes) is not None
-    # englisch „Self-|billed invoice“: Bindestrich gehört zum Wort
-    kette = kette or vorher.lower().endswith("self-")
+    # Bindestrich gehört zum Wort: englisch „Self-|billed invoice“, „nicht-|tranchiert“ (EBD 4.3 schreibt es in
+    # einer Zeile). Steht das Wort im Dokument ohne Strich, war es eine Silbentrennung.
+    anfang = _wortkern(vorher.rsplit(" ", 1)[-1])
+    if anfang.lower() in ("self-", "nicht-"):
+        kette = kette or wortschatz is None or anfang[:-1] + _wortkern(erstes) not in wortschatz.alle
     if _TRENNUNG.search(vorher) and erstes[:1].islower() and erstes not in _ERGAENZUNG and not kette:
         return vorher[:-1] + danach
     if vorher.endswith("-") and erstes in _ERGAENZUNG:
