@@ -4,8 +4,10 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -13,6 +15,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from bdew_reader.cockpit import ablage, formatstand  # noqa: E402
 from bdew_reader.cockpit.__main__ import main  # noqa: E402
+
+
+def leeres_pdf() -> bytes:
+    """Gültige PDF mit einer leeren Seite."""
+    teile = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Count 1/Kids[3 0 R]>>",
+             b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<<>>/Contents 4 0 R>>", b"<</Length 0>>stream\n\nendstream"]
+    pdf, stellen = b"%PDF-1.7\n", []
+    for n, teil in enumerate(teile, 1):
+        stellen.append(len(pdf))
+        pdf += b"%d 0 obj\n%s\nendobj\n" % (n, teil)
+    tabelle = b"".join(b"%010d 00000 n \n" % s for s in stellen)
+    return pdf + b"xref\n0 5\n0000000000 65535 f \n" + tabelle + b"trailer<</Size 5/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % len(pdf)
+
+
+def rumpf(verbindung, speicher, art, pdf, ordner):
+    """Leseprozess für die Tests: „haengt“ und „stirbt“ statt zu lesen."""
+    if art == "haengt":
+        time.sleep(60)
+    if art == "stirbt":
+        os._exit(7)
+    verbindung.send((0, f"{art} gelesen\n"))
 
 
 class MitOrdner(unittest.TestCase):
@@ -95,6 +118,35 @@ class TestLauf(MitOrdner):
         code, text = self.lauf(self.manifest(FV2610={"dokumente": stand}))
         self.assertEqual(code, 2)
         self.assertIn("m.pdf: Prüfsumme weicht vom Manifest ab", text)
+
+
+    def test_leere_pdf_sind_nicht_lesbar(self):
+        dokumente = []
+        for art, name in (("ahb", "ORDERS_AHB_1_1b_20260401.pdf"), ("mig", "ORDERS_MIG_1_4c_20260401.pdf"), ("af", "AF.pdf"),
+                          ("codeliste", "CL.pdf"), ("ebd", "EBD.pdf"), ("pid", "PID.pdf")):
+            (self.ordner / name).write_bytes(leeres_pdf() + b"\n%" + art.encode())
+            dokumente.append({"art": art, "datei": name})
+        alt = self.ordner / "aus/FV2610/Bestellvorgang/ORDERS/ahb/17001.json"
+        alt.parent.mkdir(parents=True)
+        alt.write_text('{"meta": {"layout": "pdf"}}', encoding="utf-8")
+        code, text = self.lauf(self.manifest(FV2610={"dokumente": dokumente}))
+        self.assertEqual(code, 2)
+        bericht = json.loads((self.ordner / "bericht.json").read_text(encoding="utf-8"))
+        self.assertEqual({d["name"]: d["ergebnis"] for d in bericht["dokumente"]}, dict.fromkeys((d["datei"] for d in dokumente), "nicht lesbar"))
+        self.assertIn("ORDERS_AHB_1_1b_20260401.pdf: nicht lesbar (keine Anwendungsfälle gefunden)", text)
+        self.assertTrue(alt.is_file())                                         # bisheriger Stand bleibt
+
+
+class TestGrenzen(unittest.TestCase):
+    def test_haengender_und_abgebrochener_prozess(self):
+        fertig = []
+        beginn = time.monotonic()
+        formatstand.lies_parallel([(a, a + ".pdf", "") for a in ("haengt", "ahb", "stirbt", "mig")], 2, zeitlimit=3 / 60, speicher=0,
+                                  fertig=lambda *x: fertig.append(x), rumpf=rumpf)
+        self.assertLess(time.monotonic() - beginn, 30)
+        self.assertEqual([(nr, code) for nr, code, _ in fertig], [(0, 2), (1, 0), (2, 2), (3, 0)])       # Reihenfolge der Aufträge
+        self.assertIn("haengt.pdf: nicht lesbar (nach 0.05 Minuten abgebrochen)", fertig[0][2])
+        self.assertIn("stirbt.pdf: nicht lesbar (Leseprozess abgebrochen, Exit 7)", fertig[2][2])
 
 
 class TestAblage(unittest.TestCase):

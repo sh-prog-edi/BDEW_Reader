@@ -108,6 +108,10 @@ def main(argv: list[str] | None = None) -> int:
     p_fs.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
                       help="gleichzeitig gelesene Dokumente (Standard: Anzahl der Prozessoren)")
     p_fs.add_argument("--bericht", metavar="JSON", help="Befunde je Dokument und Formatstand als JSON schreiben")
+    p_fs.add_argument("--zeitlimit", type=float, default=20, metavar="MINUTEN",
+                      help="je Dokument; danach gilt es als nicht lesbar (Standard: 20)")
+    p_fs.add_argument("--speicher", type=int, default=3072, metavar="MB",
+                      help="je Dokument, nur unter Linux; 0 ohne Grenze (Standard: 3072)")
 
     args = parser.parse_args(argv)
     if hasattr(args, "pdf") and isinstance(args.pdf, list):
@@ -136,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         return _verweise(args.ahb, args.codelisten, args.ausgabe)
     if args.kommando == "formatstand":
         from .formatstand import lauf
-        return lauf(args.manifest, args.ausgabe, args.arbeit, max(1, args.jobs), args.bericht)
+        return lauf(args.manifest, args.ausgabe, args.arbeit, max(1, args.jobs), args.bericht, args.zeitlimit, args.speicher)
     if args.kommando == "historie":
         return _historie(args.pdf, args.ausgabe)
     if args.kommando == "edigen":

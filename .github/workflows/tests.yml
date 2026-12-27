@@ -1,0 +1,35 @@
+# Tests des BDEW_Reader bei jedem Pull Request und auf main.
+# Nur Leserechte, Actions auf Commit-SHA gepinnt, Pakete mit Hashes (.github/requirements.txt,
+# dieselben Fassungen wie in der Formatwache des EdifactGenerators).
+# Die Tests brauchen keine BDEW-Dokumente; der Lauf über die echten PDF ist der Nulllauf der Formatwache.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Pakete (Hashes geprüft, nur Wheels)
+        run: |
+          python -m pip install --only-binary :all: --require-hashes -r .github/requirements.txt
+      - name: Tests
+        run: python -m unittest discover -s tests

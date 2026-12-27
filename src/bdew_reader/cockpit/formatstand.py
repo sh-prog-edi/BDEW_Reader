@@ -15,7 +15,9 @@ Sparte und Fassung. ``sha256`` (optional) wird vor dem Lesen geprüft. ``ebd_je_
 den Formatstand, aus dem das EBD je Prozessschritt kommt, wenn die eigene Anwendungsübersicht es
 nicht führt (Version 3.3).
 
-Ein Dokument, das in mehreren Formatständen gilt, wird nur einmal gelesen.
+Ein Dokument, das in mehreren Formatständen gilt, wird nur einmal gelesen. Jedes Dokument liest ein
+eigener Prozess mit Zeit- und Speichergrenze. „Nicht lesbar“ ist auch ein Dokument, das die Grenzen
+überschreitet oder in dem der Leser nichts findet (leere Seiten, unbekannter Aufbau).
 """
 
 from __future__ import annotations
@@ -25,9 +27,11 @@ import contextlib
 import hashlib
 import io
 import json
+import multiprocessing
 import re
 import shutil
-from concurrent.futures import ProcessPoolExecutor
+import time
+from multiprocessing.connection import Connection, wait
 from pathlib import Path
 
 SCHEMA = "bdew-reader/manifest/1"
@@ -36,6 +40,14 @@ SCHEMA_AENDERUNGEN = "bdew-reader/edigen-aenderungen/1"
 HISTORIE = "historie"            # Unterordner je Dokument, getrennt von der JSON des Lesers
 EINZELN = {"af": (1, 1), "ebd": (0, 1), "pid": (0, 1)}
 ARTEN = {"ahb", "mig", "codeliste", *EINZELN}
+#: Grenzen je Dokument. Das größte (UTILMD AHB Strom, über 1.000 Seiten) braucht wenige Minuten und unter 500 MB
+ZEITLIMIT = 20                   # Minuten
+SPEICHER = 3072                  # MB, nur unter Linux
+#: Was ein Dokument der Art mindestens enthält: Dateiendung, Feld der JSON, Bezeichnung
+INHALT = {"ahb": (("", "anwendungsfaelle", "Anwendungsfälle"),), "mig": (("", "segmente", "Segmente"),),
+          "codeliste": (("", "tabellen", "Tabellen"),), "ebd": (("", "ebd", "EBD"),),
+          "pid": (("", "prozessschritte", "Prozessschritte"),),
+          "af": (("_UB", "ub_bedingungen", "übergreifenden Bedingungen"), ("_Servicesegmente", "segmente", "Service-Segmente"))}
 
 
 class ManifestFehler(ValueError):
@@ -96,6 +108,18 @@ def _sha256(pfad: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def ohne_inhalt(art: str, ordner: Path) -> list[str]:
+    """Bezeichnungen der Angaben, die der Leser in einem Dokument dieser Art gar nicht gefunden hat."""
+    fehlt = []
+    for endung, feld, name in INHALT[art]:
+        inhalt = json.loads(_json(ordner, endung).read_text(encoding="utf-8"))[feld]
+        if feld in ("anwendungsfaelle", "tabellen"):             # Überschriften allein sind kein Inhalt
+            inhalt = [z for x in inhalt for z in x["zeilen"]]
+        if not inhalt:
+            fehlt.append(name)
+    return fehlt
+
+
 def _lies(art: str, pdf: str, ziel: str) -> tuple[int, str]:
     """Ein Dokument lesen (läuft in einem eigenen Prozess). (0 in Ordnung, 1 Befunde, 2 nicht lesbar; Ausgabe)."""
     from . import __main__ as cockpit
@@ -115,6 +139,9 @@ def _lies(art: str, pdf: str, ziel: str) -> tuple[int, str]:
                 code = cockpit._pid(pdf, None, ziel)
             else:
                 code = max(cockpit._ub(pdf, ziel), cockpit._service(pdf, ziel))
+            if fehlt := ohne_inhalt(art, Path(ziel)):
+                print(f"{Path(pdf).name}: nicht lesbar (keine {', keine '.join(fehlt)} gefunden)")
+                code = 2
         except Exception as e:  # noqa: BLE001 – ein unlesbares Dokument soll die übrigen nicht aufhalten
             print(f"{Path(pdf).name}: nicht lesbar ({type(e).__name__}: {e})")
             code = 2
@@ -127,7 +154,61 @@ def _lies(art: str, pdf: str, ziel: str) -> tuple[int, str]:
     return code, ausgabe.getvalue()
 
 
-def lies_dokumente(manifest: dict[str, dict], arbeit: Path, jobs: int) -> dict[tuple[str, str, str], dict]:
+def _prozess(verbindung: Connection, speicher: int, *auftrag: str) -> None:
+    """Rumpf des Leseprozesses: Grenze setzen, lesen, (Code, Ausgabe) zurückgeben."""
+    if speicher:
+        try:
+            import resource
+            resource.setrlimit(resource.RLIMIT_AS, (speicher << 20, speicher << 20))
+        except (ImportError, ValueError, OSError):               # Windows kennt die Grenze nicht
+            pass
+    verbindung.send(_lies(*auftrag))
+    verbindung.close()
+
+
+def lies_parallel(auftraege: list[tuple[str, str, str]], jobs: int, zeitlimit: float = ZEITLIMIT, speicher: int = SPEICHER,
+                  fertig=lambda nr, code, ausgabe: None, rumpf=_prozess) -> None:
+    """Aufträge (Art, PDF, Ordner) in je einem Prozess lesen, höchstens ``jobs`` zugleich. ``fertig`` erhält
+    die Ergebnisse in der Reihenfolge der Aufträge. Ein Prozess, der abbricht oder ``zeitlimit`` (Minuten)
+    überschreitet, macht nur sein Dokument „nicht lesbar“."""
+    offen, laufend, ergebnis, naechstes = list(enumerate(auftraege)), {}, {}, 0
+    try:
+        while offen or laufend:
+            while offen and len(laufend) < jobs:
+                nr, auftrag = offen.pop(0)
+                hier, dort = multiprocessing.Pipe(duplex=False)
+                p = multiprocessing.Process(target=rumpf, args=(dort, speicher, *auftrag))
+                p.start()
+                dort.close()                                     # sonst bleibt ein Abbruch unbemerkt
+                laufend[hier] = (nr, p, time.monotonic() + zeitlimit * 60)
+            rest = min(ende for _, _, ende in laufend.values()) - time.monotonic()
+            bereit = wait(list(laufend), timeout=max(0.0, rest))
+            for hier, (nr, p, ende) in list(laufend.items()):
+                name = Path(auftraege[nr][1]).name
+                if hier in bereit:
+                    try:
+                        ergebnis[nr] = hier.recv()
+                    except EOFError:
+                        p.join()
+                        ergebnis[nr] = 2, f"{name}: nicht lesbar (Leseprozess abgebrochen, Exit {p.exitcode})\n"
+                elif time.monotonic() >= ende:
+                    p.kill()
+                    ergebnis[nr] = 2, f"{name}: nicht lesbar (nach {zeitlimit:g} Minuten abgebrochen)\n"
+                else:
+                    continue
+                p.join()
+                hier.close()
+                del laufend[hier]
+            while naechstes in ergebnis:
+                fertig(naechstes, *ergebnis.pop(naechstes))
+                naechstes += 1
+    finally:
+        for _, p, _ in laufend.values():
+            p.kill()
+
+
+def lies_dokumente(manifest: dict[str, dict], arbeit: Path, jobs: int, zeitlimit: float = ZEITLIMIT,
+                   speicher: int = SPEICHER) -> dict[tuple[str, str, str], dict]:
     """Jedes Dokument einmal lesen. Schlüssel (Art, Name, Prüfsumme) → {"code", "ausgabe", "ordner"}."""
     auftraege: dict[tuple[str, str, str], Path] = {}
     for fv, stand in manifest.items():
@@ -137,24 +218,25 @@ def lies_dokumente(manifest: dict[str, dict], arbeit: Path, jobs: int) -> dict[t
                 raise ManifestFehler(f"{fv}: {d['name']}: Prüfsumme weicht vom Manifest ab")
             d["schluessel"] = (d["art"], d["name"], summe)
             auftraege[d["schluessel"]] = d["datei"]
-    ergebnis: dict[tuple[str, str, str], dict] = {}
     # große Dokumente zuerst: sie bestimmen die Dauer
     reihenfolge = sorted(auftraege, key=lambda k: -auftraege[k].stat().st_size)
-    with ProcessPoolExecutor(max_workers=jobs, max_tasks_per_child=1) as pool:
-        laeufe = {}
-        for k in reihenfolge:
-            art, name, summe = k
-            ordner = arbeit / "gelesen" / f"{art}-{summe[:16]}"
-            shutil.rmtree(ordner, ignore_errors=True)
-            ordner.mkdir(parents=True)
-            pdf = ordner / name                         # unter dem Dokumentnamen lesen
-            shutil.copyfile(auftraege[k], pdf)
-            laeufe[k] = (ordner, pool.submit(_lies, art, str(pdf), str(ordner)))
-        for k, (ordner, lauf) in laeufe.items():
-            code, ausgabe = lauf.result()
-            (ordner / k[1]).unlink()
-            print(ausgabe, end="", flush=True)
-            ergebnis[k] = {"code": code, "ausgabe": ausgabe, "ordner": ordner}
+    ergebnis: dict[tuple[str, str, str], dict] = {}
+    laeufe = []
+    for k in reihenfolge:
+        art, name, summe = k
+        ordner = arbeit / "gelesen" / f"{art}-{summe[:16]}"
+        shutil.rmtree(ordner, ignore_errors=True)
+        ordner.mkdir(parents=True)
+        pdf = ordner / name                                      # unter dem Dokumentnamen lesen
+        shutil.copyfile(auftraege[k], pdf)
+        laeufe.append((art, str(pdf), str(ordner)))
+
+    def fertig(nr: int, code: int, ausgabe: str) -> None:
+        Path(laeufe[nr][1]).unlink()
+        print(ausgabe, end="", flush=True)
+        ergebnis[reihenfolge[nr]] = {"code": code, "ausgabe": ausgabe, "ordner": Path(laeufe[nr][2])}
+
+    lies_parallel(laeufe, jobs, zeitlimit, speicher, fertig)
     return ergebnis
 
 
@@ -206,6 +288,8 @@ def baue_formatstand(fv: str, manifest: dict[str, dict], gelesen: dict, arbeit: 
     if pid:
         a = pruefe_pid_gegen_ahb(json.loads(Path(pid).read_text(encoding="utf-8")), ahbs)
         befunde += [f"Prüfidentifikator {e['pruefi']} nur im AHB, nicht in der Anwendungsübersicht" for e in a["nur_ahb"]]
+        befunde += [f"Prüfidentifikator {e['pruefi']} ({', '.join(e['ahb'])}) laut Anwendungsübersicht, aber in keinem AHB"
+                    for e in a["nur_pid"]]
         befunde += [f"Prüfidentifikator {e['pruefi']} im AHB {'/'.join(e['ahb'])}, laut Anwendungsübersicht "
                     f"{'/'.join(e['pid'])}" for e in a["ahb_abweichend"]]
     if ebd:
@@ -255,11 +339,12 @@ def uebernimm(quelle: Path, ausgabe: Path, fv: str) -> None:
         shutil.copyfile(datei, ziel)
 
 
-def lauf(manifest_datei: str, ausgabe: str, arbeit: str, jobs: int, bericht_datei: str | None = None) -> int:
+def lauf(manifest_datei: str, ausgabe: str, arbeit: str, jobs: int, bericht_datei: str | None = None,
+         zeitlimit: float = ZEITLIMIT, speicher: int = SPEICHER) -> int:
     """0 in Ordnung, 1 Befunde (Ausgabe geschrieben), 2 Fehler (Ausgabe unverändert)."""
     try:
         manifest = lies_manifest(manifest_datei)
-        gelesen = lies_dokumente(manifest, Path(arbeit), jobs)
+        gelesen = lies_dokumente(manifest, Path(arbeit), jobs, zeitlimit, speicher)
     except ManifestFehler as e:
         print(f"Manifest: {e}")
         return 2
