@@ -36,7 +36,8 @@ def pruefe_pid_gegen_ahb(pid: dict, ahbs: list[dict]) -> dict:
                 im_ahb.setdefault(p, []).append({"datei": datei, "format": fmt, "name": fall.get("name", "")})
     im_pid = {e["pruefi"]: e for e in pid.get("pruefidentifikatoren", [])}
 
-    formate_mit_ahb = {e["format"] for es in im_ahb.values() for e in es}
+    # auch ein AHB ohne gelesene Anwendungsfälle zählt: Dann fehlen seine Prüfis, nicht das AHB
+    formate_mit_ahb = {a.get("dokument", {}).get("datei", "").split("_", 1)[0] for a in ahbs}
     nur_pid, format_ohne_ahb = [], []
     for p in sorted(set(im_pid) - set(im_ahb)):
         e = {"pruefi": p, "ahb": im_pid[p]["ahb"], "beschreibung": im_pid[p]["beschreibung"]}

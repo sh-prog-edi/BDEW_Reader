@@ -200,6 +200,10 @@ class TestAbgleichAhb(unittest.TestCase):
         e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf", "13099")])
         self.assertEqual([x["pruefi"] for x in e["nur_pid"]], ["13002"])
 
+    def test_ahb_ohne_gelesene_anwendungsfaelle(self):
+        e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf")])
+        self.assertEqual([x["pruefi"] for x in e["nur_pid"]], ["13002"])
+
     def test_nur_pid_ist_in_ordnung(self):
         e = pruefe_pid_gegen_ahb(self.PID, [self.ahb("MSCONS_AHB_3_1.pdf", "13002")])
         self.assertTrue(e["in_ordnung"])

@@ -26,7 +26,7 @@ Einzelheiten: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), Aufbau der PDF-Dokumen
 
 ## Voraussetzungen
 
-- Python 3.11 oder neuer
+- Python 3.12 oder neuer
 - `pdfplumber`
 
 ```powershell
@@ -157,6 +157,8 @@ python -m bdew_reader.cockpit formatstand manifest.json --ausgabe ausgabe\edigen
 ```
 
 `art`: `ahb`, `mig`, `codeliste` (beliebig viele), `af` (genau eines), `ebd` und `pid` (höchstens eines). Pfade gelten ab dem Ordner des Manifests. `name` (optional) ist der Dokumentname, unter dem gelesen wird – nötig, wenn der Dateiname Format, Sparte und Fassung nicht nennt. `sha256` (optional) wird vor dem Lesen geprüft. `ebd_je_schritt_aus` ersetzt `--pid-vorlage` und `--ebd-vorlage`. Exit 0: in Ordnung, 1: geschrieben, aber mit Befunden, 2: Fehler, Zielordner unverändert.
+
+Jedes Dokument liest ein eigener Prozess mit Grenzen: `--zeitlimit` (Minuten, Standard 20) und `--speicher` (MB, Standard 3072, nur unter Linux). Überschreitet ein Dokument eine Grenze oder findet der Leser darin nichts (z. B. leere Seiten, unbekannter Aufbau), gilt es als nicht lesbar: Exit 2. Prüfidentifikatoren, die die Anwendungsübersicht für ein übergebenes AHB nennt, dort aber fehlen, sind ein Befund.
 
 Änderungshistorie (Änd-IDs) lesen, für Dokumente jeder Art:
 

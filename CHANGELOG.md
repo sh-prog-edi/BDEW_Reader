@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.26.0 – 27.12.2026
+
+- **Cockpit, `formatstand`:** Findet der Leser in einem Dokument nichts (leere Seiten, unbekannter Aufbau), gilt es als nicht lesbar: Exit 2, der Zielordner bleibt unverändert. Bisher war das nur ein Befund, und die Dateien der zugehörigen Prüfidentifikatoren wurden gelöscht.
+- **Cockpit, `formatstand`:** Prüfidentifikatoren, die die Anwendungsübersicht für ein übergebenes AHB nennt, dort aber fehlen, sind ein Befund. Der Abgleich zählt dafür auch ein AHB, aus dem kein Anwendungsfall gelesen wurde.
+- **Cockpit, `formatstand`:** Jedes Dokument liest ein eigener Prozess mit Zeit- und Speichergrenze (`--zeitlimit`, `--speicher`). Hängt der Leser oder stürzt er ab, ist nur dieses Dokument nicht lesbar, und der Bericht nennt den Grund.
+- **GitHub:** Die Tests laufen bei jedem Pull Request und auf `main`.
+- **Voraussetzung:** Python 3.12 statt 3.11; der Code nutzt die neuere Schreibweise schon seit Längerem.
+
 ## 0.25.0 – 26.12.2026
 
 - **Cockpit, `formatstand`:** gibt die Anwendungsübersicht der Prüfidentifikatoren vollständig aus: `FV2610/anwendungsuebersicht.json` (Schema `bdew-reader/pid/1`) mit Prozessschritten, Tupeln, Objekteigenschaften und erweiterter Zuordnungslogik. Verglichen mit der XLSX der Versionen 3.3 und 4.0: alle 1.371 und 1.351 Zeilen in gleicher Reihenfolge.
